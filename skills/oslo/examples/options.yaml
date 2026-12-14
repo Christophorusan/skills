@@ -1,0 +1,13 @@
+# Oslo config: a covered-call options protocol (the original Oslo setup, anonymised)
+product: { name: "Your options protocol", trades: [covered calls], chains: [solana, hyperevm] }
+assets: [SOL, BTC, HYPE]
+venues: [options venue A, options venue B]
+segments:
+  - { id: options_sellers, rule: "sold calls on any venue in 90 days" }
+  - { id: holders_no_options, rule: "holds $25k+ of a listed asset, no options in 90 days" }
+  - { id: power_users, rule: "20+ option trades in 90 days, active 4+ weeks" }
+fit: { readiness: { sells: 0.5, tenor: 0.3, recency: 0.2 }, target_tenor_days: 7 }
+triggers: [{ id: expiry, kind: option, window_days: 7, min_notional_usd: 20000 }]
+first_trade: "a trade on the protocol within 14 days of contact"
+messages: { rules: [no_figures, no_promised_returns, one_question], max_chars: 300 }
+team: [Alex, Sam, Kai]

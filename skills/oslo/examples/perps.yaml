@@ -1,0 +1,14 @@
+# Oslo config: a perps trading app
+product: { name: "Your perps app", trades: [perpetual futures], chains: [solana, hyperliquid] }
+assets: [BTC, ETH, SOL, HYPE]
+venues: [perp DEX A, perp DEX B]
+segments:
+  - { id: active_traders, rule: "traded perps on any venue in 30 days" }
+  - { id: lapsed, rule: "traded perps 30-90 days ago, nothing since" }
+  - { id: whales, rule: "$1M+ notional in 30 days" }
+fit: { readiness: { sells: 0.0, tenor: 0.0, recency: 1.0 } }
+triggers:
+  - { id: position_closed, kind: perp, event: close, min_notional_usd: 10000 }
+  - { id: liquidated, kind: perp, event: liquidation, tone: "careful, no pitch" }
+first_trade: "a first perp trade in the app within 14 days"
+messages: { rules: [no_figures, no_promised_returns, one_question], max_chars: 300 }

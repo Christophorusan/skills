@@ -1,0 +1,10 @@
+# Oslo config: a prediction markets product
+product: { name: "Your prediction markets app", trades: [prediction markets], chains: [polygon, solana] }
+venues: [prediction venue A]
+segments:
+  - { id: regulars, rule: "5+ markets in 30 days" }
+  - { id: event_driven, rule: "only trades around big events" }
+fit: { readiness: { sells: 0.0, tenor: 0.0, recency: 1.0 } }
+triggers: [{ id: market_resolved, kind: prediction, event: resolution, window_days: 2 }]
+first_trade: "a first market in the app within 14 days"
+messages: { rules: [no_figures, no_promised_returns, one_question], max_chars: 300 }
