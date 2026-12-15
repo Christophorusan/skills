@@ -15,6 +15,46 @@ The one idea: *wallet data decides who you talk to. It never decides what you sa
 Before changing the data model or adding a list, read `ARCHITECTURE.md`: one person, one record;
 channels are views; settings, not code.
 
+## First run: one command
+
+When the user asks to set up Oslo (for example: "Set up Oslo locally. Open the Hyperliquid example, show me five
+wallets worth reviewing and explain why. Then help me connect my own protocol."), run:
+
+```
+node <this skill>/scripts/launch.mjs
+```
+
+It finds the bundled app, makes a working copy in `~/oslo` (or `--dir`), checks Node 20+ and npm, installs locked
+dependencies, creates two local databases (the **Hyperliquid demo** with 70 synthetic wallets, and the user's own
+**My protocol** workspace, empty), checks the server answers, and prints a local URL. Re-running reuses the server;
+`--restart` restarts it, `--stop` stops it. User data is never overwritten. No signup, key or real wallet is needed.
+
+Then answer with the URL and the top five for one goal, using the API (same operations as the page):
+
+| Operation | Call |
+|---|---|
+| Goals and their rules | `GET /api/goals` |
+| Top N for a goal, with reasons | `GET /api/rank?goal=first_trade&limit=5` (`&weights={...}` previews without saving) |
+| Explain one wallet | `GET /api/wallet?id=<chain:address>` (status, rank, score parts and reasons for every goal, events, coverage) |
+| Groups (saved views) | `GET /api/groups`, `GET /api/group?id=protocols&protocol=Aave&goal=bring_back` |
+| Save a decision | `POST /api/settings` `{ key: "goal:<id>:weights" | "goal:<id>:name" | "groups:order" | "groups:pinned" | "groups:names", value }` |
+| Stage, PIC, notes | `POST /api/person` `{ key, action: "stage" | "pic" | "note", value }` |
+| Sources | `GET /api/connectors` |
+| Preview / import Hyperliquid fills | `POST /api/connect/hyperliquid` `{ action: "preview" | "import", addresses }` |
+| Preview / import events (CSV) | `POST /api/events` `{ action: "preview" | "import", csv }` |
+
+Send `x-oslo-workspace: demo` or `team` with each call. The demo is labelled **Hyperliquid · Illustrative demo ·
+Synthetic data**: never present it as real Hyperliquid users, and never say Hyperliquid uses or endorses Oslo.
+
+## Connect my protocol
+
+Ask one question at a time, using what the user already told you: the protocol (name or docs URL) and the outcome
+they want; then chains, assets, contracts or programs, venue APIs, the conversion event, useful audiences, exclusions
+and team owners. Show proposed sources, five sample rows, the groups and the scoring rules before saving anything.
+Save the approved configuration to `app/oslo.config.yaml` (the "My protocol" workspace). Real workspaces start empty:
+import contacts (CSV), events (CSV) or connect a source. Show the user one real event changing a group or a rank.
+Ask for missing access only when a step needs it; keep keys in `app/.env`, never in chat.
+
 ## Start here: the starter app
 
 `app/` is a working Oslo you can run in two minutes, before any interview or real data:

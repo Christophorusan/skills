@@ -1,0 +1,7 @@
+# Your own workspace before setup. The agent fills this in with you (SKILL.md: interview first).
+# Goals and groups default to the Hyperliquid example's; change them here or from the page.
+product: { name: "My protocol", trades: [], chains: [] }
+venue: hyperliquid
+stages: [prospect, contacted, in_conversation, community]
+team: [You]
+groups: []

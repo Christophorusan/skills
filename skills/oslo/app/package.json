@@ -10,9 +10,12 @@
     "score": "node scripts/score.mjs",
     "refresh": "node scripts/refresh.mjs",
     "start": "node server.mjs",
-    "test": "node scripts/smoke-test.mjs"
+    "test": "node scripts/smoke-test.mjs && node scripts/hyperliquid-test.mjs",
+    "demo": "node ../scripts/launch.mjs --dir .."
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@electric-sql/pglite": "0.2.17",
     "pg": "8.13.1",

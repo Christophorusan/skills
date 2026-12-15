@@ -97,3 +97,35 @@ begin
       with check (workspace_id = current_setting('oslo.workspace', true))$p$, t);
   end loop;
 end $$;
+
+-- ---------- Activity events and coverage (Hyperliquid showcase, connectors) ----------
+-- One row per observed event, with a stable id so repeat syncs never double count.
+create table if not exists oslo.events (
+  event_id text primary key,                -- '<source>:<native id>'
+  wallet_id text not null references oslo.wallets(id),
+  venue text not null,                      -- 'hyperliquid', 'aave', ...
+  kind text not null,                       -- 'fill', 'swap', 'deposit', 'borrow', 'stake', ...
+  asset text, usd numeric,
+  at timestamptz not null,                  -- when it happened onchain
+  source text not null,                     -- 'fixture', 'hyperliquid-api', 'csv import'
+  fetched_at timestamptz not null default now());
+create index if not exists events_wallet on oslo.events (wallet_id, venue, at desc);
+
+-- What each source has actually looked at, so "no fill" is never confused with "not checked".
+create table if not exists oslo.coverage (
+  venue text not null, wallet_id text not null, checked_from timestamptz, checked_to timestamptz,
+  source text not null, primary key (venue, wallet_id));
+
+-- Workspace settings an agent or a person can change without code: goal weights, group order, names.
+create table if not exists oslo.settings (
+  workspace_id text not null, key text not null, value jsonb not null, updated_at timestamptz not null default now(),
+  primary key (workspace_id, key));
+alter table oslo.settings enable row level security;
+drop policy if exists workspace_only on oslo.settings;
+create policy workspace_only on oslo.settings for all
+  using (workspace_id = current_setting('oslo.workspace', true))
+  with check (workspace_id = current_setting('oslo.workspace', true));
+
+-- Sync bookkeeping per connector (checkpoint, last success, last error).
+create table if not exists oslo.connector_runs (
+  connector text primary key, checkpoint jsonb, last_success timestamptz, last_error timestamptz, error text, rows int);

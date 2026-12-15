@@ -13,6 +13,7 @@ export function walletId(raw) {
   if (!a) return null;
   if (a.includes(':')) return a.toLowerCase().startsWith('0x') ? null : a;                 // already '<chain>:<address>'
   if (/^0x[0-9a-fA-F]{40}$/.test(a)) return `evm:${a.toLowerCase()}`;
+  if (/^bc1[02-9ac-hj-np-z]{11,71}$/.test(a)) return `bitcoin:${a}`;   // bech32 (case-insensitive, stored lowercase)
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return `solana:${a}`;
   return null;
 }
@@ -65,6 +66,14 @@ export async function resolvePeople(db, refs) {
     for (const p of out) if (!p.name && p.x && m.has(p.x)) p.name = m.get(p.x);
   }
 
+  // Wallet labels (e.g. an exchange, a treasury, or 'ETH holder 3' in the example) name people Oslo doesn't know yet.
+  const unnamed = [...new Set(out.filter(p => !p.name && p.wallets.length).map(p => p.wallets[0]))];
+  if (unnamed.length) {
+    const { rows } = await db.query('select id, label from oslo.wallets where id = any($1) and label is not null', [unnamed]);
+    const m = new Map(rows.map(r => [r.id, r.label]));
+    for (const p of out) if (!p.name && m.has(p.wallets[0])) p.name = m.get(p.wallets[0]);
+  }
+
   // 3. Holdings and fit for every wallet involved.
   const wallets = [...new Set(out.flatMap(p => p.wallets))];
   const hold = new Map(), fit = new Map();
@@ -112,7 +121,7 @@ export async function personCard(db, key) {
 export async function addContact(db, key, by, from) {
   const [p] = await resolvePeople(db, [key.startsWith('x:') ? { x: key.slice(2) } : key.startsWith('w:') ? { wallet: key.slice(2) } : { contact: key }]);
   if (p.contactId) return p.contactId;
-  const id = p.x ? `x-${p.x}` : `w-${p.wallets[0].split(':').pop().slice(0, 12).toLowerCase()}`;
+  const id = p.x ? `x-${p.x}` : `w-${p.wallets[0]}`;   // full chain:address, never truncated
   await db.query(
     `insert into oslo.contacts (workspace_id, id, name, x_handle, wallets, stage, added_from)
      values ($1, $2, $3, $4, $5, 'prospect', $6) on conflict do nothing`,

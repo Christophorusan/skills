@@ -8,9 +8,11 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="dot"></span><b>Oslo</b><span id="product" class="muted"></span></div>
-  <button id="add" class="btn">+ Add widget</button>
+  <div class="brand"><span class="dot"></span><b>Oslo</b><select id="ws" class="ws" aria-label="Workspace"></select></div>
+  <div class="topacts"><button id="connect" class="btn">Connect my protocol</button><button id="add" class="btn">+ Add widget</button></div>
 </header>
+<div id="banner" class="banner" hidden></div>
+<section id="growth" class="growth" aria-live="polite"></section>
 <main id="home" class="grid" aria-live="polite"></main>
 <p id="empty" class="empty" hidden>No widgets yet. Use <b>+ Add widget</b> to build your home screen.</p>
 <div id="menu" class="menu" hidden></div>

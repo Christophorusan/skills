@@ -1,5 +1,26 @@
 # Oslo starter app
 
+**Fastest start:** `node ../scripts/launch.mjs` (or `npm run demo` from this folder) starts Oslo with two workspaces:
+the **Hyperliquid demo** (Illustrative demo · Synthetic data: 70 made-up wallets, three goals, five groups) and
+**My protocol** (your own data, empty). Switch between them at the top of the page.
+
+## The Hyperliquid example
+
+| Group | Wallets | What it shows |
+|---|---:|---|
+| Top HYPE traders | 5 | highest 30-day HYPE fill volume; one is slowing down |
+| ETH / SOL / BTC holders | 5 each | native balances (BTC is native, not wrapped) |
+| Other protocols | 50 | 5 active wallets for each of 10 example protocols |
+
+Goals (`examples/hyperliquid.yaml`): **First trade** (active elsewhere, no Hyperliquid fill in the checked window),
+**Bring traders back** (traded here before, quiet 30+ days, active elsewhere in the last 7), **Active HYPE traders**.
+The same wallet can be excluded for one and #1 for another; its card shows the events, dates and rule behind it.
+Wallets Oslo can't check on the venue (Solana, Bitcoin) are **Unknown**, never "no fill".
+
+**Connectors:** Hyperliquid fills (read-only public API: preview 5 rows, then import; stable ids, coverage window,
+bounded retries) and event import (CSV: `wallet,venue,kind,asset,usd,at`). An imported first fill moves a wallet out
+of "First trade" and into "Active". `npm test` runs both the starter checks and the showcase checks.
+
 A home screen of widgets on your own Postgres. Every person, in every widget, shows the same
 four things: **name, value, fit, stage**. Click for the card; right-click for stage, PIC, add or archive.
 

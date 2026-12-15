@@ -1,11 +1,12 @@
 // One database handle for the whole app.
 // DATABASE_URL set  -> your Postgres (Supabase, Neon, RDS, local).
 // DATABASE_URL empty -> a local Postgres in .oslo-data/ (PGlite), so anyone can try Oslo with no account.
+import { fileURLToPath } from 'node:url';
 import './env.mjs';
 import { WS } from './env.mjs';
 
-export async function openDb() {
-  const url = process.env.DATABASE_URL;
+export async function openDb(opts = {}) {
+  const url = opts.dir ? null : process.env.DATABASE_URL;
   if (url) {
     const pg = (await import('pg')).default;
     const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
@@ -18,7 +19,7 @@ export async function openDb() {
     return { kind: 'postgres', query: run, exec: sql => run(sql), close: () => pool.end() };
   }
   const { PGlite } = await import('@electric-sql/pglite');
-  const dir = process.env.OSLO_DATA_DIR || new URL('../.oslo-data', import.meta.url).pathname;
+  const dir = opts.dir || process.env.OSLO_DATA_DIR || fileURLToPath(new URL('../.oslo-data', import.meta.url));
   const db = new PGlite(dir);
   await db.waitReady;
   await db.query("select set_config('oslo.workspace', $1, false)", [WS]);

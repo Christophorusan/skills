@@ -1,14 +1,16 @@
 // End-to-end check on a brand-new local database: setup -> sample -> import -> score -> every API route.
+import { fileURLToPath } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oslo-test-'));
-const env = { ...process.env, DATABASE_URL: '', OSLO_DATA_DIR: dir, PORT: '3917', OSLO_WORKSPACE: 'test' };
-const app = new URL('..', import.meta.url).pathname;
+const env = { ...process.env, DATABASE_URL: '', OSLO_DATA_DIR: dir, OSLO_DEMO_DIR: dir + '-demo', OSLO_PRESET: 'options', PORT: '3917', OSLO_WORKSPACE: 'test' };
+const app = fileURLToPath(new URL('..', import.meta.url));
 const run = (...a) => execFileSync('node', a, { cwd: app, env, encoding: 'utf8' });
-const ok = (cond, msg) => { if (!cond) { console.error('FAIL: ' + msg); process.exit(1); } console.log('ok   ' + msg); };
+let srv = null;
+const ok = (cond, msg) => { if (!cond) { console.error('FAIL: ' + msg); if (srv) srv.kill(); process.exit(1); } console.log('ok   ' + msg); };
 
 ok(/Database ready/.test(run('scripts/setup.mjs')), 'setup creates the tables');
 ok(/Database ready/.test(run('scripts/setup.mjs')), 'setup is safe to run twice');
@@ -19,10 +21,10 @@ ok(/Wrote 2 contacts/.test(run('scripts/import-contacts.mjs', 'contacts-template
 ok(/0 new, 2 already in Oslo/.test(run('scripts/import-contacts.mjs', 'contacts-template.csv')), 'importing again updates instead of duplicating');
 ok(/Scored \d+ wallets/.test(run('scripts/score.mjs')), 'fit score runs');
 
-const srv = spawn('node', ['server.mjs'], { cwd: app, env });
+srv = spawn('node', ['server.mjs'], { cwd: app, env });
 await new Promise(r => srv.stdout.once('data', r));
-const get = p => fetch('http://localhost:3917' + p).then(r => r.json());
-const post = (p, b) => fetch('http://localhost:3917' + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
+const get = p => fetch('http://localhost:3917' + p, { headers: { 'x-oslo-workspace': 'team' } }).then(r => r.json());
+const post = (p, b) => fetch('http://localhost:3917' + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-oslo-workspace': 'team' }, body: JSON.stringify(b) }).then(r => r.json());
 try {
   const layout = await get('/api/layout');
   ok(layout.length === 7, 'home screen starts with 7 widgets');
@@ -47,4 +49,4 @@ try {
   ok((await get('/api/widget?id=mentions')).rows.length > 0, 'its data was kept');
   ok(/Removed sample data/.test(run('scripts/sample.mjs', '--remove')), 'sample data can be removed');
   console.log('\nAll checks passed.');
-} finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+} finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(dir + '-demo', { recursive: true, force: true }); }

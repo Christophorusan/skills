@@ -1,6 +1,8 @@
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
-const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {})
+// The workspace this tab is in (Slack-style): 'demo' (Hyperliquid example) or 'team' (your own data).
+let WSID = (() => { try { return localStorage.getItem('oslo-ws') || 'demo'; } catch { return 'demo'; } })();
+const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-oslo-workspace': WSID }, body: JSON.stringify(body) } : { headers: { 'x-oslo-workspace': WSID } })
   .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ROWS = { s: 4, m: 6, l: 12 };
@@ -106,7 +108,7 @@ async function act(key, action, value) {
   try {
     const card = await api('/api/person', { key, action, value });
     toast(action === 'stage' ? `${displayName(card)}: ${label(value)}` : action === 'pic' ? (value ? `PIC: ${value}` : 'PIC removed') : action === 'archive' ? 'Archived' : 'Added as contact');
-    await render();
+    await Promise.all([render(), renderGrowth()]);
     if (!$('#panel').hidden) openCard(card.key);
   } catch (e) { toast(e.message); }
 }
@@ -160,6 +162,7 @@ $('#scrim').onclick = () => { closePanel(); $('#gallery').hidden = true; };
 // ---------- the contact card ----------
 function closePanel() { $('#panel').hidden = true; $('#scrim').hidden = $('#gallery').hidden; }
 async function openCard(key) {
+  if (key.startsWith('w:')) return openWallet(key.slice(2));
   const p = await api('/api/person?key=' + encodeURIComponent(key)).catch(e => (toast(e.message), null));
   if (!p) return;
   people.set(p.key, p);
@@ -208,7 +211,141 @@ async function showAll(id) {
 let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = !t; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 2600); }
 
 // ---------- start ----------
-[CFG, CAT, LAYOUT] = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout')]);
-$('#product').textContent = '· ' + (CFG.product?.name || '');
-document.title = `Oslo · ${CFG.product?.name || ''}`;
-render();
+async function start() {
+  const wss = await api('/api/workspaces');
+  if (!wss.some(w => w.id === WSID)) WSID = 'demo';
+  $('#ws').innerHTML = wss.map(w => `<option value="${w.id}" ${w.id === WSID ? 'selected' : ''}>${esc(w.name)}${w.id === 'team' && !w.wallets ? ' (empty)' : ''}</option>`).join('');
+  [CFG, CAT, LAYOUT] = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout')]);
+  const cur = wss.find(w => w.id === WSID);
+  $('#banner').hidden = !cur.label;
+  $('#banner').innerHTML = cur.label ? `<b>${esc(cur.label)}</b> · 70 made-up wallets so you can see how Oslo works. Hyperliquid does not use, sponsor or endorse Oslo. Switch to <b>My protocol</b> at the top for your own data.` : '';
+  document.title = `Oslo · ${cur.name}`;
+  await renderGrowth();
+  render();
+}
+$('#ws').onchange = e => { WSID = e.target.value; try { localStorage.setItem('oslo-ws', WSID); } catch {} G.goal = null; G.weights = null; start(); };
+start();
+
+
+// ================= Growth: goals, groups, evidence, connectors =================
+const G = { goal: null, goals: [], weights: null, saved: null, groups: [] };
+const pct = v => Math.round(v * 100);
+
+async function renderGrowth() {
+  const el = $('#growth');
+  G.goals = await api('/api/goals').catch(() => []);
+  if (!G.goals.length) { el.innerHTML = ''; return; }
+  G.goal = G.goal && G.goals.some(g => g.id === G.goal) ? G.goal : G.goals[0].id;
+  const goal = G.goals.find(g => g.id === G.goal);
+  G.saved = { ...goal.weights };
+  const [r, groups] = await Promise.all([
+    api(`/api/rank?goal=${G.goal}&limit=5${G.weights ? '&weights=' + encodeURIComponent(JSON.stringify(G.weights)) : ''}`),
+    api('/api/groups')]);
+  G.groups = groups;
+  const base = G.weights ? await api(`/api/rank?goal=${G.goal}&limit=200`) : null;
+  const was = base ? new Map(base.rows.map(x => [x.wallet, x.rank])) : null;
+  const mv = x => { if (!was) return ''; const o = was.get(x.wallet); if (!o) return '<span class="mv up">new</span>'; return o > x.rank ? `<span class="mv up">↑${o - x.rank}</span>` : o < x.rank ? `<span class="mv down">↓${x.rank - o}</span>` : ''; };
+  el.innerHTML = `<div class="gcard">
+    <div class="gtabs">${G.goals.map(g => `<button class="gtab ${g.id === G.goal ? 'on' : ''}" data-goal="${g.id}">${esc(g.name)}</button>`).join('')}</div>
+    <div class="gq">${esc(goal.question || goal.name)}</div><div class="grule">Rule: ${esc(goal.rule)} · <span class="gcounts">${r.counts.eligible} eligible · ${r.counts.unknown} unknown (not checked) · ${r.counts.excluded} excluded</span></div>
+    ${r.rows.length ? r.rows.map(x => `${row(x.person, `#${x.rank} · ${x.chain}`)}<div class="why">${esc(x.reasons.slice(0, 2).join(' · '))} ${mv(x)}</div>`).join('') : '<p class="empty">Nobody matches this goal yet. Connect a source or import events.</p>'}
+    ${G.weights ? `<div class="wts">${['activity', 'recency', 'size'].map(k => `<span>${k[0].toUpperCase() + k.slice(1)}</span><input type="range" min="0" max="100" value="${pct(G.weights[k] || 0)}" data-w="${k}"><span>${pct(G.weights[k] || 0)}%</span>`).join('')}</div>
+      <div class="muted" style="font-size:12px">Preview: arrows show how ranks move against the saved weights. Contactability and consent are never part of the score.</div>` : ''}
+    <div class="gfoot"><div class="chips">${groups.map(g => `<button class="chip ${g.pinned ? 'pin' : ''}" data-group="${g.id}">${esc(g.name)}<small>${g.count}</small></button>`).join('')}</div>
+      <div class="chips"><button class="btn" data-all="1">See all</button>${G.weights ? '<button class="btn" data-cancel="1">Cancel</button><button class="btn primary" data-save="1">Save weights</button>' : '<button class="btn" data-adjust="1">Adjust ranking</button>'}</div></div>
+  </div>`;
+}
+
+$('#growth').addEventListener('click', async e => {
+  const t = e.target.closest('[data-goal],[data-group],[data-all],[data-adjust],[data-save],[data-cancel],[data-stage],.row');
+  if (!t) return;
+  if (t.dataset.goal) { G.goal = t.dataset.goal; G.weights = null; return renderGrowth(); }
+  if (t.dataset.group) return showGroup(t.dataset.group);
+  if (t.dataset.all) return showGoalAll();
+  if (t.dataset.adjust) { G.weights = { ...G.saved }; return renderGrowth(); }
+  if (t.dataset.cancel) { G.weights = null; return renderGrowth(); }
+  if (t.dataset.save) { await api('/api/settings', { key: `goal:${G.goal}:weights`, value: G.weights }); toast('Weights saved'); G.weights = null; return renderGrowth(); }
+  if (t.dataset.stage) { const p = people.get(t.dataset.stage); const r = t.getBoundingClientRect(); return openMenu(r.left, r.bottom + 4, stageItems(p)); }
+  if (t.classList.contains('row')) openCard(t.dataset.key);
+});
+$('#growth').addEventListener('contextmenu', e => {
+  const rw = e.target.closest('.row'); if (rw) { e.preventDefault(); return openMenu(e.clientX, e.clientY, personItems(people.get(rw.dataset.key))); }
+  const ch = e.target.closest('[data-group]');
+  if (ch) { e.preventDefault(); const g = G.groups.find(x => x.id === ch.dataset.group);
+    openMenu(e.clientX, e.clientY, [{ hd: g.name }, { label: g.pinned ? 'Unpin' : 'Pin to the front', run: async () => { const p = new Set(G.groups.filter(x => x.pinned).map(x => x.id)); g.pinned ? p.delete(g.id) : p.add(g.id); await api('/api/settings', { key: 'groups:pinned', value: [...p] }); renderGrowth(); } },
+      { label: 'Move left', run: async () => { const o = G.groups.map(x => x.id), i = o.indexOf(g.id); if (i > 0) [o[i - 1], o[i]] = [o[i], o[i - 1]]; await api('/api/settings', { key: 'groups:order', value: o }); renderGrowth(); } },
+      { label: 'Rename', run: () => renameGroup(g) }]); }
+});
+let wT; $('#growth').addEventListener('input', e => { const k = e.target.dataset.w; if (!k) return; G.weights[k] = Number(e.target.value) / 100; e.target.nextElementSibling.textContent = e.target.value + '%'; clearTimeout(wT); wT = setTimeout(renderGrowth, 250); });
+
+function renameGroup(g) {
+  panel(`<h3>Rename group</h3><p class="muted">${esc(g.rule)}</p><input id="gname" value="${esc(g.name)}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)"><p><button class="btn primary" id="gsave">Save</button></p>`);
+  $('#gsave').onclick = async () => { const names = Object.fromEntries(G.groups.map(x => [x.id, x.name])); names[g.id] = $('#gname').value.trim() || g.name; await api('/api/settings', { key: 'groups:names', value: names }); closePanel(); renderGrowth(); };
+}
+function panel(html) { $('#panel').innerHTML = `<button class="btn close" data-close>Close</button>${html}`; $('#panel').hidden = false; $('#scrim').hidden = false;
+  $('#panel').onclick = e => { if (e.target.closest('[data-close]')) return closePanel(); const st = e.target.closest('[data-stage]'); if (st) { const p = people.get(st.dataset.stage); const r = st.getBoundingClientRect(); return openMenu(r.left, r.bottom + 4, stageItems(p)); } const rw = e.target.closest('.row'); if (rw) openCard(rw.dataset.key); };
+  $('#panel').oncontextmenu = e => { const rw = e.target.closest('.row'); if (rw) { e.preventDefault(); openMenu(e.clientX, e.clientY, personItems(people.get(rw.dataset.key))); } }; }
+const statusTag = s => `<span class="status ${s}">${s}</span>`;
+
+async function showGoalAll() {
+  const goal = G.goals.find(g => g.id === G.goal);
+  const r = await api(`/api/rank?goal=${G.goal}&limit=200&all=1`);
+  panel(`<h3>${esc(goal.name)}</h3><div class="muted">${esc(goal.rule)}</div><div style="margin-top:12px">${r.rows.map(x => `${row(x.person, `${x.rank ? '#' + x.rank + ' · ' : ''}${x.status}`)}<div class="why">${esc(x.reasons[0] || '')}</div>`).join('')}</div>`);
+}
+async function showGroup(id, protocol) {
+  const r = await api(`/api/group?id=${id}&goal=${G.goal}${protocol ? '&protocol=' + encodeURIComponent(protocol) : ''}`);
+  const g = G.groups.find(x => x.id === id);
+  panel(`<h3>${esc(g.name)}</h3><div class="muted">${esc(g.rule)} · ranked for “${esc(G.goals.find(x => x.id === G.goal).name)}”</div>
+    ${g.protocols ? `<div class="chips" style="margin:10px 0">${['All', ...g.protocols].map(p => `<button class="chip" data-proto="${p}">${p}</button>`).join('')}</div>` : ''}
+    <div style="margin-top:10px">${r.rows.map(x => `${row(x.person, `${statusText(x)}`)}<div class="why">${esc(x.reasons[0] || '')}</div>`).join('')}</div>`);
+  $('#panel').querySelectorAll('[data-proto]').forEach(b => b.onclick = ev => { ev.stopPropagation(); showGroup(id, b.dataset.proto === 'All' ? null : b.dataset.proto); });
+}
+const statusText = x => x.status === 'eligible' ? `#${x.rank} for this goal` : x.status;
+
+// Wallet card: evidence, dates, and where it stands for every goal.
+async function openWallet(id) {
+  const d = await api('/api/wallet?id=' + encodeURIComponent(id)).catch(e => (toast(e.message), null));
+  if (!d) return;
+  people.set(d.key, d);
+  const date = v => new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  panel(`<h3>${esc(displayName(d))}</h3><div class="muted" style="word-break:break-all">${esc(id)}${d.protocol ? ' · ' + esc(d.protocol) : ''}</div>
+    <h4>Summary</h4><div class="kv">
+      <span class="muted">Stage</span><span><button class="pill ${d.stage ? '' : 'none'}" data-stage="${esc(d.key)}" style="${d.stage ? `background:var(--s-${d.stage})` : ''}">${esc(label(d.stage))}</button></span>
+      <span class="muted">PIC</span><span><button class="link" data-wpic>${esc(d.pic || 'Assign')}</button></span>
+      <span class="muted">Holds</span><span>${money(d.holdingsUsd)}${d.topAssets?.length ? ' · ' + esc(d.topAssets.join(', ')) : ''}</span>
+    </div>
+    <h4>Where they stand</h4>${d.standing.map(s => `<div class="stand"><b>${esc(s.name)}</b> ${statusTag(s.status)} ${s.rank ? `<span class="muted">#${s.rank} of ${s.of}</span>` : ''}${s.score != null ? ` <span class="muted">· score ${s.score} (activity ${pct(s.parts.activity)}, recency ${pct(s.parts.recency)}, size ${pct(s.parts.size)})</span>` : ''}<ul>${s.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="muted" style="font-size:11.5px">Rule: ${esc(s.rule)}</div></div>`).join('')}
+    <h4>Activity</h4>${d.events.length ? d.events.map(e => `<div class="ev"><span>${esc(e.kind)} on ${esc(e.venue)} · ${esc(e.asset || '')} ${money(e.usd)}</span><span class="muted">${date(e.at)} · ${esc(e.source)}</span></div>`).join('') : '<p class="muted">No events recorded.</p>'}
+    <h4>Coverage</h4>${d.coverage.length ? d.coverage.map(c => `<div class="ev"><span>${esc(c.venue)} checked</span><span class="muted">${date(c.checked_from)} → ${date(c.checked_to)} · ${esc(c.source)}</span></div>`).join('') : '<p class="muted">No source has checked this wallet on the venue yet, so “no fill” would be a guess. Status shows as Unknown.</p>'}
+    ${d.holdings.length ? `<h4>Holdings</h4><table class="tbl">${d.holdings.map(h => `<tr><td>${esc(h.asset)}</td><td>${Number(h.amount).toLocaleString('en-US', { maximumFractionDigits: 2 })} · ${money(Number(h.usd))}</td></tr>`).join('')}</table>` : ''}`);
+  $('#panel').querySelector('[data-wpic]').onclick = ev => { ev.stopPropagation(); const r = ev.target.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, [{ hd: 'PIC' }, ...CFG.team.map(t => ({ label: t, on: d.pic === t, run: () => act(d.key, 'pic', t).then(() => openWallet(id)) }))]); };
+}
+
+// Connect my protocol: Hyperliquid read-only lookup, or an event file. Preview first, then import.
+$('#connect').onclick = async () => {
+  const cons = await api('/api/connectors');
+  const last = c => c.run ? `last run ${new Date(c.run.last_success || c.run.last_error).toLocaleString()}${c.run.error ? ' · ' + c.run.error : ''}` : 'never run';
+  panel(`<h3>Connect my protocol</h3><p class="muted">Data goes into the <b>${esc($('#ws').selectedOptions[0].text)}</b> workspace. Preview first; nothing is written until you import. Ask your agent to do this for you: “connect my protocol”.</p>
+    ${cons.map(c => `<div class="stand"><b>${esc(c.name)}</b> <span class="muted">· access: ${esc(c.access)} · cost: ${esc(c.cost)} · ${last(c)}</span><div class="muted" style="font-size:12px">${esc(c.coverage)}</div></div>`).join('')}
+    <h4>Hyperliquid fills (read-only, public API)</h4>
+    <textarea id="hl-in" class="code" placeholder="0x addresses, one per line"></textarea>
+    <p><button class="btn" id="hl-prev">Preview</button> <button class="btn primary" id="hl-imp" disabled>Import</button></p><div id="hl-out"></div>
+    <h4>Import events (CSV)</h4>
+    <textarea id="ev-in" class="code" placeholder="wallet,venue,kind,asset,usd,at&#10;0xabc…,hyperliquid,fill,HYPE,25000,2026-12-14"></textarea>
+    <p><button class="btn" id="ev-prev">Preview</button> <button class="btn primary" id="ev-imp" disabled>Import</button></p><div id="ev-out"></div>`);
+  const before = async () => new Map((await api(`/api/rank?goal=${G.goal || (G.goals[0] || {}).id}&limit=200&all=1`)).rows.map(x => [x.wallet, x.status]));
+  const changed = async (b) => { const a = await before(); const n = [...a].filter(([k, v]) => b.get(k) && b.get(k) !== v).length; return n ? ` ${n} wallet${n > 1 ? 's' : ''} changed status for “${G.goals.find(g => g.id === G.goal)?.name}”.` : ''; };
+  $('#hl-prev').onclick = async () => {
+    $('#hl-out').innerHTML = '<p class="muted">Asking Hyperliquid…</p>';
+    const r = await api('/api/connect/hyperliquid', { action: 'preview', addresses: $('#hl-in').value }).catch(e => [{ error: e.message }]);
+    $('#hl-out').innerHTML = r.map(x => x.error ? `<p class="bad">${esc(x.address || '')} ${esc(x.error)}</p>` : `<div class="stand"><b style="word-break:break-all">${esc(x.address)}</b><div class="muted" style="font-size:12px">${x.fills} fills ${new Date(x.window.from).toLocaleDateString()} → ${new Date(x.window.to).toLocaleDateString()}${x.complete ? '' : ' · more than 2,000: only the most recent shown'} · last ${x.last ? new Date(x.last).toLocaleDateString() : '–'} · 30-day volume ${money(x.volume30)}</div>${x.sample.map(e => `<div class="ev"><span>${esc(e.detail)}</span><span class="muted">${new Date(e.at).toLocaleString()}</span></div>`).join('')}</div>`).join('');
+    $('#hl-imp').disabled = !r.some(x => !x.error);
+  };
+  $('#hl-imp').onclick = async () => { const b = await before(); const r = await api('/api/connect/hyperliquid', { action: 'import', addresses: $('#hl-in').value }).catch(e => ({ error: e.message }));
+    if (r.error) return toast(r.error); toast(`${r.written} fills imported${r.failed ? `, ${r.failed} failed` : ''}.${await changed(b)}`); renderGrowth(); render(); start(); };
+  $('#ev-prev').onclick = async () => { const r = await api('/api/events', { action: 'preview', csv: $('#ev-in').value });
+    $('#ev-out').innerHTML = `<p class="muted">${r.count} events read.</p>${r.sample.map(e => `<div class="ev"><span style="word-break:break-all">${esc(e.kind)} on ${esc(e.venue)} · ${esc(e.wallet_id)}</span><span class="muted">${new Date(e.at).toLocaleDateString()} · ${money(e.usd)}</span></div>`).join('')}${r.problems.map(p => `<p class="bad">${esc(p)}</p>`).join('')}`;
+    $('#ev-imp').disabled = !r.count; };
+  $('#ev-imp').onclick = async () => { const b = await before(); const r = await api('/api/events', { action: 'import', csv: $('#ev-in').value });
+    toast(`${r.written} events imported${r.skipped ? `, ${r.skipped} already there` : ''}.${await changed(b)}`); closePanel(); start(); };
+};

@@ -4,3 +4,4 @@ node_modules/
 oslo.config.yaml
 *.csv
 !contacts-template.csv
+.oslo-demo/
