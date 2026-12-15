@@ -1,7 +1,7 @@
 # Oslo starter app
 
 **Fastest start:** `node ../scripts/launch.mjs` (or `npm run demo` from this folder) starts Oslo with two workspaces:
-the **Hyperliquid demo** (Illustrative demo · Synthetic data: 70 made-up wallets, three goals, five groups) and
+the **Hyperliquid** example (synthetic data: 70 made-up wallets, three goals, five groups) and
 **My protocol** (your own data, empty). Switch between them at the top of the page.
 
 ## The Hyperliquid example
@@ -17,7 +17,7 @@ Goals (`examples/hyperliquid.yaml`): **First trade** (active elsewhere, no Hyper
 The same wallet can be excluded for one and #1 for another; its card shows the events, dates and rule behind it.
 Wallets Oslo can't check on the venue (Solana, Bitcoin) are **Unknown**, never "no fill".
 
-**Workspaces:** Hyperliquid demo, Lending demo (a second product over the same 70 synthetic wallets) and My protocol
+**Workspaces:** Hyperliquid, Lending (a second product over the same 70 synthetic wallets) and My protocol
 (yours, empty). Each has its own local database.
 
 **Connectors** (Connectors button, or `POST /api/connector`): Hyperliquid fills, Ethereum (Blockscout), Solana (RPC),

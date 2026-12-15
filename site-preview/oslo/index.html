@@ -239,6 +239,12 @@ pre.code+p{margin-top:14px!important}
 
 @media(max-width:640px){body{padding-top:44px}.o{grid-template-columns:minmax(0,1fr);min-height:300px}.o .rail{display:none}.o .main{padding:12px}.o .tabs{margin:0 -12px 10px;padding:0 12px}.o .kp{grid-template-columns:repeat(3,minmax(0,1fr))}.o .kp>div:nth-child(n+4){display:none}.o .grp{grid-template-columns:repeat(2,minmax(0,1fr))}.o .grp .card:nth-child(n+5){display:none}.o .ws{grid-template-columns:minmax(0,1fr)}.o .drawer{width:100%}.o .stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}.o .stats div:nth-child(3){border-left:0;padding-left:0}}
 @media(prefers-reduced-motion:reduce){.cursor,.mk,.pop,.o .drawer,.o .log>div,.o .toast{transition:none}.tc::after{animation:none}}
+ .two-shots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+ .two-shots .shot{margin:0}.two-shots .shot .win{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#141416}
+ .two-shots .shot img{display:block;width:100%;height:auto}.two-shots .shot figcaption{text-align:center;color:var(--mute);font-size:12.5px;margin-top:8px}
+ .two-shots .win-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#1b1b1e;border-bottom:1px solid #2a2a2e}
+ .two-shots .win-bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3f}.two-shots .win-bar span{margin-left:10px;font-size:11.5px;color:#8a8a90}
+ @media(max-width:620px){.two-shots{grid-template-columns:1fr}}
 </style>
 
 <nav class="toc" aria-label="Sections">
@@ -275,7 +281,7 @@ pre.code+p{margin-top:14px!important}
 </section>
 <figure class="wide app-shot">
   <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div>
-  <img src="logos/app-home.jpg" width="1372" height="870" alt="The Oslo app: goal tabs (First trade, Bring traders back, Active HYPE traders), the top five wallets with the evidence behind each rank, groups and data sources." loading="eager"></div>
+  <img src="shots/home.jpg" width="1372" height="870" alt="The Oslo app: goal tabs (First trade, Bring traders back, Active HYPE traders), the top five wallets with the evidence behind each rank, groups and data sources." loading="eager"></div>
   <figcaption>The Oslo app on the Hyperliquid example: 70 synthetic wallets. Hyperliquid does not use, sponsor or endorse Oslo.</figcaption>
 </figure>
 <style>
@@ -288,34 +294,11 @@ pre.code+p{margin-top:14px!important}
 .app-shot img{display:block;width:100%;height:auto}
 .app-shot figcaption{text-align:center;color:var(--mute);font-size:12.5px;margin-top:10px}
 </style>
-<section class="wide tour" aria-label="Interactive example">
+<section class="col">
   <h2>Follow one wallet</h2>
-  <p>The same wallet can be wrong for one goal and right for another. Switch the goal and watch Uniswap user 1 go from excluded to first; click it to see the evidence and the rule behind the change.</p>
-  <div class="moment" id="moment">
-    <div class="mo-top">
-      <div class="products">
-        <button type="button" data-product="hyperliquid" aria-pressed="true"><img src="logos/hyperliquid.webp" alt="">Hyperliquid</button>
-        <button type="button" data-product="lending" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-6 10 6H2 M5 12v6 M12 12v6 M19 12v6 M2 21h20"/></svg>Lending</button>
-      </div>
-      <span class="mo-ws">Illustrative demo · Synthetic data</span>
-    </div>
-    <div class="case">
-      <div class="mo-tabs" aria-label="Goal"><button data-g="first">First trade</button><button data-g="back">Bring traders back</button></div>
-      <div id="mo-q" aria-live="polite"></div>
-      <div class="mo-header"><span>Wallet & activity</span><span>Fit</span><span>Rank</span></div>
-      <div id="mo-list"></div>
-      <div id="mo-card" hidden></div>
-    </div>
-    <button id="mo-next"></button>
-  </div>
-  <div class="cta">
-    <a href="#start" class="btn-cta">Try the example ↓</a>
-    <button class="btn-cta ghost" data-copy="prompt">Copy setup prompt</button>
-    <small>Local app · No keys needed for examples</small>
-  </div>
-  <div id="cta-msg" role="status"></div>
-  <p class="disclaimer">Independent example with 70 fictional wallets. Hyperliquid does not use, sponsor or endorse Oslo.</p>
+  <p>The same wallet can be wrong for one goal and right for another. Aave user 1 is excluded from "First trade", because it already traded on Hyperliquid. Under "Bring traders back" it ranks first: its last fill was 45 days ago and it deposited on Aave two days ago. Open it and every goal shows its rule, the score and the dated activity behind it.</p>
 </section>
+<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/wallet-card.jpg" width="1176" height="1013" alt="A wallet card in Oslo: where the wallet stands for each goal, with rules, scores, activity and coverage." loading="lazy"></div><figcaption>A wallet card: one rule, one score and the evidence for each goal.</figcaption></figure>
 
 <section class="col" id="start">
   <h2>Getting started</h2>
@@ -328,17 +311,13 @@ pre.code+p{margin-top:14px!important}
 </section>
 <section class="wide tour">
   <h2>Bring your own data</h2>
-  <p>Pick a source to see what it can check. In the app you can preview five results, import them and choose how often to refresh.</p>
-  <div class="source-strip" aria-label="Explore sources"></div>
-  <div class="source-explain" aria-live="polite"></div>
-  <div class="ten"></div>
+  <p>Open Connectors, pick a source, preview what it finds, then import it into your workspace. Refresh stays off until you choose a schedule.</p>
+  <div class="two-shots"><figure class="shot app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/connectors.jpg" width="789" height="1318" alt="The Connectors panel: Hyperliquid, Ethereum, Solana, Bitcoin, DefiLlama, Arkham, event CSV and a lending template." loading="lazy"></div><figcaption>Every source shows what it covers and whether it needs a key.</figcaption></figure><figure class="shot app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/defillama.jpg" width="789" height="1318" alt="A DefiLlama preview in Oslo: the top protocols by TVL with category, chains and a snapshot date." loading="lazy"></div><figcaption>Preview five results before you import anything.</figcaption></figure></div>
 </section>
 <div class="col">
   <p>I first built Oslo for a crypto options protocol. The skill lets a team use its own contracts, events and definition of success. Your agent helps you set the rules in <code>oslo.config.yaml</code>.</p>
-  <p>The rest of this guide shows the workflows behind Oslo. The interactive sketches use sample data. Some workflows, like experiments and message review, are instructions for your agent to implement.</p>
+  <p>The rest of this guide shows the workflows behind Oslo. Every screenshot is the real app on the synthetic example. Some workflows, like experiments and message review, are instructions for your agent to build with you, so they have no screen yet.</p>
 </div>
-<script src="examples.js"></script>
-<script src="showcase.js"></script>
 
 <hr>
 <section class="col" id="inside">
@@ -356,7 +335,7 @@ pre.code+p{margin-top:14px!important}
 <hr>
 <section class="col" id="teaches">
   <h2>What the skill teaches</h2>
-  <p>Eight steps, in the order they pay off. Each one below is a part of Oslo, shown working.</p>
+  <p>Eight steps, in the order they pay off. Each one below is a part of Oslo; the ones with a screen are shown in the real app.</p>
 </section>
 
 <hr>
@@ -366,26 +345,7 @@ pre.code+p{margin-top:14px!important}
   <p>A failed lookup is not evidence. A lookup service once told me <b>382 X handles didn't exist</b>. They were real, active accounts; the service was failing quietly.<sup><a href="#fn1" id="fr1">1</a></sup> So a failed check leaves a route <i>unverified</i>, never deleted.</p>
   <span class="aside">382 people, briefly declared nonexistent</span>
 </section>
-<div class="wide"><div class="stage" data-demo="find" data-url="Oslo" data-page="outreach">
-  <div class="ttl">Outreach</div>
-  <div class="chips"><span class="chip">Weekly</span><span class="chip on">Everyone</span><span class="chip">Contacted</span><span class="chip">Partnerships</span><span class="chip">KOLs</span></div>
-  <div class="card list" style="padding:4px 8px">
-    <div class="r0"><span class="cb"></span><span class="av lt">A</span><div><span class="nm">alpine.sol</span> <span class="fit hi">91<small>/100</small></span><div class="sub">Top 20% · not contacted · Trade Dec 1</div></div><span class="r">Outreach</span></div>
-    <div><span class="cb"></span><span class="av" style="background:#e0703a">R</span><div><span class="nm">riverbank.eth</span> <span class="fit hi">84<small>/100</small></span><div class="sub">Top 20% · options expire Dec 11</div></div><span class="r">Outreach</span></div>
-    <div><span class="cb"></span><span class="av" style="background:#3a7be0">A</span><div><span class="nm">alpine_sol.eth</span> <span class="fit mid">72<small>/100</small></span><div class="sub">Same X handle as alpine.sol · Trade Nov 29</div></div><span class="r">Outreach</span></div>
-    <div><span class="cb"></span><span class="av" style="background:#3a7be0">N</span><div><span class="nm">nimbus</span> <span class="fit mid">63<small>/100</small></span><div class="sub">Top 20% · not contacted · Trade Nov 30</div></div><span class="r">Outreach</span></div>
-  </div>
-  <div class="selbar"><span class="selc">0 selected</span><span class="btn k same">Same person</span><span class="btn clr">Clear</span></div>
-  <div class="drawer">
-    <div class="dh"><span class="muted close">Close</span><span class="av lt">A</span><div><b>alpine.sol</b><div class="muted" style="font-size:9.5px">0x6c4e…c9eb</div></div><span style="margin-left:auto" class="tier">Tier A</span><span class="fit hi">91<small>/100</small></span></div>
-    <div class="dsec"><div style="display:flex"><span>SOL options history on Rysk</span><span class="lnk" style="margin-left:auto">Profile</span></div>
-      <div class="stats"><div><small>Portfolio</small><b>$2.1M</b></div><div><small>Options · 30d</small><b>$640k</b></div><div><small>Identity</small><b class="idn">checking…</b></div><div><small>Last trade</small><b>Dec 1</b></div></div>
-      <div class="routes"><span class="rt r0x">ENS ↗</span><span class="rt r1x">Arkham ↗</span><span class="rt r2x">X ↗</span><span class="rt r3x">Telegram ↗</span></div><div class="legend"><span class="rt u">unverified</span><span class="rt c">matched</span><span class="rt v">verified</span><span class="rt bad">wrong</span></div>
-      <div style="display:flex"><span class="muted">Evidence and identity</span><span style="margin-left:auto;color:#047857" class="rc"></span></div>
-    </div>
-  </div>
-</div>
-<p class="cap">Click a route to mark it matched, verified or wrong.</p></div>
+<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/protocols.jpg" width="789" height="1154" alt="A group in Oslo: five example wallets from each of ten protocols, filterable by protocol and ranked for the current goal." loading="lazy"></div><figcaption>Groups are saved views over the same people, filterable by protocol.</figcaption></figure>
 
 <hr>
 <section class="col" id="rank">
@@ -394,13 +354,7 @@ pre.code+p{margin-top:14px!important}
   <div class="formula">fit = 100 × match × (0.5 + 0.5 × readiness) × reach</div>
   <p style="margin-top:14px"><b>Match</b> is how much of what they trade is what you list. <b>Readiness</b> is whether they already do the thing, at your rhythm, recently. <b>Reach</b> is whether you can get to them. Three factors anyone on the team can explain beat a model nobody can.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="rank" data-url="Oslo" data-page="outreach">
-  <div class="ttl">Outreach</div>
-  <div class="chips"><span class="chip">Weekly</span><span class="chip on">Everyone</span><span class="chip">Power users</span></div>
-  <div class="kp" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="f0"><small>Match</small><b class="v0">0.00</b><i>SOL calls, 94th pct</i></div><div class="f1"><small>Readiness</small><b class="v1">0.00</b><i>sells weekly, active</i></div><div class="f2"><small>Reach</small><b class="v2">0.00</b><i>X confirmed</i></div></div>
-  <div class="card list rk" style="padding:4px 8px"></div>
-</div>
-<p class="cap">Right-click a person to add points for something you know.</p></div>
+<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/ranking.jpg" width="1151" height="1036" alt="Adjusting ranking weights in Oslo: arrows show how each wallet moves before the change is saved." loading="lazy"></div><figcaption>Change the weights and see who moves before you save.</figcaption></figure>
 
 <hr>
 <section class="col" id="trig">
@@ -413,26 +367,7 @@ where ends_at between now() and now() + interval &#x27;7 days&#x27;
 order by ends_at;</pre>
   <p>Each row becomes a card: what Oslo suggests, one question with no numbers in it, and a few buttons. Nothing is sent automatically. Oslo keeps track; a person makes the call.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="trig" data-url="Oslo" data-page="explore">
-  <div class="ttl">Explore</div>
-  <div class="tabs"><span>Explore</span><span class="on">Triggers</span><span>Signals</span></div>
-  <div class="kp"><div><small>Eligible</small><b>20</b><i>in the window</i></div><div><small>Route on file</small><b>3</b><i>3 of 20</i></div><div><small>Reviewed</small><b class="k2">0</b><i>of 20</i></div><div><small>Acted on</small><b class="k3">0</b><i>of 20</i></div><div><small>Contacted</small><b>0</b><i>of 20</i></div></div>
-  <div class="sec">Contact now · expires within 48h · 1</div>
-  <div class="card tcard">
-    <div style="display:flex;gap:8px;align-items:center"><span class="av" style="background:#312e81">K</span><div><span class="lnk">kestrel.hl</span> <span class="muted" style="font-size:10px">0x9a21…7f0c</span><div style="margin-top:2px"><span class="tag">Rysk expiry</span> <b>$240k</b> HYPE · 2026-12-11 · <span class="tag">Options rank #42</span></div></div></div>
-    <div class="sug"><small>Oslo suggests</small>Options expire in 19 hours (HYPE). A HYPE expiry is listed for 2026-12-18. Only you see this.<em>Suggested question (no numbers): "How do you usually decide whether to roll an options position or let it expire?"</em></div>
-    <div class="acts"><span class="btn k act">Act · add to Today</span><label class="btn when">Contact on… <input type="date" class="dpick" min="2026-12-08" value="2026-12-10" aria-label="Contact on date"></label><span class="btn snz">Snooze · Tomorrow</span><span class="btn dis">Dismiss</span></div>
-  </div>
-  <div class="sec">Coming up · 2–7 days · 1</div>
-  <div class="card tcard">
-    <div style="display:flex;gap:8px;align-items:center"><span class="av" style="background:#0f9d76">R</span><div><span class="lnk">riverbank.eth</span> <span class="muted" style="font-size:10px">0x51b0…a2d4</span><div style="margin-top:2px"><span class="tag">Derive expiry</span> <b>$96k</b> BTC · 2026-12-12 · <span class="tag">Options rank #88</span></div></div></div>
-    <div class="sug"><small>Oslo suggests</small>Options expire in 4 days (BTC). A BTC expiry is listed for 2026-12-18. Only you see this.</div>
-    <div class="acts"><span class="btn k act">Act · add to Today</span><label class="btn when">Contact on… <input type="date" class="dpick" min="2026-12-08" value="2026-12-11" aria-label="Contact on date"></label><span class="btn snz">Snooze · Tomorrow</span><span class="btn dis">Dismiss</span></div>
-  </div>
-  <div class="sched" hidden><div class="sec">Scheduled</div><div class="slist"></div></div>
-  <div class="toast">Added to Today in Outreach</div>
-</div>
-<p class="cap">Act adds them to Today. Contact on… schedules it for later.</p></div>
+<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/bring-back.jpg" width="1372" height="870" alt="The Bring traders back goal: wallets that traded on Hyperliquid before, went quiet, and are active elsewhere now." loading="lazy"></div><figcaption>Timing as a goal: traders who went quiet and are active elsewhere this week.</figcaption></figure>
 
 <hr>
 <section class="col" id="draft">
@@ -443,21 +378,7 @@ FAIL No figures · Don&#x27;t quote numbers or positions.
 FAIL No promised returns · No yields or guarantees.</pre>
   <p>Wallet data decides <i>who</i> you talk to. It never decides <i>what you say</i>.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="draft" data-url="Oslo" data-page="outreach">
-  <div class="ttl">Outreach</div>
-  <div class="chips"><span class="chip">Weekly</span><span class="chip on">Everyone</span><span class="chip">Contacted</span></div>
-  <div class="drawer on" style="width:min(420px,100%)">
-    <div class="dh"><span class="muted">Close</span><span class="av" style="background:#312e81">K</span><div><b>kestrel.hl</b><div class="muted" style="font-size:9.5px">0x9a21…7f0c</div></div><span style="margin-left:auto" class="tier">Tier A</span><span class="fit hi">88<small>/100</small></span></div>
-    <div class="dsec" style="background:#fcfbf9"><small class="muted">Outreach history</small><div class="muted hist" style="margin-top:3px">Warmed up Dec 5 · liked and replied to a post</div></div>
-    <div class="dsec" style="border-bottom:0"><div style="display:flex;align-items:center"><div><small class="muted">Next action</small><div style="font-weight:600" class="na">First DM</div></div><span style="margin-left:auto" class="tier dr">Draft ready</span></div>
-      <div class="steps"><span class="chip g">Verify</span><span class="chip g">Warm up</span><span class="chip on s2">First DM</span><span class="chip x s3">Nudge</span><span class="chip x">Last touch</span></div>
-      <div class="ta" spellcheck="false"><span class="dt"></span></div><div class="lchecks"></div>
-      <div class="warnbox" style="opacity:0">Quotes their trading figures or position. Keep wallet numbers out of the message: ask about how they trade instead.</div>
-      <div style="display:flex;gap:4px;margin-top:8px"><span class="btn k sent">I sent it</span><span class="btn">Copy</span><span class="btn">Got a reply</span></div>
-    </div>
-  </div>
-</div>
-<p class="cap">Write your own message. The checks run as you type.</p></div>
+
 
 <hr>
 <section class="col" id="measure">
@@ -477,20 +398,7 @@ outcome    a first trade within 14 days of contact</div>
   <p>Not every relationship is a wallet. Vault builders, desks and creators live in Community, each with a stage, a log of every call, and a reason to reach out now. Every stage change writes an event, so the week's progress counts moves, not just totals.</p>
   <p>Every list draws a person the same way: picture, name, one line of context, a stage you can click, and a <b>PIC</b>, the teammate in charge. Channels work like Slack: drag anyone into <b># weekly</b> and the whole team sees them.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="chan" data-url="Oslo" data-page="weekly">
-  <div class="ttl"># weekly</div>
-  <div class="muted" style="font-size:10.5px;margin-bottom:6px">Shared with the team · 4 items</div>
-  <div class="card" style="padding:2px 4px;overflow-x:auto"><table>
-    <thead><tr><th>Contact</th><th>Stage</th><th>PIC</th></tr></thead>
-    <tbody>
-      <tr class="c0"><td><div class="who"><span class="av" style="background:#0f9d76">N</span><div><b>Northwind Vaults</b><small>@northwind · Vault partner</small></div></div></td><td><span class="stg st0">prospect</span></td><td><span class="own o0">Assign</span></td></tr>
-      <tr><td><div class="who"><span class="av" style="background:#312e81">K</span><div><b>kestrel.hl</b><small>@kestrel · 0x9a21…7f0c</small></div></div></td><td><span class="stg t1">contacted</span></td><td><span class="own set">Sam</span></td></tr>
-      <tr><td><div class="who"><span class="av" style="background:#e0703a">H</span><div><b>Halyard Labs</b><small>@halyard · KOL · Research</small></div></div></td><td><span class="stg t2">in talks</span></td><td><span class="own set">Kai</span></td></tr>
-      <tr><td><div class="who"><span class="av" style="background:#3a7be0">R</span><div><b>riverbank.eth</b><small>0x51b0…a2d4 · Social candidate</small></div></div></td><td><span class="stg">prospect</span></td><td><span class="own">Assign</span></td></tr>
-    </tbody></table></div>
-  <div class="toast">Stage saved</div>
-</div>
-<p class="cap">Click a stage or a PIC, or right-click a row.</p></div>
+
 
 <hr>
 <section class="col" id="ask">
@@ -498,19 +406,7 @@ outcome    a first trade within 14 days of contact</div>
   <p>Home is a single question box. Common questions run fixed templates over the data; a model with read-only tools handles the rest. Drafts are never sent to it.</p>
   <p>An early answer to "who was the biggest trader this week?" said <b>$38M</b> was one person's position. The number was real. It was the whole week's volume. So every answer has a known-answer test that runs after every change.<sup><a href="#fn3" id="fr3">3</a></sup></p>
 </section>
-<div class="wide"><div class="stage" data-demo="ask" data-url="Oslo" data-page="home">
-  <div class="ttl">Home</div>
-  <div class="ai">
-    <h3>Oslo AI</h3>
-    <p>Ask about traders, upcoming expiries or this week's progress. Review suggested updates before saving them.</p>
-    <div class="chips"><span class="chip">Who should I message today?</span><span class="chip">What changed in wallets today?</span><span class="chip">Which wallets might be the same person?</span><span class="chip">Write this week's report</span></div>
-    <div class="box"><span class="qt muted">Ask anything about growth…</span><span class="btn k">Ask</span></div>
-    <div class="ans"><span class="at"></span></div>
-    <div style="display:flex;margin-top:10px;font-size:10px"><span class="muted">Eval suite</span><span class="muted ev" style="margin-left:auto">0 of 17</span></div>
-    <div class="evals"></div>
-  </div>
-</div>
-<p class="cap">The wrong answer, kept as one of 17 tests.</p></div>
+
 
 <hr>
 <section class="col" id="priv">
@@ -552,20 +448,7 @@ outcome    a first trade within 14 days of contact</div>
   <p>The loop looked like this. I described what I wanted in plain English. Claude Code wrote it on a branch, ran the tests and opened a pull request. I read the diff, tried it against real data, and either said merge or pointed at what was off. That's <b>112 merged pull requests</b> in under three weeks, and <b>1,474 scheduled jobs</b> on a normal day with none failed.</p>
   <p>The first hard lesson came from an indexer that saved its place only at the end of a run. Once a backlog built up, every run timed out before the end and started over from the same spot, for six days, while looking busy. The skill's indexers save progress after every window.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="ship" data-url="github.com/…/oslo/pulls" data-page="none">
-  <div class="ttl" style="font-size:16px">Pull requests</div>
-  <div class="log">
-    <div><code>#45</code><span class="t">Triggers: contact now and coming up</span><span class="tag g">Merged</span></div>
-    <div><code>#58</code><span class="t">Company card: why reach out now</span><span class="tag g">Merged</span></div>
-    <div><code>#81</code><span class="t">Move the site to Render</span><span class="tag g">Merged</span></div>
-    <div><code>#116</code><span class="t">Activity: one current row, history only on 20% moves</span><span class="tag g">Merged</span></div>
-    <div><code>#118</code><span class="t">Warehouse: fail the run when a step fails</span><span class="tag g">Merged</span></div>
-    <div><code>#119</code><span class="t">One contact format, PIC on every card</span><span class="tag g">Merged</span></div>
-    <div><code>#120</code><span class="t">Right-click a row inside a channel to assign its PIC</span><span class="tag pr">Tests running</span></div>
-  </div>
-  <div style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="btn k mg">Merge</span><span class="muted ask"></span></div>
-</div>
-<p class="cap">Tests pass, I say merge, it deploys.</p></div>
+
 
 <hr>
 <section class="col" id="fit">
@@ -614,7 +497,7 @@ first_trade: &quot;a first perp trade in the app within 14 days&quot;</pre>
     <li id="fn3">Guardrails that check numbers against the data will pass a real number used the wrong way. Only a known answer catches it. <a href="#fr3">↩</a></li>
     <li id="fn4">A job that catches its own errors and keeps going looks healthy while it's broken. It takes both: steps that fail loudly, and a separate check on the data itself. <a href="#fr4">↩</a></li>
   </ol>
-  <p style="margin-top:28px;font-size:13.5px">The skill: <a href="https://github.com/Christophorusan/skills">github.com/Christophorusan/skills</a>. Every window on this page is a faux Oslo on sample data. Layout after Benji Taylor's <a href="https://benji.org/stageshow">Stageshow</a> and <a href="https://benji.org/agentation">Agentation</a> posts.</p>
+  <p style="margin-top:28px;font-size:13.5px">The skill: <a href="https://github.com/Christophorusan/skills">github.com/Christophorusan/skills</a>. Every screenshot on this page is the real Oslo app on synthetic example data. Layout after Benji Taylor's <a href="https://benji.org/stageshow">Stageshow</a> and <a href="https://benji.org/agentation">Agentation</a> posts.</p>
 </section>
 </main>
 

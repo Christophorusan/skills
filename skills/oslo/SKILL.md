@@ -25,7 +25,7 @@ node <this skill>/scripts/launch.mjs
 ```
 
 It finds the bundled app, makes a working copy in `~/oslo` (or `--dir`), checks Node 20+ and npm, installs locked
-dependencies, creates two local databases (the **Hyperliquid demo** with 70 synthetic wallets, and the user's own
+dependencies, creates two local databases (the **Hyperliquid** example with 70 synthetic wallets, and the user's own
 **My protocol** workspace, empty), checks the server answers, and prints a local URL. Re-running reuses the server;
 `--restart` restarts it, `--stop` stops it. User data is never overwritten. No signup, key or real wallet is needed.
 
@@ -52,8 +52,7 @@ by TVL), `arkham` (needs `ARKHAM_API_KEY`), `example-lend` (the connector templa
 schedules only run in the team workspace; the demos stay synthetic. Copy `app/lib/connectors/_template/` to add a source.
 
 Send `x-oslo-workspace: demo`, `lending` or `team` with each call. `lending` is a second synthetic product (same 70
-wallets, a deposit as the conversion event) that shows the same wallet ranking differently for another product. The demo is labelled **Hyperliquid · Illustrative demo ·
-Synthetic data**: never present it as real Hyperliquid users, and never say Hyperliquid uses or endorses Oslo.
+wallets, a deposit as the conversion event) that shows the same wallet ranking differently for another product. The example is labelled **Hyperliquid · Synthetic data**: never present it as real Hyperliquid users, and never say Hyperliquid uses or endorses Oslo.
 
 ## Connect my protocol
 

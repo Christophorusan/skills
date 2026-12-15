@@ -1,5 +1,5 @@
 # A fictional lender. The same wallet IDs as the Hyperliquid example, in a separate database.
-product: { name: "Lending", label: "Lending · Illustrative demo · Synthetic data", chains: [ethereum] }
+product: { name: "Lending", label: "Lending · Synthetic data", chains: [ethereum] }
 venue: example-lend
 venue_name: Example Lend
 conversion: deposit

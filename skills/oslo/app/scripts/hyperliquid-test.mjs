@@ -40,7 +40,7 @@ try {
   const ws = await get('/api/workspaces');
   ok(ws.find((w) => w.id === 'demo').wallets === 70, 'demo workspace has the 70 wallets');
   ok(ws.find((w) => w.id === 'team').wallets === 0, 'a fresh team workspace has zero sample rows');
-  ok(/Illustrative demo · Synthetic data/.test(ws.find((w) => w.id === 'demo').label), 'demo is labelled illustrative and synthetic');
+  ok(/Synthetic data/.test(ws.find((w) => w.id === 'demo').label), 'example is labelled synthetic and synthetic');
 
   ok(ws.find(w => w.id === 'lending')?.wallets === 70, 'separate lending demo contains the same 70 wallets');
   const deposits = await get('/api/rank?goal=first_deposit&limit=200', 'lending');

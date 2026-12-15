@@ -115,7 +115,7 @@ async function walletEvidence(w, walletId) {
 }
 
 const routes = {
-  'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name + ' demo' : (w.config.product?.name || 'My workspace'),
+  'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name : (w.config.product?.name || 'My workspace'),
     label: w.demo ? w.config.product.label : null, wallets: (await w.db.query('select count(*)::int as n from oslo.wallets')).rows[0].n }))),
   'GET /api/config': async (w) => ({ product: w.config.product, stages: w.config.stages, team: w.config.team, workspace: w.id, demo: w.demo, db: w.db.kind, venue: w.config.venue }),
   'GET /api/catalogue': () => catalogue(),
