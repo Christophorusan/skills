@@ -1,0 +1,2 @@
+{ "title": "What people are saying", "about": "Posts by others that mention your X account, last 14 days. Each author shows stage, holdings and fit.",
+  "view": "feed", "needs": [{ "label": "X API bearer token", "env": "X_BEARER_TOKEN" }, { "label": "your X handle (x_handle in oslo.config.yaml)" }], "refresh": "hourly" }

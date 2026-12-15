@@ -1,0 +1,2 @@
+{ "title": "Followers on X", "about": "Who follows your X account, who's new this week and who left. Each follower shows stage, holdings and fit when Oslo knows their wallet.",
+  "view": "people", "needs": [{ "label": "X API bearer token", "env": "X_BEARER_TOKEN" }, { "label": "your X handle (x_handle in oslo.config.yaml)" }], "refresh": "every 6 hours" }

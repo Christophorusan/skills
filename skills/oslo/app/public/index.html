@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oslo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span><b>Oslo</b><span id="product" class="muted"></span></div>
+  <button id="add" class="btn">+ Add widget</button>
+</header>
+<main id="home" class="grid" aria-live="polite"></main>
+<p id="empty" class="empty" hidden>No widgets yet. Use <b>+ Add widget</b> to build your home screen.</p>
+<div id="menu" class="menu" hidden></div>
+<div id="scrim" class="scrim" hidden></div>
+<aside id="panel" class="panel" hidden></aside>
+<div id="gallery" class="gallery" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>

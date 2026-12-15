@@ -1,54 +1,99 @@
--- Oslo starter schema (Postgres). Shared public facts + one private workspace per team.
+-- Oslo schema (Postgres). Safe to run more than once.
+-- Public layer: facts anyone could read onchain. Private layer: one workspace per team.
 create schema if not exists oslo;
 
--- Public layer: facts anyone could read onchain.
-create table oslo.wallets (id text primary key, chain text not null, address text not null, unique (chain, address));
+-- ---------- Public layer ----------
+create table if not exists oslo.wallets (
+  id text primary key,                       -- '<chain>:<address>'
+  chain text not null, address text not null, label text,
+  unique (chain, address));
 
 -- Latest value per wallet + metric; history only when it moves (see data-health.md).
-create table oslo.activity_current (
+create table if not exists oslo.activity_current (
   venue text, wallet_id text references oslo.wallets(id), metric text,
   value numeric, observed_at timestamptz not null, source text not null,
-  hist_value numeric,                      -- last value written to history
+  hist_value numeric,                        -- last value written to history
   primary key (venue, wallet_id, metric));
-create table oslo.activity_history (
+create table if not exists oslo.activity_history (
   venue text, wallet_id text, metric text, value numeric, observed_at timestamptz, source text,
   primary key (venue, wallet_id, metric, observed_at));
 
+-- What each wallet holds right now, in USD.
+create table if not exists oslo.holdings (
+  wallet_id text references oslo.wallets(id), asset text,
+  amount numeric, usd numeric, observed_at timestamptz not null default now(), source text not null,
+  primary key (wallet_id, asset));
+
 -- Positions with an end date: expiries, market resolutions, closes.
-create table oslo.positions (
+create table if not exists oslo.positions (
   venue text, wallet_id text, asset text, kind text,        -- 'option' | 'prediction' | 'perp'
   ends_at timestamptz, notional_usd numeric, side text, observed_at timestamptz,
   primary key (venue, wallet_id, asset, kind, ends_at));
 
 -- Identity routes: every claim keeps its source and status.
-create table oslo.routes (
+create table if not exists oslo.routes (
   wallet_id text, kind text,                                -- 'ens' | 'x' | 'telegram' | 'farcaster' | 'label'
   value text, source text not null,
   status text not null default 'unverified' check (status in ('unverified','matched','verified','wrong')),
   checked_at timestamptz, primary key (wallet_id, kind, value));
 
--- Private layer: one workspace per team.
-create table oslo.contacts (
-  workspace_id text not null, wallet_id text, x_handle text, name text,
-  stage text not null default 'prospect', pic text, notes text, opted_out boolean default false,
-  primary key (workspace_id, wallet_id));
-create table oslo.stage_events (
-  workspace_id text, wallet_id text, from_stage text, to_stage text, by text, at timestamptz default now());
-create table oslo.experiments (
-  workspace_id text, id text, cohort jsonb, metric text, target text, guardrails text, outcome text,
+-- Fit score per wallet (scripts/score.mjs writes it; see fit.md).
+create table if not exists oslo.fit (
+  wallet_id text primary key references oslo.wallets(id),
+  score int, match numeric, readiness numeric, reach numeric, why text,
+  computed_at timestamptz default now());
+
+create table if not exists oslo.source_runs (
+  source text primary key, last_success timestamptz, last_error timestamptz, error text, rows int);
+
+-- ---------- Private layer (one workspace per team) ----------
+-- One contact = one person. Followers, mentions, wallets and imports all point here.
+create table if not exists oslo.contacts (
+  workspace_id text not null, id text not null,
+  name text, x_handle text, telegram text,
+  wallets text[] not null default '{}',      -- oslo.wallets ids
+  stage text not null default 'prospect', pic text,
+  tags text[] not null default '{}', notes text,
+  opted_out boolean not null default false, added_from text,
+  created_at timestamptz not null default now(),
+  primary key (workspace_id, id));
+create unique index if not exists contacts_x on oslo.contacts (workspace_id, lower(x_handle)) where x_handle is not null;
+
+create table if not exists oslo.stage_events (
+  workspace_id text not null, contact_id text, from_stage text, to_stage text, by text,
+  at timestamptz not null default now());
+create table if not exists oslo.experiments (
+  workspace_id text not null, id text, cohort jsonb, metric text, target text, guardrails text, outcome text,
   written_at timestamptz default now(), primary key (workspace_id, id));
-create table oslo.source_runs (source text primary key, last_success timestamptz, last_error timestamptz, error text);
+
+-- Widget data that belongs to a team (their X account, their mentions).
+create table if not exists oslo.x_followers (
+  workspace_id text not null, handle text not null,         -- lowercase
+  name text, followers int, first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(), gone_at timestamptz,
+  primary key (workspace_id, handle));
+create table if not exists oslo.mentions (
+  workspace_id text not null, id text not null, handle text, name text, text text,
+  likes int, views int, url text, posted_at timestamptz,
+  primary key (workspace_id, id));
+
+-- The home screen: which widgets a workspace shows, in what order and size.
+create table if not exists oslo.widgets (
+  workspace_id text not null, widget_id text not null,
+  position int not null default 0, size text not null default 'm' check (size in ('s','m','l')),
+  settings jsonb not null default '{}',
+  primary key (workspace_id, widget_id));
 
 -- The database decides what a workspace can see, not the app.
-alter table oslo.contacts enable row level security;
-alter table oslo.stage_events enable row level security;
-alter table oslo.experiments enable row level security;
-create policy workspace_only on oslo.contacts for all
-  using (workspace_id = current_setting('oslo.workspace', true))
-  with check (workspace_id = current_setting('oslo.workspace', true));
-create policy workspace_only on oslo.stage_events for all
-  using (workspace_id = current_setting('oslo.workspace', true))
-  with check (workspace_id = current_setting('oslo.workspace', true));
-create policy workspace_only on oslo.experiments for all
-  using (workspace_id = current_setting('oslo.workspace', true))
-  with check (workspace_id = current_setting('oslo.workspace', true));
+-- (Row-level security applies to roles that don't own the tables: connect the app as one in production.)
+do $$
+declare t text;
+begin
+  foreach t in array array['contacts','stage_events','experiments','x_followers','mentions','widgets'] loop
+    execute format('alter table oslo.%I enable row level security', t);
+    execute format('drop policy if exists workspace_only on oslo.%I', t);
+    execute format($p$create policy workspace_only on oslo.%I for all
+      using (workspace_id = current_setting('oslo.workspace', true))
+      with check (workspace_id = current_setting('oslo.workspace', true))$p$, t);
+  end loop;
+end $$;

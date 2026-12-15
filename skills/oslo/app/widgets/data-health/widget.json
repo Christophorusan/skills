@@ -1,0 +1,1 @@
+{ "title": "Data health", "about": "When each source last succeeded. A source is stale after 26 hours.", "view": "health", "needs": [], "settings": { "max_hours": 26 } }

@@ -1,0 +1,2 @@
+{ "title": "Ready this week", "about": "Your trigger: wallets whose positions end in the next days (an expiry, a resolved market, a closed perp), biggest first.",
+  "view": "people", "needs": [], "settings": { "days": 7, "min_usd": 0 } }

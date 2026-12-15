@@ -11,3 +11,5 @@ triggers: [{ id: expiry, kind: option, window_days: 7, min_notional_usd: 20000 }
 first_trade: "a trade on the protocol within 14 days of contact"
 messages: { rules: [no_figures, no_promised_returns, one_question], max_chars: 300 }
 team: [Alex, Sam, Kai]
+x_handle: "@your_product"   # for the X widgets
+stages: [prospect, warmed, contacted, replied, in_talks, customer, excluded]

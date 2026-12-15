@@ -12,3 +12,5 @@ triggers:
   - { id: liquidated, kind: perp, event: liquidation, tone: "careful, no pitch" }
 first_trade: "a first perp trade in the app within 14 days"
 messages: { rules: [no_figures, no_promised_returns, one_question], max_chars: 300 }
+x_handle: "@your_product"   # for the X widgets
+stages: [prospect, warmed, contacted, replied, in_talks, customer, excluded]

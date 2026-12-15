@@ -12,6 +12,35 @@ Oslo is a growth loop for a trading product, built on public onchain data:
 
 The one idea: *wallet data decides who you talk to. It never decides what you say.*
 
+## Start here: the starter app
+
+`app/` is a working Oslo you can run in two minutes, before any interview or real data:
+
+```
+cd app && npm install
+npm run setup     # creates the tables (local database in .oslo-data/, or DATABASE_URL)
+npm run sample    # made-up data, every handle starts with sample_
+npm run score     # fit score for every wallet
+npm start         # http://localhost:3000
+npm test          # the whole flow on a fresh database
+```
+
+Run it first and show the user the home screen. Then replace the sample with their data:
+`npm run sample -- --remove`, then the steps below. Read `app/README.md` for how it's built.
+
+## Three things that never change
+
+1. **One contact format.** Anyone shown anywhere (a follower, someone who mentioned you, a wallet
+   that's ready, an imported contact) is one row with four things: **name, value, fit, stage**.
+   Everything else (PIC, routes, wallets, holdings, history, notes) lives in the card that opens
+   on click. Right-click a row for stage, PIC, add or archive. Never add a widget with its own
+   row style or its own status labels; pass references to `lib/people.mjs` and use the shared row.
+2. **The home screen is the user's.** Widgets are added, removed, resized and reordered like
+   apps on a phone. Removing a widget hides it and stops its refresh; its data stays.
+3. **Bring your own contacts.** `npm run import -- file.csv` previews first and writes only with
+   `--write`. It matches existing people by X handle or wallet, so running it twice never
+   duplicates anyone.
+
 ## How to work
 
 1. **Interview first.** Before writing code, fill in `oslo.config.yaml` with the
@@ -28,6 +57,8 @@ The one idea: *wallet data decides who you talk to. It never decides what you sa
 
 | Step | Reference | Done when |
 |---|---|---|
+| 0. Starter app | `app/README.md` | `npm test` passes; the user has seen the home screen on sample data |
+| 0b. Their contacts | `app/scripts/import-contacts.mjs` | the user checked the preview; contacts show with stage, value and fit |
 | 1. Schema | `references/schema.sql` | tables exist; row-level security on private tables |
 | 2. First indexer | `references/indexers.md` | one venue writes rows on a schedule and survives a crash |
 | 3. Identity | `references/identity.md` | each wallet has routes (ENS, X, Telegram…) with a source and a status |
@@ -37,7 +68,11 @@ The one idea: *wallet data decides who you talk to. It never decides what you sa
 | 7. Experiment | `references/experiments.md` | cohort, metric, target, guardrails and outcome written before sending |
 | 8. Data health | `references/data-health.md` | every source has a freshness target; failed steps fail the run |
 
-4. **Fit the product, not the other way round.** Names, segments, triggers and
+4. **New widgets on request.** "Add a widget for our Telegram group members" means: copy the
+   closest folder in `app/widgets/`, write `widget.json` (title, about, needs) and `data.mjs`
+   (returns person references, never its own row format), add `fetch.mjs` if it pulls outside
+   data, show the user a sample, then add it to the gallery. Run `npm test`.
+5. **Fit the product, not the other way round.** Names, segments, triggers and
    message rules come from `oslo.config.yaml`. Nothing about one product is
    hard-coded.
 

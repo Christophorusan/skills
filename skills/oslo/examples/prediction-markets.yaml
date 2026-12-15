@@ -8,3 +8,5 @@ fit: { readiness: { sells: 0.0, tenor: 0.0, recency: 1.0 } }
 triggers: [{ id: market_resolved, kind: prediction, event: resolution, window_days: 2 }]
 first_trade: "a first market in the app within 14 days"
 messages: { rules: [no_figures, no_promised_returns, one_question], max_chars: 300 }
+x_handle: "@your_product"   # for the X widgets
+stages: [prospect, warmed, contacted, replied, in_talks, customer, excluded]
