@@ -6,6 +6,7 @@ const labels = {
   bitcoin: ['Bitcoin', 'Native BTC and transaction counts'],
   defillama: ['DefiLlama', 'Top protocols by TVL'],
   arkham: ['Arkham', 'Entity labels for review'],
+  nansen: ['Nansen', 'Wallet labels for review (uses credits)'],
   'events-csv': ['Event CSV', 'Activity from your own protocol'],
   'example-lend': ['Lending template', 'Three synthetic events']
 };

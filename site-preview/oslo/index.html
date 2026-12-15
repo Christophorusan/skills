@@ -239,7 +239,7 @@ pre.code+p{margin-top:14px!important}
 
 @media(max-width:640px){body{padding-top:44px}.o{grid-template-columns:minmax(0,1fr);min-height:300px}.o .rail{display:none}.o .main{padding:12px}.o .tabs{margin:0 -12px 10px;padding:0 12px}.o .kp{grid-template-columns:repeat(3,minmax(0,1fr))}.o .kp>div:nth-child(n+4){display:none}.o .grp{grid-template-columns:repeat(2,minmax(0,1fr))}.o .grp .card:nth-child(n+5){display:none}.o .ws{grid-template-columns:minmax(0,1fr)}.o .drawer{width:100%}.o .stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}.o .stats div:nth-child(3){border-left:0;padding-left:0}}
 @media(prefers-reduced-motion:reduce){.cursor,.mk,.pop,.o .drawer,.o .log>div,.o .toast{transition:none}.tc::after{animation:none}}
- .two-shots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+ .two-shots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px auto 0;max-width:640px}
  .two-shots .shot{margin:0}.two-shots .shot .win{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#141416}
  .two-shots .shot img{display:block;width:100%;height:auto}.two-shots .shot figcaption{text-align:center;color:var(--mute);font-size:12.5px;margin-top:8px}
  .two-shots .win-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#1b1b1e;border-bottom:1px solid #2a2a2e}
@@ -277,12 +277,12 @@ pre.code+p{margin-top:14px!important}
   <p class="by">15 December, 2026</p>
   <p>Oslo is a skill that turns your agent into a growth tool for your crypto protocol. It finds your users onchain, ranks them for the goal you care about (a first trade, bringing traders back, a first deposit) and helps your team reach them. A person checks and sends every message; Oslo never sends on its own.</p>
   <p>You install it with one line and ask your agent to set it up. The agent opens a working example built on Hyperliquid-style data, so you can see how Oslo thinks, then helps you connect your own protocol: your contracts, your events, your contacts and your definition of success.</p>
-  <p>This is the real interface, running on the example:</p>
+  <p>This is the real interface, running on the example. Pick a goal, see who matches and why, then mark them and give them to a teammate:</p>
 </section>
 <figure class="wide app-shot">
   <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div>
-  <img src="shots/home.jpg" width="1372" height="870" alt="The Oslo app: goal tabs (First trade, Bring traders back, Active HYPE traders), the top five wallets with the evidence behind each rank, groups and data sources." loading="eager"></div>
-  <figcaption>The Oslo app on the Hyperliquid example: 70 synthetic wallets. Hyperliquid does not use, sponsor or endorse Oslo.</figcaption>
+  <img src="shots/hero.jpg" width="1356" height="896" alt="The Oslo app: goal tabs (First trade, Bring traders back, Active HYPE traders), the top five wallets with the evidence behind each rank, groups and data sources." loading="eager"></div>
+  <figcaption>Goal: bring traders back. Aave user 1 ranks first, is marked Contacted and assigned to Sam, and the card shows why: the rule, the score and the dated activity. Synthetic example data; Hyperliquid does not use, sponsor or endorse Oslo.</figcaption>
 </figure>
 <style>
 .intro-text .oslo-brand{margin-bottom:28px}
@@ -292,13 +292,14 @@ pre.code+p{margin-top:14px!important}
 .app-shot .win-bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3f}
 .app-shot .win-bar span{margin-left:10px;font-size:11.5px;color:#8a8a90}
 .app-shot img{display:block;width:100%;height:auto}
+.app-shot.tall{max-width:420px}.app-shot.mid{max-width:640px}
 .app-shot figcaption{text-align:center;color:var(--mute);font-size:12.5px;margin-top:10px}
 </style>
 <section class="col">
   <h2>Follow one wallet</h2>
-  <p>The same wallet can be wrong for one goal and right for another. Aave user 1 is excluded from "First trade", because it already traded on Hyperliquid. Under "Bring traders back" it ranks first: its last fill was 45 days ago and it deposited on Aave two days ago. Open it and every goal shows its rule, the score and the dated activity behind it.</p>
+  <p>The same wallet can be wrong for one goal and right for another. Aave user 1 is excluded from "First trade", because it already traded on Hyperliquid. Under "Bring traders back" it ranks first: its last fill was 45 days ago and it deposited on Aave two days ago. Open it, as in the screenshot above, and every goal shows its rule, the score and the dated activity behind it.</p>
 </section>
-<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/wallet-card.jpg" width="1176" height="1013" alt="A wallet card in Oslo: where the wallet stands for each goal, with rules, scores, activity and coverage." loading="lazy"></div><figcaption>A wallet card: one rule, one score and the evidence for each goal.</figcaption></figure>
+
 
 <section class="col" id="start">
   <h2>Getting started</h2>
@@ -312,7 +313,9 @@ pre.code+p{margin-top:14px!important}
 <section class="wide tour">
   <h2>Bring your own data</h2>
   <p>Open Connectors, pick a source, preview what it finds, then import it into your workspace. Refresh stays off until you choose a schedule.</p>
-  <div class="two-shots"><figure class="shot app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/connectors.jpg" width="789" height="1318" alt="The Connectors panel: Hyperliquid, Ethereum, Solana, Bitcoin, DefiLlama, Arkham, event CSV and a lending template." loading="lazy"></div><figcaption>Every source shows what it covers and whether it needs a key.</figcaption></figure><figure class="shot app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/defillama.jpg" width="789" height="1318" alt="A DefiLlama preview in Oslo: the top protocols by TVL with category, chains and a snapshot date." loading="lazy"></div><figcaption>Preview five results before you import anything.</figcaption></figure></div>
+  <p><b>Built in:</b> Hyperliquid fills, Ethereum (Blockscout), Solana, Bitcoin (mempool.space), DefiLlama, Arkham and Nansen labels (with your own keys), and event files from your own protocol. A template makes it simple to add another source.</p>
+  <p><b>Also used while building Oslo,</b> through the agent: options trades from Rysk and Derive, token holder lists from Jupiter, wallet tags and funding sources from GMGN, Solana data from Helius, and X followers through Apify. Each becomes a connector the same way.</p>
+  <div class="two-shots"><figure class="shot app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/connectors.jpg" width="784" height="1318" alt="The Connectors panel: Hyperliquid, Ethereum, Solana, Bitcoin, DefiLlama, Arkham, event CSV and a lending template." loading="lazy"></div><figcaption>Every source shows what it covers and whether it needs a key.</figcaption></figure><figure class="shot app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/defillama.jpg" width="789" height="1318" alt="A DefiLlama preview in Oslo: the top protocols by TVL with category, chains and a snapshot date." loading="lazy"></div><figcaption>Preview five results before you import anything.</figcaption></figure></div>
 </section>
 <div class="col">
   <p>I first built Oslo for a crypto options protocol. The skill lets a team use its own contracts, events and definition of success. Your agent helps you set the rules in <code>oslo.config.yaml</code>.</p>
@@ -345,7 +348,7 @@ pre.code+p{margin-top:14px!important}
   <p>A failed lookup is not evidence. A lookup service once told me <b>382 X handles didn't exist</b>. They were real, active accounts; the service was failing quietly.<sup><a href="#fn1" id="fr1">1</a></sup> So a failed check leaves a route <i>unverified</i>, never deleted.</p>
   <span class="aside">382 people, briefly declared nonexistent</span>
 </section>
-<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/protocols.jpg" width="789" height="1154" alt="A group in Oslo: five example wallets from each of ten protocols, filterable by protocol and ranked for the current goal." loading="lazy"></div><figcaption>Groups are saved views over the same people, filterable by protocol.</figcaption></figure>
+<figure class="wide app-shot tall"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/protocols.jpg" width="789" height="1154" alt="A group in Oslo: five example wallets from each of ten protocols, filterable by protocol and ranked for the current goal." loading="lazy"></div><figcaption>Groups are saved views over the same people, filterable by protocol.</figcaption></figure>
 
 <hr>
 <section class="col" id="rank">
@@ -354,7 +357,7 @@ pre.code+p{margin-top:14px!important}
   <div class="formula">fit = 100 × match × (0.5 + 0.5 × readiness) × reach</div>
   <p style="margin-top:14px"><b>Match</b> is how much of what they trade is what you list. <b>Readiness</b> is whether they already do the thing, at your rhythm, recently. <b>Reach</b> is whether you can get to them. Three factors anyone on the team can explain beat a model nobody can.</p>
 </section>
-<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/ranking.jpg" width="1151" height="1036" alt="Adjusting ranking weights in Oslo: arrows show how each wallet moves before the change is saved." loading="lazy"></div><figcaption>Change the weights and see who moves before you save.</figcaption></figure>
+<figure class="wide app-shot mid"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/ranking.jpg" width="1151" height="1036" alt="Adjusting ranking weights in Oslo: arrows show how each wallet moves before the change is saved." loading="lazy"></div><figcaption>Change the weights and see who moves before you save.</figcaption></figure>
 
 <hr>
 <section class="col" id="trig">

@@ -52,7 +52,7 @@ try {
   const lendingWallet = await get('/api/wallet?id='+encodeURIComponent(same.wallet), 'lending');
   ok(lendingWallet.standing[0].reasons[0].includes('deposit') && !lendingWallet.standing[0].reasons[0].includes('fill'), 'lending evidence explains deposits');
   const sources = await get('/api/connectors','team');
-  ok(sources.length === 8 && sources.every(c=>!c.refresh), 'all eight connectors shown, no schedules on first run');
+  ok(sources.length === 9 && sources.every(c=>!c.refresh), 'all nine connectors shown (Nansen included), no schedules on first run');
   const preview = await post('/api/connector', { id: 'example-lend', action:'preview' }, 'team');
   ok(preview.items.length === 3 && /sample/.test(preview.scope), 'API previews a clearly labelled template');
   const wrong = await post('/api/connector',{id:'ethereum',action:'import',input:'0x'+'a'.repeat(40)});
