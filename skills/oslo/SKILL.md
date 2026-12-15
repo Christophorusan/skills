@@ -79,6 +79,10 @@ npm test          # the whole flow on a fresh database
 Run it first and show the user the home screen. Then replace the sample with their data:
 `npm run sample -- --remove`, then the steps below. Read `app/README.md` for how it's built.
 
+Before adding a screen, a widget or a list, or taking screenshots to show anyone, read `references/design.md`:
+the Slack-style layout, the one row format, the look, and the rules for presenting Oslo (real screens only, no
+backend, synthetic data in public).
+
 ## Three things that never change
 
 1. **One contact format.** Anyone shown anywhere (a follower, someone who mentioned you, a wallet
