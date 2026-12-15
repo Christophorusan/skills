@@ -396,3 +396,30 @@ async function showSources(id) {
 }
 $('#connect').onclick = () => showSources();
 start().catch(e => toast(e.message));
+
+
+// ================= Sidebar (Slack-style): workspace, goals, groups, sources =================
+function renderRail() {
+  const el = document.getElementById('sidenav');
+  if (!el || !allWorkspaces.length) return;
+  const cur = allWorkspaces.find(w => w.id === WSID) || allWorkspaces[0];
+  const wsMark = mark(WSID === 'demo' ? 'hyperliquid' : WSID === 'lending' ? 'example-lend' : 'all', 22);
+  el.innerHTML = `
+    <button class="snav-ws" id="snav-ws" aria-label="Switch workspace"><img src="logos/oslo.jpg" width="30" height="30" alt=""><span><b>${esc(cur.name)}</b><small>Oslo workspace</small></span><span class="caret">▾</span></button>
+    <div class="snav-sec">Goals</div>
+    ${G.goals.map(g => `<button class="snav-item ${g.id === G.goal ? 'on' : ''}" data-rgoal="${esc(g.id)}"><span class="hash">#</span><span>${esc(g.name)}</span></button>`).join('')}
+    ${G.groups.length ? `<div class="snav-sec">Groups</div>${G.groups.map(g => `<button class="snav-item" data-rgroup="${esc(g.id)}">${mark(g.id, 18)}<span>${esc(g.name)}</span><small>${g.count}</small></button>`).join('')}` : ''}
+    <div class="snav-sec">Data</div>
+    <button class="snav-item" data-rsources>${mark('plugs', 18)}<span>Connectors</span></button>
+    <button class="snav-item" data-rteam><span class="hash">+</span><span>Connect my protocol</span></button>
+    <div class="snav-foot">${wsMark}<span>${esc((CFG.team || []).join(', ') || 'Your team')}</span></div>`;
+}
+document.getElementById('sidenav').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'snav-ws') { const r = b.getBoundingClientRect(); return openMenu(r.left + 8, r.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === WSID, run: () => switchTo(w.id) }))]); }
+  if (b.dataset.rgoal) { G.goal = b.dataset.rgoal; G.weights = null; return renderGrowth(); }
+  if (b.dataset.rgroup) return showGroup(b.dataset.rgroup);
+  if ('rsources' in b.dataset) return showSources();
+  if ('rteam' in b.dataset) { if (WSID !== 'team') await switchTo('team'); return showSources(); }
+});
+{ const draw = renderGrowth; renderGrowth = async function (...a) { const r = await draw.apply(this, a); renderRail(); return r; }; }
