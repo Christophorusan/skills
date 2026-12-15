@@ -178,3 +178,18 @@ found twice from two sources ends up as one record with two identities.
 | Stages | seven in the example config | the four people stages above; org stages separate |
 | Team | none | `team` in config, team pill |
 | Ranking per product | one fit formula | per-product fit rules in config, edited without code |
+
+## Roadmap: as good as Slack, HubSpot and Clay, for crypto
+
+Take each tool's best idea and build it on what none of them has: wallets and onchain activity as part of every person.
+
+| Order | Build | Borrowed from | Done when |
+|---|---|---|---|
+| 1 | One person, one record (people + identities + orgs, data moved after a dry run) | HubSpot's contact record | every list reads `people`; the same CSV twice adds nobody |
+| 2 | **Timeline on the person card**: stage changes, conversations, outreach, posts, follows, channels, onchain events, newest first | HubSpot | one card answers "what happened with this person" |
+| 3 | **Team layer**: comments with @mentions on any person (they land in the mentioned person's board), a team activity feed, Cmd+K search, optional Slack/Telegram alerts | Slack | a teammate never has to ask "who talked to them?" |
+| 4 | **Columns from sources**: "+ Add column" in a list, pick a source (holdings, X profile, labels, AI summary), see the cost, preview 10 rows, then fill; each cell keeps its source and date | Clay | a new signal is a column, not a code change |
+| 5 | **Merge duplicates, custom fields, reports** (stage conversion, time in stage, by PIC) | HubSpot | duplicates merge with history kept; a workspace adds its own fields |
+
+Rules that still apply: Oslo tracks, it doesn't nudge (no daily to-do lists); it never sends a message by itself;
+wallet data decides who, never what you say.
