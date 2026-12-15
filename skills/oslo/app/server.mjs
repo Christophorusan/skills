@@ -14,6 +14,7 @@ import { loadFacts, evaluate, groupRows, protocolOf } from './lib/goals.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
 import * as hl from './lib/connectors/hyperliquid.mjs';
 import { parseEvents, writeEvents } from './lib/connectors/events-csv.mjs';
+import { CONNECTORS, list as connectorList, missing } from './lib/connectors/index.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
@@ -150,13 +151,22 @@ const routes = {
   'GET /api/connectors': async (w) => {
     const { rows } = await w.db.query('select * from oslo.connector_runs');
     const run = Object.fromEntries(rows.map(r => [r.connector, r]));
-    return [{ ...hl.manifest, run: run.hyperliquid || null }, { id: 'events-csv', name: 'Event import (CSV)', kind: 'activity', access: 'a file you export', cost: 'free', coverage: 'whatever the file contains', run: run['events-csv'] || null }];
+    return [...connectorList().map(c => ({ ...c, run: run[c.id] || null })), { id: 'events-csv', name: 'Event import (CSV)', kind: 'activity', access: 'a file you export', cost: 'free', coverage: 'whatever the file contains', available: true, run: run['events-csv'] || null }];
   },
   'POST /api/connect/hyperliquid': async (w, b) => {
     const addresses = String(b.addresses || '').split(/[\s,]+/).filter(Boolean);
     if (!addresses.length) throw err(400, 'paste at least one 0x address');
     if (b.action === 'import') return hl.importFills(w.db, addresses, { days: Number(b.days) || 180 });
     return hl.preview(addresses, { days: Number(b.days) || 180 });
+  },
+  // Any connector: { action: 'preview' | 'import' | 'discover', input }. Missing keys are reported, never faked.
+  'POST /api/connector': async (w, b) => {
+    const c = CONNECTORS[b.id];
+    if (!c) throw err(404, 'unknown connector');
+    if (missing(c).length && b.id !== 'example-lend') return { items: [], warnings: [`${c.manifest.name} is not connected: add ${missing(c).join(', ')} to app/.env`] };
+    if (b.action === 'discover') { if (!c.discover) throw err(400, 'this source has no discovery'); return c.discover({}); }
+    if (b.action === 'import') return c.run(w.db, b.input === '__discover__' ? '__discover__' : String(b.input || ''));
+    return c.preview(String(b.input || ''));
   },
   'POST /api/events': async (w, b) => {
     const { rows, problems } = parseEvents(String(b.csv || ''));

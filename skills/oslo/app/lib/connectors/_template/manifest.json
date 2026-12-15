@@ -1,0 +1,2 @@
+{ "id": "example-lend", "name": "Example lending protocol (template)", "kind": "activity", "access": "EXAMPLE_LEND_API_KEY", "cost": "free tier",
+  "coverage": "Deposits and borrows per address since the checkpoint", "needs": ["EXAMPLE_LEND_API_KEY"], "discover": false, "input": "0x addresses" }

@@ -1,0 +1,5 @@
+{ "events": [
+  { "id": "d-1001", "account": "0x1111111111111111111111111111111111111111", "action": "deposit", "token": "USDC", "amountUsd": "25000.00", "timestamp": 1765000000 },
+  { "id": "b-1002", "account": "0x1111111111111111111111111111111111111111", "action": "borrow", "token": "ETH", "amountUsd": "8000.00", "timestamp": 1765100000 },
+  { "id": "d-1003", "account": "0x2222222222222222222222222222222222222222", "action": "deposit", "token": "USDC", "amountUsd": "120000.00", "timestamp": 1765200000 }
+], "next": null }
