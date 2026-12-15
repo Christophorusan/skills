@@ -8,12 +8,13 @@ const rpc = (method, params, fetchImpl) => getJson(rpcUrl(), { method: 'POST', h
   .then((j) => { if (j.error) throw new Error(j.error.message || 'RPC error'); return j.result; });
 const SYSTEM = '11111111111111111111111111111111';
 async function one(address, fetchImpl, price) {
-  const info = await rpc('getAccountInfo', [address, { encoding: 'base64' }], fetchImpl);
-  const lamports = info?.value?.lamports || 0, owner = info?.value?.owner, exec = info?.value?.executable;
+  const info = await rpc('getAccountInfo', [address, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }], fetchImpl);
+  if (!Number.isFinite(info?.value?.lamports)) throw new Error('Account unavailable on this network');
+  const lamports = info.value.lamports, owner = info?.value?.owner, exec = info?.value?.executable;
   const flags = exec ? ['program'] : owner && owner !== SYSTEM ? ['program-owned'] : [];
   const sol = lamports / 1e9;
   return { id: `solana:${address}`, chain: 'solana', address, label: null, holdings: [['SOL', sol, price ? Math.round(sol * price) : null]], flags, source: 'solana-rpc',
-    title: address, lines: [`${sol.toLocaleString('en-US', { maximumFractionDigits: 2 })} SOL`, flags.length ? `Owner program ${owner}` : 'Wallet (system-owned)'],
+    title: address, lines: [`${sol.toLocaleString('en-US', { maximumFractionDigits: 9 })} SOL`, flags.length ? `Owner program ${owner}` : 'System-owned account'],
     link: `https://solscan.io/account/${address}` };
 }
 export async function preview(input, { fetchImpl, price = 0 } = {}) {
@@ -25,14 +26,23 @@ export async function preview(input, { fetchImpl, price = 0 } = {}) {
   return { items, scope: `Balances from ${new URL(rpcUrl()).host}, ${new Date().toISOString().slice(0, 16)} UTC`, warnings };
 }
 export async function discover({ limit = 20, fetchImpl } = {}) {
-  const r = await rpc('getLargestAccounts', [{ filter: 'circulating' }], fetchImpl);
-  const items = [];
-  for (const a of (r?.value || []).slice(0, limit)) items.push(await one(a.address, fetchImpl, 0));
-  return { items, scope: 'Largest circulating SOL accounts (getLargestAccounts). Program-owned accounts are flagged.', warnings: [] };
+  let r;
+  try { r = await rpc('getLargestAccounts', [{ filter: 'circulating' }], fetchImpl); }
+  catch (e) {
+    return { items: [], scope: 'SOL discovery unavailable', warnings: [
+      e.message + '. Paste public addresses instead, or set SOLANA_RPC_URL to a provider with getLargestAccounts access and restart Oslo.'
+    ] };
+  }
+  const items = [], warnings = [];
+  for (const a of (r?.value || []).slice(0, limit)) {
+    try { items.push(await one(a.address, fetchImpl, 0)); }
+    catch (e) { warnings.push(a.address + ': ' + e.message); }
+  }
+  return { items, scope: 'Largest circulating SOL accounts (getLargestAccounts). Program-owned accounts are flagged.', warnings };
 }
 export async function run(db, input, opts = {}) {
   const p = input === '__discover__' ? await discover(opts) : await preview(input, opts);
   for (const w of p.items) await saveWallet(db, w);
-  await recordRun(db, 'solana', { rows: p.items.length, error: p.warnings.length && !p.items.length ? p.warnings[0] : null });
+  await recordRun(db, 'solana', { rows: p.items.length, error: p.warnings[0] || null });
   return { written: p.items.length, warnings: p.warnings };
 }

@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Oslo</title><meta name="description" content="Oslo is a skill that helps your agent set up a growth tool for a trading product on onchain data: segments, triggers, message checks, experiments and data health."><meta property="og:title" content="Oslo: a growth skill for trading products"><meta property="og:description" content="A skill that helps your agent set up a growth tool for a trading product. npx skills add Christophorusan/skills --skill oslo"><meta property="og:type" content="article"><meta name="twitter:card" content="summary"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><link rel="icon" href="logos/oslo.jpg"><meta charset="utf-8"><title>Oslo</title><meta name="description" content="Oslo is a skill that helps your agent set up a growth tool for a trading product on onchain data: segments, triggers, message checks, experiments and data health."><meta property="og:title" content="Oslo: a growth skill for trading products"><meta property="og:description" content="A skill that helps your agent set up a growth tool for a trading product. npx skills add Christophorusan/skills --skill oslo"><meta property="og:type" content="article"><meta name="twitter:card" content="summary"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -242,7 +242,7 @@ pre.code+p{margin-top:14px!important}
 </style>
 
 <nav class="toc" aria-label="Sections">
-  <div class="back"><a href="#top"><span></span>Oslo</a></div>
+  <div class="back"><a href="#top"><span><img src="logos/oslo.jpg" width="20" height="20" alt=""></span>Oslo</a></div>
   <a href="#start"><span>01</span>Getting started</a>
   <a href="#inside"><span>02</span>What's in it</a>
   <a href="#teaches"><span>03</span>What the skill teaches</a>
@@ -264,67 +264,62 @@ pre.code+p{margin-top:14px!important}
 </nav>
 
 <main id="top">
-<div class="col">
-  <h1>Oslo</h1>
-  <p class="by">14 December, 2026</p>
-  <p>Oslo is a skill that helps your agent set up a growth tool for a trading product. It's built on public onchain data and does what a lifecycle team does: it segments traders by what they actually do, fires a trigger when someone is ready to act, checks every message before it goes out, and measures whether it moved anyone from first contact to first trade.</p>
-  <p>I first built Oslo for a crypto options protocol, end to end with Claude Code. This skill is everything that build taught me, written down so your agent can set it up for your product, with your data.</p>
-  <p>The best way to explain it is to show you. Every window on this page is a faux Oslo: the real interface, rebuilt from its own stylesheet and running on sample data.</p>
-</div>
-<div class="wide"><div class="moment" id="moment">
-  <div class="mo-top"><b>Oslo</b><span class="mo-ws">Hyperliquid · Illustrative demo · Synthetic data</span></div>
-  <div class="mo-tabs"><button class="on" data-g="first">First trade</button><button data-g="back">Bring traders back</button></div>
-  <div class="mo-q" id="mo-q">Who is active elsewhere but has never traded here?</div>
-  <div id="mo-list"></div>
-  <div class="mo-card" id="mo-card" hidden></div>
-</div>
-<p class="cap">Switch the goal. The same wallet goes from excluded to first. Click it to see why. Synthetic data; Hyperliquid does not use or endorse Oslo.</p>
-<div class="cta"><button class="btn-cta" data-copy="npx skills add Christophorusan/skills --skill oslo">Try the example</button><button class="btn-cta ghost" data-copy="Set up Oslo locally. Open the Hyperliquid example, show me five wallets worth reviewing and explain why. Then help me connect my own protocol.">Copy setup prompt</button><span class="cta-msg" id="cta-msg"></span></div></div>
-<style>
-.moment{border:1px solid var(--line2);border-radius:14px;padding:14px;background:light-dark(#fafafa,#151517);font-size:13px}
-.mo-top{display:flex;gap:10px;align-items:baseline;margin-bottom:10px}.mo-ws{color:var(--mute);font-size:12px}
-.mo-tabs{display:flex;gap:6px;margin-bottom:8px}.mo-tabs button{border:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;cursor:pointer}
-.mo-tabs button.on{background:var(--ink);color:var(--bg)}
-.mo-q{font-weight:600;margin:6px 0 8px}
-.mo-row{display:grid;grid-template-columns:28px minmax(0,1fr) 56px 36px 92px;gap:8px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;transition:background .3s}
-.mo-row:hover{background:light-dark(#f0f0f0,#1f1f22)}.mo-row.hl{background:light-dark(#eef4ff,#1b2433)}
-.mo-row small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mo-n{color:var(--mute);text-align:right}.mo-s{font-weight:600;text-align:right}
-.mo-p{font-size:11.5px;border-radius:999px;padding:2px 8px;text-align:center;background:light-dark(#efefef,#26262a)}
-.mo-p.ex{color:#b45309}.mo-p.top{color:#047857}
-.mo-card{margin-top:10px;border-top:1px solid var(--line2);padding-top:10px}.mo-card ul{margin:6px 0;padding-left:18px;color:var(--soft)}
-.cta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.btn-cta{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
-.btn-cta.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}.cta-msg{color:var(--mute);font-size:12.5px}
-@media(max-width:560px){.mo-row{grid-template-columns:24px minmax(0,1fr) 30px 84px}.mo-row .mo-n{display:none}}
-</style>
-<script>
-(function(){
-  const W={uni:{n:'Uniswap user 1',a:'evm:0x036f…8c19'},aave:{n:'Aave user 4',a:'evm:0x5c1e…a0d2'},eth:{n:'ETH holder 1',a:'evm:0x9b2f…11e4'},gmx:{n:'GMX user 5',a:'evm:0x77aa…c3b0'},lido:{n:'Lido user 1',a:'evm:0x4d03…9f21'}};
-  const L={first:[['aave',83,'1','Active elsewhere: deposit on Aave, $63k, 1 day ago'],['eth',83,'2','Swap on Uniswap, $40k, 3 days ago'],['gmx',82,'3','Perp trade on GMX, 1 day ago'],['uni',null,'ex','Excluded: already trades on Hyperliquid (last fill 45 days ago)']],
-           back:[['uni',89,'1','Last Hyperliquid fill 45 days ago · swap on Uniswap, $224k, 2 days ago'],['lido',88,'2','Last fill 45 days ago · stake on Lido, 2 days ago'],['aave',null,'ex','Excluded: never traded on Hyperliquid'],['eth',null,'ex','Excluded: never traded on Hyperliquid']]};
-  const Q={first:'Who is active elsewhere but has never traded here?',back:'Who traded here before, went quiet, and is active elsewhere right now?'};
-  let g='first';
-  const draw=()=>{document.getElementById('mo-q').textContent=Q[g];
-    document.getElementById('mo-list').innerHTML=L[g].map(([k,s,r,why])=>`<div class="mo-row ${k==='uni'?'hl':''}" data-k="${k}"><span>${W[k].n[0]}</span><span><b>${W[k].n}</b><small>${why}</small></span><span class="mo-n">${W[k].a.split(':')[0]}</span><span class="mo-s">${s??'–'}</span><span class="mo-p ${r==='ex'?'ex':r==='1'?'top':''}">${r==='ex'?'Excluded':'#'+r}</span></div>`).join('');};
-  document.querySelector('#moment .mo-tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;g=b.dataset.g;document.querySelectorAll('#moment .mo-tabs button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('mo-card').hidden=true;draw()};
-  document.getElementById('mo-list').onclick=e=>{const r=e.target.closest('.mo-row');if(!r||r.dataset.k!=='uni')return;const c=document.getElementById('mo-card');c.hidden=false;
-    c.innerHTML='<b>Uniswap user 1</b> · PIC: <b>Sam</b><ul><li><b>First trade:</b> excluded. Last Hyperliquid fill Oct 30 (45 days ago), $214k HYPE.</li><li><b>Bring traders back:</b> #1 of 7. Rule: a fill before, none in 30 days, active elsewhere in the last 7. Swap on Uniswap, $224k, 2 days ago.</li><li>Assigning Sam updates this wallet in every list.</li></ul>'};
-  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);document.getElementById('cta-msg').textContent='Copied.'}catch(e){document.getElementById('cta-msg').textContent=b.dataset.copy}});
-  draw();
-})();
-</script>
+<link rel="stylesheet" href="showcase.css">
+<section class="wide intro">
+  <div class="oslo-brand"><img src="logos/oslo.jpg" width="39" height="39" alt="">Oslo <a href="#start">Get started ↓</a></div>
+  <h1>Who should your team follow up with?</h1>
+  <p>Oslo is a skill for your agent. Connect your protocol, choose a goal and see which wallets match it. Open any row to check the evidence.</p>
+</section>
+<section class="wide tour" aria-label="Interactive example">
+  <div class="moment" id="moment">
+    <div class="mo-top">
+      <div class="products">
+        <button type="button" data-product="hyperliquid" aria-pressed="true"><img src="logos/hyperliquid.webp" alt="">Hyperliquid</button>
+        <button type="button" data-product="lending" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-6 10 6H2 M5 12v6 M12 12v6 M19 12v6 M2 21h20"/></svg>Lending</button>
+      </div>
+      <span class="mo-ws">Illustrative demo · Synthetic data</span>
+    </div>
+    <div class="case">
+      <div class="mo-tabs" aria-label="Goal"><button data-g="first">First trade</button><button data-g="back">Bring traders back</button></div>
+      <div id="mo-q" aria-live="polite"></div>
+      <div class="mo-header"><span>Wallet & activity</span><span>Fit</span><span>Rank</span></div>
+      <div id="mo-list"></div>
+      <div id="mo-card" hidden></div>
+    </div>
+    <button id="mo-next"></button>
+  </div>
+  <div class="cta">
+    <a href="#start" class="btn-cta">Try the example ↓</a>
+    <button class="btn-cta ghost" data-copy="prompt">Copy setup prompt</button>
+    <small>Local app · No keys needed for examples</small>
+  </div>
+  <div id="cta-msg" role="status"></div>
+  <p class="disclaimer">Independent example with 70 fictional wallets. Hyperliquid does not use, sponsor or endorse Oslo.</p>
+</section>
 
-<hr>
 <section class="col" id="start">
   <h2>Getting started</h2>
-  <p>Install it with one line. It works with Claude Code, Codex, Cursor and other agents that read skills.</p>
-<pre class="code">npx skills add Christophorusan/skills --skill oslo</pre>
-  <p>Then ask your agent:</p>
-<pre class="code">Set up Oslo locally. Open the Hyperliquid example, show me five wallets worth reviewing and explain why. Then help me connect my own protocol.</pre>
-  <p>The agent runs one command, <code>node scripts/launch.mjs</code>, which installs the app, loads the Hyperliquid example (70 synthetic wallets, no keys, no signup) and gives you a local link. Your own workspace sits next to it, empty, until you connect your protocol: a read-only Hyperliquid lookup, an event file, or your contacts.</p>
-  <p>The agent interviews you first, one question at a time, and writes your answers to <code>oslo.config.yaml</code>. It shows you a sample before it writes any data.</p>
+  <p>Install the skill with Node 20 or later. Then give the setup prompt to Claude Code, Codex or another agent that supports skills.</p>
+  <div class="snippet"><div>1 &nbsp; Run in your terminal <button data-copy="install">Copy command</button></div>
+  <pre class="code" id="install">npx skills add Christophorusan/skills --skill oslo</pre></div>
+  <div class="snippet"><div>2 &nbsp; Give this to your agent <button data-copy="prompt">Copy prompt</button></div>
+  <pre class="code" id="prompt">Set up Oslo locally. Open the Hyperliquid example, show me five wallets worth reviewing and explain why. Then help me connect my own protocol.</pre></div>
+  <p class="review-note">Preview build. The public command installs the released skill. To try this version before release, ask your agent to run <code>node skills/oslo/scripts/launch.mjs</code> from the feature checkout.</p>
+  <p>Your agent starts a local app. Switch between Hyperliquid and lending to see how a different goal changes the ranking. Your own workspace starts empty.</p>
 </section>
+<section class="wide tour">
+  <h2>Bring your own data</h2>
+  <p>Pick a source to see what it can check. In the app you can preview five results, import them and choose how often to refresh.</p>
+  <div class="source-strip" aria-label="Explore sources"></div>
+  <div class="source-explain" aria-live="polite"></div>
+  <div class="ten"></div>
+</section>
+<div class="col">
+  <p>I first built Oslo for a crypto options protocol. The skill lets a team use its own contracts, events and definition of success. Your agent helps you set the rules in <code>oslo.config.yaml</code>.</p>
+  <p>The rest of this guide shows the workflows behind Oslo. The interactive sketches use sample data. Some workflows, like experiments and message review, are instructions for your agent to implement.</p>
+</div>
+<script src="examples.js"></script>
+<script src="showcase.js"></script>
 
 <hr>
 <section class="col" id="inside">
@@ -333,9 +328,10 @@ pre.code+p{margin-top:14px!important}
 <pre class="code">oslo/
   SKILL.md       the playbook and rules
   references/    one file per step
-  examples/      options, perps, predictions
-  scripts/       message check, fit score</pre>
-  <p>Nothing about one product is hard-coded. Names, segments, triggers and message rules all come from your config.</p>
+  examples/      Hyperliquid, lending and team presets
+  app/           local workspace, connectors and tests
+  scripts/       launcher, message check and fit score</pre>
+  <p>Configure the product, goals and groups in YAML. For a new data source, start with the lending connector template.</p>
 </section>
 
 <hr>
@@ -628,7 +624,7 @@ first_trade: &quot;a first perp trade in the app within 14 days&quot;</pre>
 
 <script>
 {
-const LOGO="data:image/jpeg;base64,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";
+const LOGO="logos/oslo.jpg";
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=ms=>RM?Promise.resolve():new Promise(r=>setTimeout(r,ms));
 const STOP={stop:1};

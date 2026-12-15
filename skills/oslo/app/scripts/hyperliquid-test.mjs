@@ -11,7 +11,7 @@ import { buildHyperliquidExample } from '../fixtures/hyperliquid.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oslo hl test '));          // a space on purpose
-const PORT = 3940 + Math.floor(Math.random() * 40);
+const PORT = 4200 + Math.floor(Math.random() * 300);
 const env = { ...process.env, OSLO_DEMO_DIR: path.join(dir, 'demo'), OSLO_DATA_DIR: path.join(dir, 'team'), PORT: String(PORT), DATABASE_URL: '' };
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) failures++; };
@@ -42,6 +42,23 @@ try {
   ok(ws.find((w) => w.id === 'team').wallets === 0, 'a fresh team workspace has zero sample rows');
   ok(/Illustrative demo · Synthetic data/.test(ws.find((w) => w.id === 'demo').label), 'demo is labelled illustrative and synthetic');
 
+  ok(ws.find(w => w.id === 'lending')?.wallets === 70, 'separate lending demo contains the same 70 wallets');
+  const deposits = await get('/api/rank?goal=first_deposit&limit=200', 'lending');
+  const same = deposits.rows[0];
+  const trader = (await get('/api/rank?goal=first_trade&limit=200')).rows.find(r => r.wallet === same.wallet);
+  ok(same.rank === 1 && trader.rank === 2 && trader.score !== same.score, 'ETH holder 1 ranks #1 for a deposit and #2 for a trade');
+  const borrowers = await get('/api/rank?goal=borrowers', 'lending');
+  ok(borrowers.rows.length && borrowers.rows.every(r=>r.reasons[0].includes('borrow')), 'borrow goal only scores borrowing');
+  const lendingWallet = await get('/api/wallet?id='+encodeURIComponent(same.wallet), 'lending');
+  ok(lendingWallet.standing[0].reasons[0].includes('deposit') && !lendingWallet.standing[0].reasons[0].includes('fill'), 'lending evidence explains deposits');
+  const sources = await get('/api/connectors','team');
+  ok(sources.length === 8 && sources.every(c=>!c.refresh), 'all eight connectors shown, no schedules on first run');
+  const preview = await post('/api/connector', { id: 'example-lend', action:'preview' }, 'team');
+  ok(preview.items.length === 3 && /sample/.test(preview.scope), 'API previews a clearly labelled template');
+  const wrong = await post('/api/connector',{id:'ethereum',action:'import',input:'0x'+'a'.repeat(40)});
+  ok(wrong.error && (await get('/api/workspaces')).find(w=>w.id==='team').wallets===0,'live imports blocked in demo and preview leaves team empty');
+  ok((await get('/api/spotlight')).wallet === (await get('/api/rank?goal=bring_back')).rows[0].wallet,'spotlight tracks actual results');
+  ok((await get('/api/spotlight','team')) === null, 'no synthetic examples in team workspace');
   // ---- the moment: same wallet, two goals
   const back = await get('/api/rank?goal=bring_back&limit=5');
   const hero = back.rows[0];
@@ -100,6 +117,9 @@ try {
   await post('/api/events', { action: 'import', csv }, 'team');
   ok((await get('/api/workspaces')).find((w) => w.id === 'demo').wallets === 70, 'importing into the team workspace never touches the demo');
 
+  ok((await get('/api/groups','team')).find(g=>g.id==='fills').count===1,'CSV import changes team group membership');
+  const tracked = await get('/api/wallet?id='+encodeURIComponent(hero.wallet),'lending');
+  ok(!tracked.pic && !tracked.stage, 'assignments stay in their own workspace');
   // ---- restart: settings survive
   srv.kill(); await new Promise((r) => setTimeout(r, 500)); srv = await start();
   ok((await get('/api/goals'))[0].weights.size === 1, 'saved weights survive a restart');

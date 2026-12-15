@@ -17,9 +17,16 @@ Goals (`examples/hyperliquid.yaml`): **First trade** (active elsewhere, no Hyper
 The same wallet can be excluded for one and #1 for another; its card shows the events, dates and rule behind it.
 Wallets Oslo can't check on the venue (Solana, Bitcoin) are **Unknown**, never "no fill".
 
-**Connectors:** Hyperliquid fills (read-only public API: preview 5 rows, then import; stable ids, coverage window,
-bounded retries) and event import (CSV: `wallet,venue,kind,asset,usd,at`). An imported first fill moves a wallet out
-of "First trade" and into "Active". `npm test` runs both the starter checks and the showcase checks.
+**Workspaces:** Hyperliquid demo, Lending demo (a second product over the same 70 synthetic wallets) and My protocol
+(yours, empty). Each has its own local database.
+
+**Connectors** (Connectors button, or `POST /api/connector`): Hyperliquid fills, Ethereum (Blockscout), Solana (RPC),
+Bitcoin (mempool.space), DefiLlama catalogue, Arkham (needs `ARKHAM_API_KEY`), event CSV, and the lending connector
+template. Each shows coverage, required access, cost, last success, errors and its schedule. Preview five rows before
+importing; repeat syncs add nothing (stable ids and checkpoints); failures keep the last good data. Recurring refresh
+is off until you pick an interval and can be paused. Missing keys show as unavailable, never as sample data.
+
+`npm test` runs the starter checks, the showcase checks and the connector checks.
 
 A home screen of widgets on your own Postgres. Every person, in every widget, shows the same
 four things: **name, value, fit, stage**. Click for the card; right-click for stage, PIC, add or archive.

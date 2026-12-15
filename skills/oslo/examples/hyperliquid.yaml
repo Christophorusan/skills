@@ -13,7 +13,7 @@ snapshot_label: "Synthetic snapshot, regenerated relative to today"
 goals:
   - id: first_trade
     name: First trade
-    question: "Who is active elsewhere but has never traded here?"
+    question: "Who is active elsewhere with no observed trade here?"
     rule: "Activity on another protocol in the last 30 days, and no Hyperliquid fill in the window Oslo checked"
     eligible: { venue_fills: none, other_activity_days: 30 }
     weights: { activity: 0.45, recency: 0.35, size: 0.20 }
@@ -26,8 +26,8 @@ goals:
   - id: active
     name: Active HYPE traders
     question: "Who trades here now, and who might be slowing down?"
-    rule: "At least one Hyperliquid fill in the last 30 days"
-    eligible: { venue_active_days: 30 }
+    rule: "At least one HYPE fill on Hyperliquid in the last 30 days"
+    eligible: { venue_active_days: 30, asset: HYPE }
     weights: { activity: 0.60, recency: 0.25, size: 0.15 }
 
 # Starting groups. Saved views over the same records: a wallet can be in several, never copied.

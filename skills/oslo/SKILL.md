@@ -39,11 +39,20 @@ Then answer with the URL and the top five for one goal, using the API (same oper
 | Groups (saved views) | `GET /api/groups`, `GET /api/group?id=protocols&protocol=Aave&goal=bring_back` |
 | Save a decision | `POST /api/settings` `{ key: "goal:<id>:weights" | "goal:<id>:name" | "groups:order" | "groups:pinned" | "groups:names", value }` |
 | Stage, PIC, notes | `POST /api/person` `{ key, action: "stage" | "pic" | "note", value }` |
-| Sources | `GET /api/connectors` |
-| Preview / import Hyperliquid fills | `POST /api/connect/hyperliquid` `{ action: "preview" | "import", addresses }` |
-| Preview / import events (CSV) | `POST /api/events` `{ action: "preview" | "import", csv }` |
+| Sources, status, coverage, cost, missing keys, last run, schedule | `GET /api/connectors` |
+| Any source: preview, discover, import | `POST /api/connector` `{ id, action: "preview" | "discover" | "import", input, days? }` |
+| Recurring refresh (off by default) | `POST /api/connector` `{ id, action: "schedule", minutes }` (`minutes`: 15, 60, 360 or 1440; `0` pauses) |
+| Run a scheduled source now | `POST /api/connector` `{ id, action: "sync" }` |
+| Event file (CSV) | `POST /api/connector` `{ id: "events-csv", action: "preview" | "import", input: <csv> }` |
+| Protocol catalogue, spotlight wallet | `GET /api/protocols`, `GET /api/spotlight` |
 
-Send `x-oslo-workspace: demo` or `team` with each call. The demo is labelled **Hyperliquid · Illustrative demo ·
+Sources: `hyperliquid` (fills), `ethereum` (Blockscout balances, ENS, discovery of the largest accounts), `solana`
+(RPC balances, program-owned flags), `bitcoin` (mempool.space native balances; no discovery), `defillama` (protocols
+by TVL), `arkham` (needs `ARKHAM_API_KEY`), `example-lend` (the connector template, sample data). Imports and
+schedules only run in the team workspace; the demos stay synthetic. Copy `app/lib/connectors/_template/` to add a source.
+
+Send `x-oslo-workspace: demo`, `lending` or `team` with each call. `lending` is a second synthetic product (same 70
+wallets, a deposit as the conversion event) that shows the same wallet ranking differently for another product. The demo is labelled **Hyperliquid · Illustrative demo ·
 Synthetic data**: never present it as real Hyperliquid users, and never say Hyperliquid uses or endorses Oslo.
 
 ## Connect my protocol

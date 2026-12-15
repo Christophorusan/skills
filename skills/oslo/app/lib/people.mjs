@@ -52,7 +52,7 @@ export async function resolvePeople(db, refs) {
   if (needHandle.length) {
     const { rows } = await db.query(
       `select distinct on (wallet_id) wallet_id, lower(value) as x from oslo.routes
-        where kind = 'x' and status <> 'wrong' and wallet_id = any($1) order by wallet_id, status = 'verified' desc`, [needHandle]);
+        where kind = 'x' and status = 'verified' and wallet_id = any($1) order by wallet_id, status = 'verified' desc`, [needHandle]);
     const m = new Map(rows.map(r => [r.wallet_id, r.x]));
     for (const p of out) if (!p.contactId && !p.x && m.has(p.wallets[0])) p.x = m.get(p.wallets[0]);
   }
@@ -89,7 +89,7 @@ export async function resolvePeople(db, refs) {
     const byAsset = {};
     for (const r of rows) byAsset[r.asset] = (byAsset[r.asset] || 0) + Number(r.usd || 0);
     const top = Object.entries(byAsset).sort((a, b) => b[1] - a[1]);
-    p.holdingsUsd = rows.length ? Math.round(top.reduce((s, [, v]) => s + v, 0)) : null;
+    p.holdingsUsd = rows.length && rows.every(r => r.usd != null) ? Math.round(top.reduce((s, [, v]) => s + v, 0)) : null;
     p.topAssets = top.slice(0, 3).map(([a]) => a);
     const best = p.wallets.map(w => fit.get(w)).filter(Boolean).sort((a, b) => b.score - a.score)[0];
     p.fit = best ? best.score : null;
@@ -105,7 +105,7 @@ export async function personCard(db, key) {
   const w = p.wallets;
   const q = (sql, params) => db.query(sql, params).then(r => r.rows);
   const [holdings, fit, routes, positions, history, follower] = await Promise.all([
-    w.length ? q('select wallet_id, asset, amount, usd, observed_at from oslo.holdings where wallet_id = any($1) order by usd desc nulls last', [w]) : [],
+    w.length ? q('select wallet_id, asset, amount, usd, observed_at, source from oslo.holdings where wallet_id = any($1) order by usd desc nulls last', [w]) : [],
     w.length ? q('select * from oslo.fit where wallet_id = any($1) order by score desc', [w]) : [],
     w.length ? q('select wallet_id, kind, value, source, status from oslo.routes where wallet_id = any($1) order by kind', [w]) : [],
     w.length ? q('select venue, asset, kind, side, ends_at, notional_usd from oslo.positions where wallet_id = any($1) and ends_at > now() order by ends_at limit 10', [w]) : [],

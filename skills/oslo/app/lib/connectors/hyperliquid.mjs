@@ -15,8 +15,8 @@ export const isAddress = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a || '').trim(
 async function page(address, startTime, endTime, fetchImpl = fetch, type = 'userFillsByTime') {
   for (let attempt = 0; attempt < 3; attempt++) {                     // bounded retries on rate limits
     const body = type === 'userFills' ? { type, user: address } : { type, user: address, startTime, endTime, aggregateByTime: false };
-    const res = await fetchImpl(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    if (res.status === 429) { await new Promise((r) => setTimeout(r, 1500 * (attempt + 1))); continue; }
+    const res = await fetchImpl(API, { signal: AbortSignal.timeout(15000), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (res.status === 429) { if (attempt === 2) break; await new Promise((r) => setTimeout(r, 1500 * (attempt + 1))); continue; }
     if (!res.ok) throw new Error(`Hyperliquid API ${res.status}`);
     const j = await res.json();
     if (!Array.isArray(j)) throw new Error('unexpected response from Hyperliquid');
@@ -26,7 +26,7 @@ async function page(address, startTime, endTime, fetchImpl = fetch, type = 'user
 }
 async function allFills(address, start, now, fetchImpl) {
   // The 2,000 most recent fills first (so "last fill" is always right), then page forward through the window.
-  const recent = (await page(address, 0, 0, fetchImpl, 'userFills')).filter((x) => x.time >= start);
+  const recent = (await page(address, 0, 0, fetchImpl, 'userFills')).filter((x) => x.time >= start && x.time <= now);
   let from = start, out = recent, complete = false;
   for (let i = 0; i < MAX_PAGES; i++) {
     const f = await page(address, from, now, fetchImpl);
@@ -34,7 +34,7 @@ async function allFills(address, start, now, fetchImpl) {
     if (f.length < PAGE) { complete = true; break; }
     from = Math.max(...f.map((x) => x.time)) + 1;
   }
-  return { fills: out, complete };
+  return { fills: out.filter(x => x.time >= start && x.time <= now), complete };
 }
 const normalize = (address, f) => ({
   event_id: `hyperliquid:${f.hash}:${f.tid}`, wallet_id: `evm:${address.toLowerCase()}`, venue: 'hyperliquid', kind: 'fill',

@@ -12,9 +12,10 @@ export async function preview(input, { fetchImpl, price = 0 } = {}) {
     try {
       const d = await getJson(`${API}/address/${a}`, {}, fetchImpl);
       const sat = (d.chain_stats.funded_txo_sum - d.chain_stats.spent_txo_sum) + (d.mempool_stats.funded_txo_sum - d.mempool_stats.spent_txo_sum);
+      if (!Number.isFinite(sat)) throw new Error('BTC balance unavailable');
       const btc = sat / 1e8;
       items.push({ id: `bitcoin:${a}`, chain: 'bitcoin', address: a, label: null, holdings: [['BTC', btc, price ? Math.round(btc * price) : null]], flags: [], source: 'mempool.space',
-        title: a, lines: [`${btc.toLocaleString('en-US', { maximumFractionDigits: 4 })} BTC`, `${d.chain_stats.tx_count} transactions`], link: `https://mempool.space/address/${a}` });
+        title: a, lines: [`${btc.toLocaleString('en-US', { maximumFractionDigits: 8 })} BTC`, `${d.chain_stats.tx_count} transactions`], link: `https://mempool.space/address/${a}` });
     } catch (e) { warnings.push(`${a}: ${e.message}`); }
   }
   return { items, scope: `Balances from mempool.space, ${new Date().toISOString().slice(0, 16)} UTC`, warnings };
@@ -22,6 +23,6 @@ export async function preview(input, { fetchImpl, price = 0 } = {}) {
 export async function run(db, input, opts = {}) {
   const p = await preview(input, opts);
   for (const w of p.items) await saveWallet(db, w);
-  await recordRun(db, 'bitcoin', { rows: p.items.length, error: p.warnings.length && !p.items.length ? p.warnings[0] : null });
+  await recordRun(db, 'bitcoin', { rows: p.items.length, error: p.warnings[0] || null });
   return { written: p.items.length, warnings: p.warnings };
 }

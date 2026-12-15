@@ -49,4 +49,4 @@ try {
   ok((await get('/api/widget?id=mentions')).rows.length > 0, 'its data was kept');
   ok(/Removed sample data/.test(run('scripts/sample.mjs', '--remove')), 'sample data can be removed');
   console.log('\nAll checks passed.');
-} finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(dir + '-demo', { recursive: true, force: true }); }
+} finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(dir + '-demo-lending', { recursive: true, force: true }); fs.rmSync(dir + '-demo', { recursive: true, force: true }); }

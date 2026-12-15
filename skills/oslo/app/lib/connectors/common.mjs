@@ -2,8 +2,8 @@
 // Preview shape: { items: [{ id, title, lines: [...], flags: [...], link }], scope, warnings }
 export async function getJson(url, opts = {}, fetchImpl = fetch) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetchImpl(url, opts);
-    if (res.status === 429) { await new Promise((r) => setTimeout(r, 1200 * (attempt + 1))); continue; }
+    const res = await fetchImpl(url, { ...opts, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    if (res.status === 429) { if (attempt === 2) break; await new Promise((r) => setTimeout(r, 1200 * (attempt + 1))); continue; }
     if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
     return res.json();
   }
@@ -26,6 +26,6 @@ export async function recordRun(db, id, { rows = 0, error = null, checkpoint = n
     on conflict (connector) do update set checkpoint = coalesce(excluded.checkpoint, oslo.connector_runs.checkpoint),
       last_success = coalesce(excluded.last_success, oslo.connector_runs.last_success), last_error = coalesce(excluded.last_error, oslo.connector_runs.last_error),
       error = excluded.error, rows = excluded.rows`,
-    [id, checkpoint ? JSON.stringify(checkpoint) : null, error ? null : new Date(), error ? new Date() : null, error, rows]);
+    [id, checkpoint ? JSON.stringify(checkpoint) : null, error && !rows ? null : new Date(), error ? new Date() : null, error, rows]);
 }
 export const lines = (s) => String(s || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);

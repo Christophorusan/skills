@@ -1,7 +1,11 @@
-# Your own workspace before setup. The agent fills this in with you (SKILL.md: interview first).
-# Goals and groups default to the Hyperliquid example's; change them here or from the page.
+# The initial team workspace uses Hyperliquid goals until a team chooses its venue and conversion.
 product: { name: "My protocol", trades: [], chains: [] }
 venue: hyperliquid
 stages: [prospect, contacted, in_conversation, community]
 team: [You]
-groups: []
+groups:
+  - { id: all, name: All wallets, rule: All imported addresses, by: all }
+  - { id: fills, name: Hyperliquid fills, rule: At least one observed Hyperliquid fill, by: event, kind: fill, venue: hyperliquid }
+  - { id: eth_holders, name: ETH holders, rule: Positive native ETH balances, by: balance, asset: ETH }
+  - { id: sol_holders, name: SOL holders, rule: Positive native SOL balances, by: balance, asset: SOL }
+  - { id: btc_holders, name: BTC holders, rule: Positive native BTC balances, by: balance, asset: BTC }

@@ -75,8 +75,23 @@ export function buildHyperliquidExample(now = Date.now()) {
   return { wallets, events, holdings, coverage, prices: PRICES };
 }
 
-export async function loadHyperliquidExample(db, now = Date.now()) {
+// Same 70 identities and outside activity. Only this product records deposits and loans.
+export function buildLendingExample(now = Date.now()) {
   const x = buildHyperliquidExample(now);
+  x.coverage.forEach(c => { c.venue = 'example-lend'; });
+  x.wallets.filter(w => w.chain === 'evm').forEach((w, i) => {
+    const add = (kind, days, usd) => x.events.push({
+      event_id: `fixture:lend:${i}:${kind}`, wallet_id: w.id, venue: 'example-lend',
+      kind, asset: 'USDC', usd, at: new Date(now - days * DAY), source: 'fixture'
+    });
+    if (i % 3 === 0 || w.label.endsWith('user 1')) add('deposit', i % 2 ? 6 : 45, 250000 - i * 4800);
+    if (i % 4 === 0) add('borrow', i % 19 + 1, 84000 - i * 1800);
+  });
+  return x;
+}
+
+export async function loadHyperliquidExample(db, now = Date.now(), lending = false) {
+  const x = lending ? buildLendingExample(now) : buildHyperliquidExample(now);
   for (const w of x.wallets) {
     await db.query(`insert into oslo.wallets (id, chain, address, label) values ($1,$2,$3,$4) on conflict (id) do update set label = excluded.label`,
       [w.id, w.chain, w.address, w.label]);
@@ -93,7 +108,7 @@ export async function loadHyperliquidExample(db, now = Date.now()) {
     await db.query(`insert into oslo.coverage (venue, wallet_id, checked_from, checked_to, source) values ($1,$2,$3,$4,$5)
       on conflict (venue, wallet_id) do update set checked_from = excluded.checked_from, checked_to = excluded.checked_to`,
       [c.venue, c.wallet_id, new Date(c.from), new Date(c.to), c.source]);
-  await db.query(`insert into oslo.source_runs (source, last_success, rows) values ('Hyperliquid example (synthetic)', now(), $1)
-    on conflict (source) do update set last_success = now(), rows = excluded.rows`, [x.events.length]);
+  await db.query(`insert into oslo.source_runs (source, last_success, rows) values ($2, now(), $1)
+    on conflict (source) do update set last_success = now(), rows = excluded.rows`, [x.events.length, lending ? 'Lending example (synthetic)' : 'Hyperliquid example (synthetic)']);
   return { wallets: x.wallets.length, events: x.events.length };
 }

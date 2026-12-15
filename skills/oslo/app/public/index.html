@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Oslo</title>
+<link rel="icon" href="logos/oslo.jpg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="dot"></span><b>Oslo</b><select id="ws" class="ws" aria-label="Workspace"></select></div>
-  <div class="topacts"><button id="connect" class="btn">Connect my protocol</button><button id="add" class="btn">+ Add widget</button></div>
+  <div class="brand"><img width="34" height="34" src="logos/oslo.jpg" alt=""><b>Oslo</b><span id="workspace-mark"></span><select id="ws" class="ws" aria-label="Workspace"></select></div>
+  <div class="topacts"><button id="add" class="btn">+ Add widget</button><button id="connect" class="btn primary">Connectors</button></div>
 </header>
 <div id="banner" class="banner" hidden></div>
 <section id="growth" class="growth" aria-live="polite"></section>
@@ -17,9 +18,9 @@
 <p id="empty" class="empty" hidden>No widgets yet. Use <b>+ Add widget</b> to build your home screen.</p>
 <div id="menu" class="menu" hidden></div>
 <div id="scrim" class="scrim" hidden></div>
-<aside id="panel" class="panel" hidden></aside>
+<aside id="panel" aria-label="Details" tabindex="-1" class="panel" hidden></aside>
 <div id="gallery" class="gallery" hidden></div>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" role="status" class="toast" hidden></div>
 <script src="app.js" type="module"></script>
 </body>
 </html>

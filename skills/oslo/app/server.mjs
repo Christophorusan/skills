@@ -12,9 +12,7 @@ import { resolvePeople, personCard, addContact } from './lib/people.mjs';
 import { catalogue, loadWidget, getLayout, saveLayout, DEFAULT_LAYOUT } from './lib/widgets.mjs';
 import { loadFacts, evaluate, groupRows, protocolOf } from './lib/goals.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
-import * as hl from './lib/connectors/hyperliquid.mjs';
-import { parseEvents, writeEvents } from './lib/connectors/events-csv.mjs';
-import { CONNECTORS, list as connectorList, missing } from './lib/connectors/index.mjs';
+import { connectorService } from './lib/connectors/service.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
@@ -22,26 +20,41 @@ const HOST = process.env.OSLO_HOST || '127.0.0.1';          // local mode stays 
 const PORT = Number(process.env.PORT || 3000);
 
 async function workspace(id, dir, preset, demo) {
-  const db = await openDb({ dir });
+  const db = await openDb(dir ? { dir } : {});
   await db.exec(SCHEMA);
   if (!(await getLayout(db)).length) await saveLayout(db, demo ? [{ id: 'pipeline', size: 'm' }, { id: 'contacts', size: 'm' }, { id: 'data-health', size: 's' }] : DEFAULT_LAYOUT);
   if (demo) {
     const { rows } = await db.query("select count(*)::int as n from oslo.events where source = 'fixture'");
-    if (!rows[0].n) await loadHyperliquidExample(db);
+    const stamped = await db.query("select 1 from oslo.source_runs where source like '%example (synthetic)' and last_success > now() - interval '24 hours'");
+    if (!rows[0].n || !stamped.rows.length) await loadHyperliquidExample(db, Date.now(), id === 'lending');
   }
-  return { id, db, config: loadConfig(preset), demo };
+  return { id, db, config: loadConfig(preset), demo, connectors: connectorService({ db, demo }) };
 }
+const demoDir = process.env.OSLO_DEMO_DIR || path.join(ROOT, '.oslo-demo');
+const lendingDir = process.env.OSLO_LENDING_DIR || (process.env.OSLO_DEMO_DIR ? demoDir + '-lending' : path.join(ROOT, '.oslo-lending'));
+if (new Set([demoDir, lendingDir, process.env.OSLO_DATA_DIR || path.join(ROOT,'.oslo-data')].map(d => path.resolve(d))).size !== 3)
+  throw new Error('Oslo workspaces need separate data directories.');
 const W = {
-  demo: await workspace('demo', process.env.OSLO_DEMO_DIR || path.join(ROOT, '.oslo-demo'), 'hyperliquid', true),
-  team: await workspace('team', process.env.OSLO_DATA_DIR || path.join(ROOT, '.oslo-data'), process.env.OSLO_PRESET || (fs.existsSync(path.join(ROOT, 'oslo.config.yaml')) ? undefined : 'my-protocol'), false),
+  demo: await workspace('demo', demoDir, 'hyperliquid', true),
+  lending: await workspace('lending', lendingDir, 'lending', true),
+  team: await workspace('team', process.env.OSLO_DATA_DIR, process.env.OSLO_PRESET || (process.env.OSLO_CONFIG || fs.existsSync(path.join(ROOT, 'oslo.config.yaml')) ? undefined : 'my-protocol'), false),
 };
+// One local scheduler, independent of the number of widgets or browser tabs.
+let ticking = false;
+setInterval(async () => {
+  if (ticking) return;
+  ticking = true;
+  try { await W.team.connectors.tick(); }
+  catch { console.warn('Oslo could not check the refresh schedule. Retrying in 30 seconds.'); }
+  finally { ticking = false; }
+}, 30000).unref();
 const PUB = path.join(ROOT, 'public') + path.sep;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 const err = (status, message) => Object.assign(new Error(message), { status });
 
 // ---- settings an agent or a person can change without code
 async function getSettings(w) {
-  const { rows } = await w.db.query('select key, value from oslo.settings where workspace_id = $1', [WS]);
+  const { rows } = await w.db.query('select key, value from oslo.settings where workspace_id = $1 and key not like \'sync:%\' and key <> \'catalogue:protocols\'', [WS]);
   return Object.fromEntries(rows.map(r => [r.key, r.value]));
 }
 async function goalsOf(w) {
@@ -102,7 +115,7 @@ async function walletEvidence(w, walletId) {
 }
 
 const routes = {
-  'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? 'Hyperliquid demo' : (w.config.product?.name || 'My workspace'),
+  'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name + ' demo' : (w.config.product?.name || 'My workspace'),
     label: w.demo ? w.config.product.label : null, wallets: (await w.db.query('select count(*)::int as n from oslo.wallets')).rows[0].n }))),
   'GET /api/config': async (w) => ({ product: w.config.product, stages: w.config.stages, team: w.config.team, workspace: w.id, demo: w.demo, db: w.db.kind, venue: w.config.venue }),
   'GET /api/catalogue': () => catalogue(),
@@ -142,39 +155,33 @@ const routes = {
     const { rows, facts } = await rank(w, u.searchParams.get('goal'));
     const members = new Set(groupRows(g, facts).map(x => x.id)), proto = u.searchParams.get('protocol');
     let list = rows.filter(r => members.has(r.wallet) && (!proto || protocolOf(r.wallet, facts) === proto));
-    if (g.asset) list.sort((a, b) => held(facts, b.wallet, g.asset) - held(facts, a.wallet, g.asset));
+    if (g.asset && g.by !== 'event') list.sort((a, b) => held(facts, b.wallet, g.asset) - held(facts, a.wallet, g.asset));
+    if (g.id === 'top_hype') {
+      const volume = id => (facts.events.get(id) || []).filter(x => x.venue === 'hyperliquid' && x.kind === 'fill' && x.asset === 'HYPE' && Date.now() - x.at < 30 * 864e5).reduce((a,x) => a+x.usd,0);
+      list = list.map(x => ({ ...x, volume: volume(x.wallet) })).sort((a,b) => b.volume - a.volume);
+    }
+    if (g.asset && g.by !== 'event') list = list.map(x => ({ ...x, balance: held(facts, x.wallet, g.asset) }));
     return { group: { ...g }, rows: await withPeople(w, list) };
+  },
+  'GET /api/spotlight': async w => {
+    if (!w.demo) return null;
+    const { rows } = await rank(w, w.id === 'demo' ? 'bring_back' : 'first_deposit');
+    const best = rows.find(x => x.rank === 1);
+    if (!best) return null;
+    const { standing, protocol } = await walletEvidence(w, best.wallet);
+    return { wallet: best.wallet, label: best.label, protocol: protocol || best.chain, standing };
   },
   'GET /api/wallet': (w, _, u) => walletEvidence(w, u.searchParams.get('id')),
 
   // Connectors: same operations for the agent and the page.
-  'GET /api/connectors': async (w) => {
-    const { rows } = await w.db.query('select * from oslo.connector_runs');
-    const run = Object.fromEntries(rows.map(r => [r.connector, r]));
-    return [...connectorList().map(c => ({ ...c, run: run[c.id] || null })), { id: 'events-csv', name: 'Event import (CSV)', kind: 'activity', access: 'a file you export', cost: 'free', coverage: 'whatever the file contains', available: true, run: run['events-csv'] || null }];
-  },
+  'GET /api/connectors': w => w.connectors.describe(),
+  'GET /api/protocols': async w => (await w.db.query("select value from oslo.settings where workspace_id = $1 and key = 'catalogue:protocols'", [WS])).rows[0]?.value || null,
+  'POST /api/connector': (w, b) => w.connectors.execute(b),
   'POST /api/connect/hyperliquid': async (w, b) => {
-    const addresses = String(b.addresses || '').split(/[\s,]+/).filter(Boolean);
-    if (!addresses.length) throw err(400, 'paste at least one 0x address');
-    if (b.action === 'import') return hl.importFills(w.db, addresses, { days: Number(b.days) || 180 });
-    return hl.preview(addresses, { days: Number(b.days) || 180 });
+    const result = await w.connectors.execute({ ...b, id: 'hyperliquid' });
+    return b.action === 'import' ? result : result.results;
   },
-  // Any connector: { action: 'preview' | 'import' | 'discover', input }. Missing keys are reported, never faked.
-  'POST /api/connector': async (w, b) => {
-    const c = CONNECTORS[b.id];
-    if (!c) throw err(404, 'unknown connector');
-    if (missing(c).length && b.id !== 'example-lend') return { items: [], warnings: [`${c.manifest.name} is not connected: add ${missing(c).join(', ')} to app/.env`] };
-    if (b.action === 'discover') { if (!c.discover) throw err(400, 'this source has no discovery'); return c.discover({}); }
-    if (b.action === 'import') return c.run(w.db, b.input === '__discover__' ? '__discover__' : String(b.input || ''));
-    return c.preview(String(b.input || ''));
-  },
-  'POST /api/events': async (w, b) => {
-    const { rows, problems } = parseEvents(String(b.csv || ''));
-    if (b.action !== 'import') return { count: rows.length, sample: rows.slice(0, 5), problems };
-    const written = await writeEvents(w.db, rows);
-    await w.db.query(`insert into oslo.connector_runs (connector, last_success, rows) values ('events-csv', now(), $1) on conflict (connector) do update set last_success = now(), rows = excluded.rows`, [written]);
-    return { written, skipped: rows.length - written, problems };
-  },
+  'POST /api/events': (w, b) => w.connectors.execute({ ...b, id: 'events-csv' }),
 };
 const held = (facts, id, asset) => (facts.holdings.get(id) || []).filter(h => h.asset === asset).reduce((s, h) => s + h.amount, 0);
 
@@ -187,7 +194,7 @@ http.createServer(async (req, res) => {
       const origin = req.headers.origin;
       if (req.method === 'POST' && origin && new URL(origin).host !== req.headers.host) throw err(403, 'cross-origin request refused');
       const w = W[req.headers['x-oslo-workspace'] || u.searchParams.get('ws') || 'demo'];
-      if (!w) throw err(400, 'unknown workspace');
+      if (!w || !Object.hasOwn(W, w.id)) throw err(400, 'unknown workspace');
       let body = {};
       if (req.method === 'POST') { let s = ''; for await (const c of req) { s += c; if (s.length > 2e6) throw err(413, 'too large'); } body = s ? JSON.parse(s) : {}; }
       const out = await route(w, body, u);
@@ -201,4 +208,4 @@ http.createServer(async (req, res) => {
     res.writeHead(e.status || 500, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: e.message }));
   }
-}).listen(PORT, HOST, () => console.log(`Oslo on http://127.0.0.1:${PORT} (workspaces: demo, team)`));
+}).listen(PORT, HOST, () => console.log(`Oslo on http://127.0.0.1:${PORT} (workspaces: demo, lending, team)`));

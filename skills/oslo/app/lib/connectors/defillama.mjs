@@ -14,6 +14,7 @@ export async function discover({ limit = 10, category = '', fetchImpl } = {}) {
 export const preview = (input, opts) => discover({ ...opts, category: String(input || '').trim() });
 export async function run(db, input, opts = {}) {
   const p = await discover({ ...opts, category: String(input || '').trim() });
+  if (!p.items.length) throw new Error('No matching protocols. Previous snapshot kept.');
   await db.query(`insert into oslo.settings (workspace_id, key, value) values ($1,'catalogue:protocols',$2) on conflict (workspace_id, key) do update set value = excluded.value, updated_at = now()`,
     [process.env.OSLO_WORKSPACE || 'default', JSON.stringify({ scope: p.scope, items: p.items.map(({ name, category, tvl, chains, link }) => ({ name, category, tvl, chains, link })) })]);
   await recordRun(db, 'defillama', { rows: p.items.length });
