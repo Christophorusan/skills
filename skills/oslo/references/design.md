@@ -7,7 +7,9 @@ Oslo should look like one product for every team that installs it.
 - **Left sidebar:** the workspace name at the top (click to switch workspaces), then **Goals**, **Groups** with
   counts, **Data** (Connectors, Connect my protocol), the team at the bottom. Hidden on phones, where the top bar
   keeps the workspace switcher.
-- **Main view:** the current goal: its question, its rule, the counts (eligible · unknown · excluded), the top five
+- The Hyperliquid workspace opens the same example as the article. Keep the public snapshot, simulated wallet and synthetic rankings separate.
+- My protocol opens **Protocol activity** with recent wallets and alert setup. The sidebar stays text-only.
+- **Wallet rankings** shows the current goal, its question, its rule, the counts (eligible · unknown · excluded), the top five
   with the evidence behind each, then the home widgets.
 - **Right panel:** opens over the page for a wallet card, a group, or a connector. Never a new page.
 
@@ -24,7 +26,8 @@ activity → coverage → holdings. A goal Oslo couldn't check says **Unknown**,
 - Dark and light follow the system. Colours are tokens in `app/public/style.css` (`--bg`, `--card`, `--ink`,
   `--muted`, `--line`, `--soft`, `--accent`, `--good`, `--warn`); never hard-code a colour in a new screen.
 - System sans (Inter if present), 13–14px body, 15px card titles. Rounded 8–14px. Quiet borders, no shadows on rows.
-- Protocol and chain marks come from `app/public/marks.js` and `app/public/logos/`. No emojis in the interface.
+- Wallet rows use initials or an anonymous wallet icon. Protocol and chain marks sit next to their activity and groups.
+- Use `app/public/marks.js` and `app/public/logos/` for protocol assets.
 - Numbers: `$175k`, `$2.2M`, `83` (fit), dates `Oct 30` or `2 days ago`.
 
 ## Make it yours
@@ -35,7 +38,6 @@ they're unaffiliated with the protocol they imitate.
 ## Showing Oslo to people (pages, decks, posts)
 - **Only real screens.** Take screenshots of the running app; don't draw mock windows of screens Oslo doesn't have.
 - **No backend in visuals:** no settings, health internals, keys, logs, terminals or localhost URLs.
-- **Synthetic data only** in anything public. Never put real people, real contacts from a workspace, or their wallets
-  on a public page; never attach made-up activity to a real name or face.
+- App screenshots use the synthetic datasets. The public walkthrough can show independently sourced profiles with dated attribution and transaction links. Keep private workspace contacts and their data out of public materials.
 - Good first screenshot: the sidebar, one goal's top five, and one wallet card open with a stage and PIC set.
 - Lead with a few sentences on what it does and how to use it, then the real interface (like Benji Taylor's pages).

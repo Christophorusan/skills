@@ -8,11 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from '../lib/db.mjs';
 import * as hl from '../lib/connectors/hyperliquid.mjs';
 import { buildHyperliquidExample } from '../fixtures/hyperliquid.mjs';
+import { evaluate } from '../lib/goals.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oslo hl test '));          // a space on purpose
 const PORT = 4200 + Math.floor(Math.random() * 300);
-const env = { ...process.env, OSLO_DEMO_DIR: path.join(dir, 'demo'), OSLO_DATA_DIR: path.join(dir, 'team'), PORT: String(PORT), DATABASE_URL: '' };
+const webhookKey = 'disposable-test-secret-only';
+const env = { ...process.env, OSLO_DEMO_DIR: path.join(dir, 'demo'), OSLO_DATA_DIR: path.join(dir, 'team'), PORT: String(PORT), DATABASE_URL: '', OSLO_PROTOCOL_EVENTS_KEY: webhookKey };
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) failures++; };
 const base = `http://127.0.0.1:${PORT}`;
@@ -34,6 +36,20 @@ const perProto = x.wallets.filter((w) => w.protocol).reduce((m, w) => (m[w.proto
 ok(Object.keys(perProto).length === 10 && Object.values(perProto).every((n) => n === 5), 'five wallets for each of 10 example protocols');
 ok(JSON.stringify(buildHyperliquidExample(0).wallets.map((w) => w.id)) === JSON.stringify(buildHyperliquidExample(0).wallets.map((w) => w.id)), 'fixtures are deterministic');
 ok(x.wallets.filter((w) => w.chain === 'bitcoin').every((w) => /^bc1q[02-9ac-hj-np-z]{38}$/.test(w.address)), 'BTC holders use native bech32 addresses');
+
+const scoreNow = Date.now();
+const rankGoal = { eligible: { venue_active_days: 30, asset: 'HYPE' }, weights: { activity: 1 } };
+const scoreWallets = [{ id: 'a', label: 'Adam' }, { id: 'z', label: 'Zoe' }];
+const scoreFacts = {
+  wallets: scoreWallets,
+  events: new Map(scoreWallets.map((wallet, index) => [wallet.id, [{
+    venue: 'hyperliquid', kind: 'fill', asset: index === 0 ? '@107' : 'HYPE', usd: 1000 + index, at: new Date(scoreNow)
+  }]])),
+  holdings: new Map(), coverage: new Map(), routes: new Map(), contactOf: new Map()
+};
+const precise = evaluate(rankGoal, scoreFacts, {}, null, scoreNow);
+ok(precise[0].wallet === 'z' && precise[0].score === precise[1].score && precise[1].status === 'eligible',
+  'legacy HYPE spot fills qualify and rank uses the full score before rounding');
 
 let srv = await start();
 try {
@@ -120,11 +136,68 @@ try {
   ok((await get('/api/groups','team')).find(g=>g.id==='fills').count===1,'CSV import changes team group membership');
   const tracked = await get('/api/wallet?id='+encodeURIComponent(hero.wallet),'lending');
   ok(!tracked.pic && !tracked.stage, 'assignments stay in their own workspace');
+
+  const triggerPath = '/api/triggers/first-use';
+  const trigger = { venue: 'mori', kind: 'trade' };
+  const firstWallet = '0x' + '3'.repeat(40);
+  const returningWallet = '0x' + '4'.repeat(40);
+  const otherWallet = '0x' + '5'.repeat(40);
+  const importCsv = (wallet, at, id) => post('/api/events', { action: 'import',
+    csv: `wallet,venue,kind,asset,usd,at,event_id\n${wallet},mori,trade,HYPE,200,${at},${id}` }, 'team');
+  const pushEvents = (events, authorization) => fetch(base + '/api/protocol-events', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization }, body: JSON.stringify({ events })
+  });
+  const old = new Date(Date.now() - 86_400_000).toISOString();
+  await importCsv(returningWallet, old, 'historical');
+  ok((await post(triggerPath, trigger)).error, 'sample workspaces cannot enable the first-use trigger');
+  const state = await post(triggerPath, trigger, 'team');
+  const newTime = new Date(Date.parse(state.rule.enabled_at) + 5).toISOString();
+  const event = { id: 'confirmed-log:1', wallet: firstWallet, venue: 'mori', kind: 'trade', at: newTime, asset: 'HYPE' };
+  ok((await pushEvents([event], 'Bearer wrong')).status === 401, 'protocol feed requires the bearer secret');
+  ok((await pushEvents([event, { ...event, id: '' }], 'Bearer ' + webhookKey)).status === 400,
+    'invalid webhook batches are rejected before writing any event');
+  const received = await (await pushEvents([event], 'Bearer ' + webhookKey)).json();
+  ok(received.written === 1 && received.matchedUsers === 1, 'a confirmed first trade saves one New users record');
+  const repeated = await (await pushEvents([event, { ...event, id: 'confirmed-log:2' }], 'Bearer ' + webhookKey)).json();
+  ok(repeated.written === 1 && (await get(triggerPath, 'team')).count === 1, 'webhook retries and repeat trades keep one record per wallet');
+  await importCsv(returningWallet, newTime, 'returning');
+  await importCsv(otherWallet, old, 'late-historical');
+  ok((await get(triggerPath, 'team')).count === 1, 'returning wallets and historical backfills do not trigger');
+  const csvWallet = '0x' + '6'.repeat(40);
+  await importCsv(csvWallet, newTime, 'csv-first');
+  const observed = await get(triggerPath, 'team');
+  ok(observed.count === 2 && observed.users.some(user => user.wallet_id === 'evm:' + csvWallet && user.source === 'csv import'),
+    'CSV uses the same trigger and saves the event source with the wallet');
+  await post(triggerPath, { active: false }, 'team');
+  await importCsv('0x' + '7'.repeat(40), newTime, 'paused');
+  ok((await get(triggerPath, 'team')).count === 2, 'pause preserves saved records while imports continue');
+
   // ---- restart: settings survive
   srv.kill(); await new Promise((r) => setTimeout(r, 500)); srv = await start();
   ok((await get('/api/goals'))[0].weights.size === 1, 'saved weights survive a restart');
   ok((await get('/api/groups'))[0].id === 'btc_holders', 'pinned group stays first after a restart');
   ok((await get('/api/workspaces')).find((w) => w.id === 'demo').wallets === 70, 'restart does not reload or duplicate the example');
+  const restartedTrigger = await get(triggerPath, 'team');
+  ok(restartedTrigger.count === 2 && restartedTrigger.rule.active === false && (await get(triggerPath)).count === 0,
+    'paused trigger and New users records persist in their own workspace');
+
+  const connectionRule = await post(triggerPath, { venue: 'mori', kind: 'wallet_connected' }, 'team');
+  const wallet = '0x' + '8'.repeat(40);
+  const connect = { id: 'session-1', wallet, kind: 'wallet_connected', at: new Date(Date.parse(connectionRule.rule.enabled_at) + 10).toISOString() };
+  const send = async events => (await pushEvents(events, 'Bearer ' + webhookKey)).json();
+  const firstSession = await send([connect, { ...connect, wallet: returningWallet, id: 'previous-trader' }]);
+  const summary = await get(triggerPath + '?summary', 'team');
+  ok(firstSession.written === 2 && firstSession.matchedUsers === 1 && summary.count === 3 && summary.latest.wallet_id === 'evm:' + wallet
+    && summary.latest.kind === 'wallet_connected' && !summary.users.length, 'only a new wallet alerts, even when a past trader connects for the first time');
+  const retry = await send([connect]);
+  ok(retry.written === 0 && retry.matchedUsers === 0, 'retrying the same session never reports a new user');
+  const next = await send([{ ...connect, id: 'session-2' }, { ...connect, id: 'fill-1', kind: 'trade', asset: 'HYPE', usd: 100 }]);
+  const profile = await get('/api/wallet?id=evm:' + wallet, 'team');
+  ok(next.written === 2 && next.matchedUsers === 0 && profile.events.length === 3 && (await get(triggerPath, 'team')).count === 3,
+    'reconnecting and trading add activity to one saved user');
+  const recentUsers = await get('/api/users', 'team');
+  ok(recentUsers.find(r => r.wallet_id === 'evm:' + wallet)?.connections === 2 && !(await get('/api/users')).length,
+    'the team inbox groups repeat connections and stays out of the sample workspace');
 } finally { srv.kill(); }
 
 // ---- connector failure modes, with a fake Hyperliquid (no network)
@@ -134,6 +207,11 @@ const db = await openDb({ dir: path.join(dir, 'conn') });
 await db.exec(fs.readFileSync(new URL('../../references/schema.sql', import.meta.url), 'utf8'));
 const now = Date.now(), A = '0x' + '1'.repeat(40), B = '0x' + '2'.repeat(40);
 const fetchOk = async (_u, o) => { const b = JSON.parse(o.body); return res(200, b.user === A ? [fakeFill(now - 3 * 864e5, 1), fakeFill(now - 864e5, 2)] : []); };
+const fetchSpot = async (_url, options) => JSON.parse(options.body).type === 'spotMeta'
+  ? res(200, { tokens: [{ index: 0, name: 'USDC' }, { index: 10, name: 'EXAMPLE' }], universe: [{ index: 9, tokens: [10, 0] }] })
+  : res(200, [{ ...fakeFill(now - 864e5, 3), coin: '@9' }]);
+ok((await hl.preview([A], { fetchImpl: fetchSpot, now }))[0].sample[0].asset === 'EXAMPLE/USDC',
+  'Hyperliquid spot IDs resolve to market pairs');
 const r1 = await hl.importFills(db, [A], { fetchImpl: fetchOk, now });
 ok(r1.written === 2 && r1.failed === 0, 'connector imports fills with stable ids');
 ok((await hl.importFills(db, [A], { fetchImpl: fetchOk, now })).written === 0, 'repeat sync adds nothing');

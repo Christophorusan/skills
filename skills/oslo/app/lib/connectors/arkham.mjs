@@ -2,8 +2,44 @@
 // Needs ARKHAM_API_KEY in app/.env. Without it the connector shows as unavailable.
 // https://arkm.com/llms/guides/api-keys-authentication.md
 import { getJson, saveWallet, recordRun, lines } from './common.mjs';
+import { isAddress, spotPair } from './hyperliquid.mjs';
 export const manifest = { id: 'arkham', name: 'Arkham labels', kind: 'enrichment', access: 'ARKHAM_API_KEY (your Arkham API plan)', cost: 'per your Arkham plan',
-  coverage: 'Entity name and type for addresses Arkham has labelled', needs: ['ARKHAM_API_KEY'], discover: false, input: 'addresses (any chain Arkham supports)' };
+  coverage: 'Labels for supplied addresses. Discovery samples the largest Hyperliquid fills from the last 7 days.',
+  needs: ['ARKHAM_API_KEY'], discover: true, discoverLabel: 'Find Hyperliquid wallets',
+  input: 'addresses (any chain Arkham supports)' };
+
+export async function discover({ fetchImpl } = {}) {
+  const key = process.env.ARKHAM_API_KEY;
+  const scope = 'The 5 largest individual Hyperliquid fills Arkham indexed in the last 7 days';
+  if (!key) return { items: [], scope, warnings: ['Arkham is not connected: add ARKHAM_API_KEY to app/.env'] };
+  const url = 'https://api.arkm.com/hypercore/trades?timeLast=7d&sortKey=value&sortDir=desc&limit=5';
+  const result = await getJson(url, { headers: { 'API-Key': key } }, fetchImpl);
+  if (!Array.isArray(result.trades)) throw new Error('Arkham returned an unexpected trades response');
+  const items = new Map();
+  for (const trade of result.trades.slice(0, 5)) {
+    if (!isAddress(trade.userAddress) || !Number.isFinite(trade.value)) continue;
+    const address = trade.userAddress.toLowerCase();
+    const name = trade.trader?.arkhamEntity?.name;
+    const label = trade.trader?.arkhamLabel?.name;
+    const type = trade.trader?.arkhamEntity?.type;
+    const previous = items.get(address);
+    if (previous && previous.fillValue >= trade.value) continue;
+    const date = new Date(trade.time);
+    items.set(address, {
+      id: 'evm:' + address, chain: 'evm', address, source: 'arkham',
+      title: name || label || address, fillValue: trade.value,
+      lines: [
+        `${spotPair(trade.coin) || 'Market unavailable'} · ${Math.round(trade.value).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })} fill`,
+        ...(Number.isFinite(date.getTime()) ? [date.toISOString().slice(0, 10) + ' UTC'] : []),
+        name ? 'Arkham attribution · needs review' : label ? 'Platform label · needs review' : 'Unlabelled wallet'
+      ],
+      routes: [name, label].filter(Boolean).map(value => ['label', 'arkham:' + value]),
+      flags: type === 'cex' ? ['exchange'] : type ? [type] : [],
+      link: `https://intel.arkm.com/explorer/address/${address}`
+    });
+  }
+  return { items: [...items.values()].sort((a, b) => b.fillValue - a.fillValue), scope, warnings: [] };
+}
 export async function preview(input, { fetchImpl } = {}) {
   const key = process.env.ARKHAM_API_KEY;
   if (!key) return { items: [], scope: 'unavailable', warnings: ['Arkham is not connected: add ARKHAM_API_KEY to app/.env'] };
@@ -24,7 +60,7 @@ export async function preview(input, { fetchImpl } = {}) {
   return { items, scope: 'Arkham labels (evidence for review)', warnings };
 }
 export async function run(db, input, opts = {}) {
-  const p = await preview(input, opts);
+  const p = input === '__discover__' ? await discover(opts) : await preview(input, opts);
   if (!process.env.ARKHAM_API_KEY) return { written: 0, warnings: p.warnings };
   for (const w of p.items) await saveWallet(db, w);
   await recordRun(db, 'arkham', { rows: p.items.length, error: p.warnings[0] || null });

@@ -38,7 +38,7 @@ export async function connectorPanel({id,api,esc,mark,money,panel,toast,start,sw
     const status = `<div class="syncbox"><div>Last success <b>${date(c.run?.last_success)}</b></div>
       ${c.run?.error ? `<p class="bad">${date(c.run.last_error)} · ${esc(c.run.error)}. Check the last saved data before using it.</p>` : ''}
       ${saved ? `<div>Next refresh <b>${saved.next ? date(saved.next) : 'Paused'}</b></div>
-        <small>${old==='__discover__'?'Largest accounts':catalogue?esc(old || 'All categories'):old.split('\n').length+' address(es)'}${saved.query.days?' · '+saved.query.days+' days':''} · Requires the Oslo server</small>
+        <small>${old==='__discover__'?esc(c.discoverLabel || 'Largest accounts'):catalogue?esc(old || 'All categories'):old.split('\n').length+' address(es)'}${saved.query.days?' · '+saved.query.days+' days':''} · Requires the Oslo server</small>
         <div class="controls"><select class="ws" id="period" aria-label="Refresh frequency">${c.periods.filter(Boolean).map(n=>`<option value="${n}" ${(saved.minutes||60)===n?'selected':''}>${freq[n]}</option>`).join('')}</select>
         <button class="btn" id="enable" ${!c.available?'disabled':''}>${saved.minutes?'Update':'Enable'}</button>
         ${saved.minutes?'<button class="btn" id="pause">Pause</button>':''}</div>
@@ -57,8 +57,9 @@ export async function connectorPanel({id,api,esc,mark,money,panel,toast,start,sw
         ${file?'<input type="file" accept=".csv,text/csv" aria-label="Choose events CSV" id="file">':''}
         ${id==='hyperliquid'?`<label class="window">Days to check <input type="number" min="1" max="3650" value="${saved?.query.days || 180}" id="days"></label>`:''}
         <div class="controls"><button class="btn primary" type="submit">Preview</button>
-        ${c.discover&&!catalogue?'<button class="btn" id="discover" type="button">Discover largest accounts</button>':''}</div>
+        ${c.discover&&!catalogue?`<button class="btn" id="discover" type="button">${esc(c.discoverLabel || 'Discover largest accounts')}</button>`:''}</div>
         ${id==='solana'?'<p class="muted fine">Discovery depends on your RPC provider. You can always paste addresses.</p>':''}
+        ${id==='arkham'?'<p class="muted fine">Discovery checks up to five fills per request using your Arkham credits. Import saves wallet candidates and labels for review. Use Hyperliquid fills to check each wallet’s trading history.</p>':''}
         ${catalogue?'<p class="muted fine">A catalogue ranks protocols. Connect their events to find active wallets.</p>':''}
       </form>`:''}
       <div id="result" aria-live="polite"></div>

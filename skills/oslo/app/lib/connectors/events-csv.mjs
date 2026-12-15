@@ -19,18 +19,20 @@ export function parseEvents(text) {
   return { rows: ok, problems };
 }
 
-export async function writeEvents(db, rows) {
+export async function writeEvents(db, rows, inserted = null) {
   let written = 0;
-  for (const e of rows) {
+  // Import older events first so a backfill doesn't make a returning wallet look new.
+  for (const e of [...rows].sort((a, b) => a.at - b.at)) {
     const [chain, ...rest] = e.wallet_id.split(':');
     await db.query(`insert into oslo.wallets (id, chain, address) values ($1,$2,$3) on conflict (id) do nothing`, [e.wallet_id, chain, rest.join(':')]);
     const r = await db.query(`insert into oslo.events (event_id, wallet_id, venue, kind, asset, usd, at, source) values ($1,$2,$3,$4,$5,$6,$7,$8)
       on conflict (event_id) do nothing returning event_id`, [e.event_id, e.wallet_id, e.venue, e.kind, e.asset, e.usd, e.at, e.source]);
     written += r.rows.length;
+    if (r.rows.length) inserted?.push(e.event_id);
     // An imported venue fill means Oslo has now checked this wallet there, at least at that moment.
-    if (e.venue === 'hyperliquid')
-      await db.query(`insert into oslo.coverage (venue, wallet_id, checked_from, checked_to, source) values ('hyperliquid',$1,$2,$2,'csv import')
-        on conflict (venue, wallet_id) do update set checked_from = least(oslo.coverage.checked_from, excluded.checked_from), checked_to = greatest(oslo.coverage.checked_to, excluded.checked_to)`, [e.wallet_id, e.at]);
+    if (e.venue === 'hyperliquid' && e.kind === 'fill' && r.rows.length)
+      await db.query(`insert into oslo.coverage (venue, wallet_id, checked_from, checked_to, source) values ('hyperliquid',$1,$2,$2,$3)
+        on conflict (venue, wallet_id) do update set checked_from = least(oslo.coverage.checked_from, excluded.checked_from), checked_to = greatest(oslo.coverage.checked_to, excluded.checked_to)`, [e.wallet_id, e.at, e.source]);
   }
   return written;
 }

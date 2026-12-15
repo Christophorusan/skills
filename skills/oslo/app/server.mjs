@@ -11,8 +11,10 @@ import { loadConfig } from './lib/config.mjs';
 import { resolvePeople, personCard, addContact } from './lib/people.mjs';
 import { catalogue, loadWidget, getLayout, saveLayout, DEFAULT_LAYOUT } from './lib/widgets.mjs';
 import { loadFacts, evaluate, groupRows, protocolOf } from './lib/goals.mjs';
+import { matchesAsset } from './lib/connectors/hyperliquid.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
 import { connectorService } from './lib/connectors/service.mjs';
+import { authorizeProtocolEvents, firstUseStatus, ingestProtocolEvents, recentUsers, saveFirstUseRule } from './lib/first-use.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
@@ -157,7 +159,7 @@ const routes = {
     let list = rows.filter(r => members.has(r.wallet) && (!proto || protocolOf(r.wallet, facts) === proto));
     if (g.asset && g.by !== 'event') list.sort((a, b) => held(facts, b.wallet, g.asset) - held(facts, a.wallet, g.asset));
     if (g.id === 'top_hype') {
-      const volume = id => (facts.events.get(id) || []).filter(x => x.venue === 'hyperliquid' && x.kind === 'fill' && x.asset === 'HYPE' && Date.now() - x.at < 30 * 864e5).reduce((a,x) => a+x.usd,0);
+      const volume = id => (facts.events.get(id) || []).filter(x => x.venue === 'hyperliquid' && x.kind === 'fill' && matchesAsset(x, 'HYPE') && Date.now() - x.at < 30 * 864e5).reduce((a,x) => a+x.usd,0);
       list = list.map(x => ({ ...x, volume: volume(x.wallet) })).sort((a,b) => b.volume - a.volume);
     }
     if (g.asset && g.by !== 'event') list = list.map(x => ({ ...x, balance: held(facts, x.wallet, g.asset) }));
@@ -182,6 +184,15 @@ const routes = {
     return b.action === 'import' ? result : result.results;
   },
   'POST /api/events': (w, b) => w.connectors.execute({ ...b, id: 'events-csv' }),
+  'GET /api/users': (w) => w.demo ? [] : recentUsers(w.db),
+  'GET /api/triggers/first-use': (w, _, u) => w.demo
+    ? { rule: null, count: 0, users: [], webhookReady: false }
+    : firstUseStatus(w.db, { includeUsers: !u.searchParams.has('summary') }),
+  'POST /api/triggers/first-use': (w, b) => {
+    if (w.demo) throw err(400, 'Set up triggers in your protocol workspace.');
+    return saveFirstUseRule(w.db, b);
+  },
+  'POST /api/protocol-events': (_, b) => ingestProtocolEvents(W.team.db, b),
 };
 const held = (facts, id, asset) => (facts.holdings.get(id) || []).filter(h => h.asset === asset).reduce((s, h) => s + h.amount, 0);
 
@@ -193,6 +204,7 @@ http.createServer(async (req, res) => {
       // Writes only from this page: a browser on another site can't post here.
       const origin = req.headers.origin;
       if (req.method === 'POST' && origin && new URL(origin).host !== req.headers.host) throw err(403, 'cross-origin request refused');
+      if (u.pathname === '/api/protocol-events') authorizeProtocolEvents(req.headers.authorization);
       const w = W[req.headers['x-oslo-workspace'] || u.searchParams.get('ws') || 'demo'];
       if (!w || !Object.hasOwn(W, w.id)) throw err(400, 'unknown workspace');
       let body = {};

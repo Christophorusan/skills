@@ -1,8 +1,8 @@
 # Oslo starter app
 
-**Fastest start:** `node ../scripts/launch.mjs` (or `npm run demo` from this folder) starts Oslo with two workspaces:
-the **Hyperliquid** example (synthetic data: 70 made-up wallets, three goals, five groups) and
-**My protocol** (your own data, empty). Switch between them at the top of the page.
+Run `node ../scripts/launch.mjs` from this folder with Node 20+ and npm. Open the Hyperliquid example link
+to explore public profiles and a separate simulated wallet connection. Choose **Wallet rankings** to open
+the synthetic dataset. Switch to **Lending** to compare goals. **My protocol** starts empty for your own data.
 
 ## The Hyperliquid example
 
@@ -21,7 +21,7 @@ Wallets Oslo can't check on the venue (Solana, Bitcoin) are **Unknown**, never "
 (yours, empty). Each has its own local database.
 
 **Connectors** (Connectors button, or `POST /api/connector`): Hyperliquid fills, Ethereum (Blockscout), Solana (RPC),
-Bitcoin (mempool.space), DefiLlama catalogue, Arkham (needs `ARKHAM_API_KEY`), event CSV, and the lending connector
+Bitcoin (mempool.space), DefiLlama catalogue, Arkham and Nansen labels, event CSV, and the lending connector
 template. Each shows coverage, required access, cost, last success, errors and its schedule. Preview five rows before
 importing; repeat syncs add nothing (stable ids and checkpoints); failures keep the last good data. Recurring refresh
 is off until you pick an interval and can be paused. Missing keys show as unavailable, never as sample data.
@@ -31,11 +31,21 @@ is off until you pick an interval and can be paused. Missing keys show as unavai
 A home screen of widgets on your own Postgres. Every person, in every widget, shows the same
 four things: **name, value, fit, stage**. Click for the card; right-click for stage, PIC, add or archive.
 
-## Run it
+## Track new users
+
+In **My protocol**, open **Triggers**. Set the protocol ID and the action that counts as first use.
+Use `wallet_connected` for a successful connection reported by your app backend. The open workspace checks every
+15 seconds. The alert opens the wallet’s recorded activity, with controls for stage and teammate. Each saved
+wallet appears once per protocol in **New users**. Later visits add to its history. **Protocol activity**
+shows the latest event, stage, owner and connection count for the 50 most recently active wallets on the
+selected protocol. To change teammate names, set `team` in your working copy of `app/oslo.config.yaml`
+and restart the launcher.
+See [the first-use trigger guide](../references/triggers.md#first-use) for the live endpoint and event format.
+
+## Run from the source folder for development
 
 ```
-npm install
-npm run setup && npm run sample && npm run score
+npm ci
 npm start                       # http://localhost:3000
 ```
 
