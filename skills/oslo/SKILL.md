@@ -12,6 +12,9 @@ Oslo is a growth loop for a trading product, built on public onchain data:
 
 The one idea: *wallet data decides who you talk to. It never decides what you say.*
 
+Before changing the data model or adding a list, read `ARCHITECTURE.md`: one person, one record;
+channels are views; settings, not code.
+
 ## Start here: the starter app
 
 `app/` is a working Oslo you can run in two minutes, before any interview or real data:
