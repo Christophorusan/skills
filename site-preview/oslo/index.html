@@ -265,12 +265,32 @@ pre.code+p{margin-top:14px!important}
 
 <main id="top">
 <link rel="stylesheet" href="showcase.css">
-<section class="wide intro">
+<section class="col intro-text">
   <div class="oslo-brand"><img src="logos/oslo.jpg" width="39" height="39" alt="">Oslo <a href="#start">Get started ↓</a></div>
-  <h1>Find the wallets that matter for your goal.</h1>
-  <p>Oslo is an open-source skill for your agent. It sets up a growth workspace for your crypto protocol, ranks wallets for the goal you pick, and shows the evidence behind every rank. Switch the goal below and watch one wallet move.</p>
+  <h1>Oslo</h1>
+  <p class="by">15 December, 2026</p>
+  <p>Oslo is a skill that turns your agent into a growth tool for your crypto protocol. It finds your users onchain, ranks them for the goal you care about (a first trade, bringing traders back, a first deposit) and helps your team reach them. A person checks and sends every message; Oslo never sends on its own.</p>
+  <p>You install it with one line and ask your agent to set it up. The agent opens a working example built on Hyperliquid-style data, so you can see how Oslo thinks, then helps you connect your own protocol: your contracts, your events, your contacts and your definition of success.</p>
+  <p>This is the real interface, running on the example:</p>
 </section>
+<figure class="wide app-shot">
+  <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div>
+  <img src="logos/app-home.jpg" width="1372" height="870" alt="The Oslo app: goal tabs (First trade, Bring traders back, Active HYPE traders), the top five wallets with the evidence behind each rank, groups and data sources." loading="eager"></div>
+  <figcaption>The Oslo app on the Hyperliquid example: 70 synthetic wallets. Hyperliquid does not use, sponsor or endorse Oslo.</figcaption>
+</figure>
+<style>
+.intro-text .oslo-brand{margin-bottom:28px}
+.app-shot{margin:28px auto 8px}
+.app-shot .win{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#141416;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.app-shot .win-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#1b1b1e;border-bottom:1px solid #2a2a2e}
+.app-shot .win-bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3f}
+.app-shot .win-bar span{margin-left:10px;font-size:11.5px;color:#8a8a90}
+.app-shot img{display:block;width:100%;height:auto}
+.app-shot figcaption{text-align:center;color:var(--mute);font-size:12.5px;margin-top:10px}
+</style>
 <section class="wide tour" aria-label="Interactive example">
+  <h2>Follow one wallet</h2>
+  <p>The same wallet can be wrong for one goal and right for another. Switch the goal and watch Uniswap user 1 go from excluded to first; click it to see the evidence and the rule behind the change.</p>
   <div class="moment" id="moment">
     <div class="mo-top">
       <div class="products">
@@ -346,7 +366,7 @@ pre.code+p{margin-top:14px!important}
   <p>A failed lookup is not evidence. A lookup service once told me <b>382 X handles didn't exist</b>. They were real, active accounts; the service was failing quietly.<sup><a href="#fn1" id="fr1">1</a></sup> So a failed check leaves a route <i>unverified</i>, never deleted.</p>
   <span class="aside">382 people, briefly declared nonexistent</span>
 </section>
-<div class="wide"><div class="stage" data-demo="find" data-url="localhost:3000/#/outreach" data-page="outreach">
+<div class="wide"><div class="stage" data-demo="find" data-url="Oslo" data-page="outreach">
   <div class="ttl">Outreach</div>
   <div class="chips"><span class="chip">Weekly</span><span class="chip on">Everyone</span><span class="chip">Contacted</span><span class="chip">Partnerships</span><span class="chip">KOLs</span></div>
   <div class="card list" style="padding:4px 8px">
@@ -374,7 +394,7 @@ pre.code+p{margin-top:14px!important}
   <div class="formula">fit = 100 × match × (0.5 + 0.5 × readiness) × reach</div>
   <p style="margin-top:14px"><b>Match</b> is how much of what they trade is what you list. <b>Readiness</b> is whether they already do the thing, at your rhythm, recently. <b>Reach</b> is whether you can get to them. Three factors anyone on the team can explain beat a model nobody can.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="rank" data-url="localhost:3000/#/outreach" data-page="outreach">
+<div class="wide"><div class="stage" data-demo="rank" data-url="Oslo" data-page="outreach">
   <div class="ttl">Outreach</div>
   <div class="chips"><span class="chip">Weekly</span><span class="chip on">Everyone</span><span class="chip">Power users</span></div>
   <div class="kp" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="f0"><small>Match</small><b class="v0">0.00</b><i>SOL calls, 94th pct</i></div><div class="f1"><small>Readiness</small><b class="v1">0.00</b><i>sells weekly, active</i></div><div class="f2"><small>Reach</small><b class="v2">0.00</b><i>X confirmed</i></div></div>
@@ -393,7 +413,7 @@ where ends_at between now() and now() + interval &#x27;7 days&#x27;
 order by ends_at;</pre>
   <p>Each row becomes a card: what Oslo suggests, one question with no numbers in it, and a few buttons. Nothing is sent automatically. Oslo keeps track; a person makes the call.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="trig" data-url="localhost:3000/#/triggers" data-page="explore">
+<div class="wide"><div class="stage" data-demo="trig" data-url="Oslo" data-page="explore">
   <div class="ttl">Explore</div>
   <div class="tabs"><span>Explore</span><span class="on">Triggers</span><span>Signals</span></div>
   <div class="kp"><div><small>Eligible</small><b>20</b><i>in the window</i></div><div><small>Route on file</small><b>3</b><i>3 of 20</i></div><div><small>Reviewed</small><b class="k2">0</b><i>of 20</i></div><div><small>Acted on</small><b class="k3">0</b><i>of 20</i></div><div><small>Contacted</small><b>0</b><i>of 20</i></div></div>
@@ -423,7 +443,7 @@ FAIL No figures · Don&#x27;t quote numbers or positions.
 FAIL No promised returns · No yields or guarantees.</pre>
   <p>Wallet data decides <i>who</i> you talk to. It never decides <i>what you say</i>.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="draft" data-url="localhost:3000/#/outreach" data-page="outreach">
+<div class="wide"><div class="stage" data-demo="draft" data-url="Oslo" data-page="outreach">
   <div class="ttl">Outreach</div>
   <div class="chips"><span class="chip">Weekly</span><span class="chip on">Everyone</span><span class="chip">Contacted</span></div>
   <div class="drawer on" style="width:min(420px,100%)">
@@ -457,7 +477,7 @@ outcome    a first trade within 14 days of contact</div>
   <p>Not every relationship is a wallet. Vault builders, desks and creators live in Community, each with a stage, a log of every call, and a reason to reach out now. Every stage change writes an event, so the week's progress counts moves, not just totals.</p>
   <p>Every list draws a person the same way: picture, name, one line of context, a stage you can click, and a <b>PIC</b>, the teammate in charge. Channels work like Slack: drag anyone into <b># weekly</b> and the whole team sees them.</p>
 </section>
-<div class="wide"><div class="stage" data-demo="chan" data-url="localhost:3000/#/c/weekly" data-page="weekly">
+<div class="wide"><div class="stage" data-demo="chan" data-url="Oslo" data-page="weekly">
   <div class="ttl"># weekly</div>
   <div class="muted" style="font-size:10.5px;margin-bottom:6px">Shared with the team · 4 items</div>
   <div class="card" style="padding:2px 4px;overflow-x:auto"><table>
@@ -478,7 +498,7 @@ outcome    a first trade within 14 days of contact</div>
   <p>Home is a single question box. Common questions run fixed templates over the data; a model with read-only tools handles the rest. Drafts are never sent to it.</p>
   <p>An early answer to "who was the biggest trader this week?" said <b>$38M</b> was one person's position. The number was real. It was the whole week's volume. So every answer has a known-answer test that runs after every change.<sup><a href="#fn3" id="fr3">3</a></sup></p>
 </section>
-<div class="wide"><div class="stage" data-demo="ask" data-url="localhost:3000/#/home" data-page="home">
+<div class="wide"><div class="stage" data-demo="ask" data-url="Oslo" data-page="home">
   <div class="ttl">Home</div>
   <div class="ai">
     <h3>Oslo AI</h3>
@@ -500,18 +520,7 @@ outcome    a first trade within 14 days of contact</div>
   using      (workspace_id = current_setting(&#x27;oslo.workspace&#x27;, true))
   with check (workspace_id = current_setting(&#x27;oslo.workspace&#x27;, true));</pre>
 </section>
-<div class="wide"><div class="stage" data-demo="priv" data-url="localhost:3000/#/backend" data-page="backend">
-  <div class="ttl">Backend</div>
-  <div class="tabs"><span>Oslo AI health</span><span>Warehouse</span><span class="on">Data quality</span></div>
-  <div class="sec" style="margin-top:0">Tenant isolation test</div>
-  <div class="ws">
-    <div class="card wa"><h5>Your workspace</h5>Note: "prefers Telegram"<br><span class="muted">Opt-out: no</span></div>
-    <div class="card wm" style="background:#f3f2ee"><h5>Shared wallet fact</h5>Account value, observed Nov 28<br><span class="muted">Public, read by both</span></div>
-    <div class="card wb"><h5>Second workspace</h5>Its own note<br><span class="muted">Its own opt-out</span></div>
-  </div>
-  <div class="req"></div>
-</div>
-<p class="cap">One workspace asks. The database decides what it sees.</p></div>
+
 
 <hr>
 <section class="col" id="health">
@@ -521,21 +530,7 @@ outcome    a first trade within 14 days of contact</div>
   <p>In the original Oslo that removed <b>936,369 duplicate rows</b> and took the database from <b>1,013 MB to 446 MB</b>. Then it broke something quietly: a job logged <i>link failed</i> and finished green, for five days, until a freshness check noticed. So a failed step now fails the whole run.<sup><a href="#fn4" id="fr4">4</a></sup></p>
   <span class="aside">green the whole time</span>
 </section>
-<div class="wide"><div class="stage" data-demo="health" data-url="localhost:3000/#/backend" data-page="backend">
-  <div class="ttl">Backend</div>
-  <div class="tabs"><span>Oslo AI health</span><span>Warehouse</span><span class="on">Data health</span></div>
-  <div class="card" style="padding:2px 4px;overflow-x:auto"><table>
-    <thead><tr><th>Source</th><th>Freshness target</th><th>Last success</th><th>Status</th></tr></thead>
-    <tbody>
-      <tr><td><b>Derive trades</b></td><td class="muted">10 min</td><td>2 min ago</td><td><span class="tag g">on time</span></td></tr>
-      <tr><td><b>Hyperliquid positions</b></td><td class="muted">20 min</td><td>6 min ago</td><td><span class="tag g">on time</span></td></tr>
-      <tr class="h0"><td><b>Derive traders (Oslo IDs)</b></td><td class="muted">1 day</td><td class="a0">5 days ago</td><td><span class="tag r b0">stale</span></td></tr>
-      <tr class="h1"><td><b>Rysk traders (Oslo IDs)</b></td><td class="muted">1 day</td><td class="a1">5 days ago</td><td><span class="tag r b1">stale</span></td></tr>
-    </tbody></table></div>
-  <div class="glog"></div>
-  <div class="toast">No stale sources</div>
-</div>
-<p class="cap">The freshness check noticed before anyone did.</p></div>
+
 
 <hr>
 <section class="col" id="agent">
@@ -632,7 +627,7 @@ const STOP={stop:1};
 const $=(r,s)=>r.querySelector(s), $$=(r,s)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IC={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',explore:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',product:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',contacts:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',community:'<circle cx="9" cy="8" r="3.5"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 14.2a5 5 0 0 1 6.5 4.8"/>',socials:'<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',reports:'<path d="M5 21V4h12l-2 4 2 4H5"/>',outreach:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',backend:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'};
-const NAV=[['home','Home'],['explore','Explore'],['product','Product'],0,['contacts','Contacts'],['community','Community'],['socials','Socials'],['reports','Reports'],['outreach','Outreach'],['backend','Backend']];
+const NAV=[['home','Home'],['explore','Explore'],['product','Product'],0,['contacts','Contacts'],['community','Community'],['socials','Socials'],['reports','Reports'],['outreach','Outreach']];
 const WSS=[['Options','Options venues, perps nearby'],['Solana perps','Starts from Pacifica'],['Solana lending','Starts from Kamino']];
 let WS='Options',STAR=['Expiring this week'];
 try{const v=JSON.parse(localStorage.getItem('oslo-guide')||'{}');if(v.ws)WS=v.ws;if(Array.isArray(v.star))STAR=v.star}catch(e){}
