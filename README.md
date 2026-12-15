@@ -20,3 +20,7 @@ cd skills/oslo/app && npm install && npm run setup && npm run sample && npm run 
 ```
 
 Read how it was built: https://christophorusan.github.io/oslo/
+
+## License
+
+MIT. See [LICENSE](LICENSE).

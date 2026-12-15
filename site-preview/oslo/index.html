@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><link rel="icon" href="logos/oslo.jpg"><meta charset="utf-8"><title>Oslo</title><meta name="description" content="Oslo is a skill that helps your agent set up a growth tool for a trading product on onchain data: segments, triggers, message checks, experiments and data health."><meta property="og:title" content="Oslo: a growth skill for trading products"><meta property="og:description" content="A skill that helps your agent set up a growth tool for a trading product. npx skills add Christophorusan/skills --skill oslo"><meta property="og:type" content="article"><meta name="twitter:card" content="summary"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><link rel="icon" href="logos/oslo.jpg"><meta charset="utf-8"><title>Oslo</title><meta name="description" content="Oslo is an open-source skill that sets up a growth workspace for a crypto protocol: rank wallets for a goal, see the evidence, connect your own data. Try the Hyperliquid example locally with one command."><meta property="og:title" content="Oslo: find the wallets that matter for your goal"><meta property="og:description" content="An open-source skill for your agent: a growth workspace for your crypto protocol, with a 70-wallet Hyperliquid example. npx skills add Christophorusan/skills --skill oslo"><meta property="og:type" content="article"><meta name="twitter:card" content="summary"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -267,8 +267,8 @@ pre.code+p{margin-top:14px!important}
 <link rel="stylesheet" href="showcase.css">
 <section class="wide intro">
   <div class="oslo-brand"><img src="logos/oslo.jpg" width="39" height="39" alt="">Oslo <a href="#start">Get started ↓</a></div>
-  <h1>Who should your team follow up with?</h1>
-  <p>Oslo is a skill for your agent. Connect your protocol, choose a goal and see which wallets match it. Open any row to check the evidence.</p>
+  <h1>Find the wallets that matter for your goal.</h1>
+  <p>Oslo is an open-source skill for your agent. It sets up a growth workspace for your crypto protocol, ranks wallets for the goal you pick, and shows the evidence behind every rank. Switch the goal below and watch one wallet move.</p>
 </section>
 <section class="wide tour" aria-label="Interactive example">
   <div class="moment" id="moment">
@@ -304,8 +304,7 @@ pre.code+p{margin-top:14px!important}
   <pre class="code" id="install">npx skills add Christophorusan/skills --skill oslo</pre></div>
   <div class="snippet"><div>2 &nbsp; Give this to your agent <button data-copy="prompt">Copy prompt</button></div>
   <pre class="code" id="prompt">Set up Oslo locally. Open the Hyperliquid example, show me five wallets worth reviewing and explain why. Then help me connect my own protocol.</pre></div>
-  <p class="review-note">Preview build. The public command installs the released skill. To try this version before release, ask your agent to run <code>node skills/oslo/scripts/launch.mjs</code> from the feature checkout.</p>
-  <p>Your agent starts a local app. Switch between Hyperliquid and lending to see how a different goal changes the ranking. Your own workspace starts empty.</p>
+  <p>Your agent starts a local app in about a minute, with no signup and no keys. Switch between the Hyperliquid and lending examples to see how a different product and goal change the ranking. Your own workspace sits next to them, empty, until you connect your protocol.</p>
 </section>
 <section class="wide tour">
   <h2>Bring your own data</h2>
@@ -599,6 +598,8 @@ first_trade: &quot;a first perp trade in the app within 14 days&quot;</pre>
   <ul class="steps">
     <li><b>Onchain only.</b> Oslo sees public activity. What people do inside your app comes from your own events, which you plug in.</li>
     <li><b>You bring the data access.</b> Indexer endpoints and API keys are yours; the skill shows the pattern, not a hosted feed.</li>
+    <li><b>Lookups need addresses.</b> The Hyperliquid, Solana and Bitcoin connectors check addresses you give them. Finding new wallets by behaviour needs an indexed dataset, connected with your own key.</li>
+    <li><b>Long histories are partial.</b> For very active traders Oslo reads the most recent fills and marks the window as incomplete instead of guessing.</li>
     <li><b>Identity needs a human.</b> Linking wallets to people is shown as a candidate until someone confirms it.</li>
     <li><b>Small cohorts don't prove cause.</b> You need a holdout for that.</li>
     <li><b>It never sends.</b> On purpose.</li>
@@ -608,7 +609,7 @@ first_trade: &quot;a first perp trade in the app within 14 days&quot;</pre>
 <hr>
 <section class="col" id="now">
   <h2>For now</h2>
-  <p>This is still a v1, and it's opinionated: it's what worked for one options protocol, written down. But the loop underneath (segment, trigger, check, measure, watch the data) fits any trading product, and it's a good place for your agent to start.</p>
+  <p>This is still a v1, and it's opinionated: it started as what worked for one options protocol, written down. The loop underneath (pick a goal, rank, check the evidence, measure, watch the data) fits any crypto product, and the examples show it working for perps and lending. It's open source under the MIT license: fork it, add a connector, make it yours.</p>
 <pre class="code">npx skills add Christophorusan/skills --skill oslo</pre>
   <span class="aside">built with Claude Code, one pull request at a time</span>
   <h2 style="margin-top:56px;font-size:14px">Footnotes</h2>
