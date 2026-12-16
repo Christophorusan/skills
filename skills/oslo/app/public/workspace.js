@@ -203,7 +203,10 @@ export function mountWorkspace(root, actions = {}) {
     const main = open();
     clearInterval(clock);
     const c = channel(page);
-    if (page === 'arrivals' || page === 'profile') {
+    if (page === 'newusers') {
+      main.innerHTML = header('New users',jump('triggers','Manage alerts','os-link'))+
+        `<div class="os-content"><p class="os-hint">${escape(rule ? rule.venue + (rule.active ? ' · Alerts on' : ' · Alerts paused') : 'Set up a first-use alert to see qualifying wallets here.')} · Latest 50 wallets</p><div class="os-options">${list(rows)}</div></div>`;
+    } else if (page === 'arrivals' || page === 'profile') {
       const detail = page==='arrivals' ? connection : previous.detail;
       main.replaceChildren(detail);
     } else if (page === 'form') {
@@ -264,7 +267,7 @@ export function mountWorkspace(root, actions = {}) {
     if (action==='rankings') return actions.rankings();
     if (action==='tools') return actions.dashboard();
     if (action==='arrivals') {
-      if (!sample) return actions.inbox();
+      if (!sample) return go('newusers');
       if (!connection) return detailPage();
       connection.querySelector('[data-try]').onclick = () => go('home');
     }
