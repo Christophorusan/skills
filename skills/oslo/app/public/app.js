@@ -2,7 +2,7 @@ import { showImport } from './import.js?v=20261216a';
 import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216a';
 import { mark } from './marks.js?v=20261216a';
 import { connectorPanel } from './sources.js?v=20261216a';
-import { mountWorkspace } from './workspace.js?v=20261216a';
+import { mountWorkspace } from './workspace.js?v=20261216c';
 import { showTools } from './tools.js?v=20261216a';
 import { showAgent } from './agent.js?v=20261216a';
 import { tracks, trackOf } from './setup.js?v=20261216a';
@@ -45,6 +45,9 @@ function avatar(p) {
   const initials = words.filter(word => !/^\d+$/.test(word)).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
   return `<span class="person-avatar" aria-hidden="true">${initials ? esc(initials) : '◈'}</span>`;
 }
+// A stable colour per person for the Black theme's faces.
+function faceColor(p) { const s = p.name || p.x || p.wallets?.[0] || ''; let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6;
+}
 
 function evidence(x) {
   const recent = x.reasons.find(r => /^Active (again )?elsewhere:/.test(r));
@@ -57,7 +60,7 @@ function row(p, meta, x) {
   people.set(p.key, p);
   const fit = p.fit == null ? '<span class="dash">—</span>' : p.fit;
   return `<div class="row" tabindex="0" ${x ? 'data-wallet="' + esc(x.wallet) + '"' : ''} data-key="${esc(p.key)}" title="${esc(p.fitWhy || '')}">
-    <div class="av">${avatar(p)}</div>
+    <div class="av" data-c="${faceColor(p)}">${avatar(p)}</div>
     <div class="nm"><b>${esc(displayName(p))}</b><small>${esc(sub(p, meta))}</small></div>
     <div class="fit ${p.fit >= 70 ? 'hi' : ''}">${fit}</div>
     <div class="val">${x?.balance != null ? esc(x.balance.toLocaleString('en-US',{maximumFractionDigits:8})+' '+x.asset) : x?.volume != null ? money(x.volume) : x?.amount != null ? money(Number(x.amount)) : money(p.holdingsUsd)}</div>
@@ -353,6 +356,7 @@ async function start() {
     dashboard: () => {showView('rankings');$('#home').scrollIntoView({block:'start'});}, inbox: () => showFirstUse().catch(e => toast(e.message)),
     wallet: id => openWallet(id), initialPrefs: WSID === 'team' ? homePrefs : null,
     connectTool: () => openTools(homePrefs).catch(e => toast(e.message)),
+    theme: () => { const pop = document.documentElement.dataset.theme !== 'pop'; if (pop) document.documentElement.dataset.theme = 'pop'; else delete document.documentElement.dataset.theme; try { localStorage.setItem('oslo-theme', pop ? 'pop' : 'light'); } catch {} desk?.refresh(); },
     connectAgent: () => openAgent().catch(e => toast(e.message)),
     agentCheck: WSID === 'team' ? await api('/api/agent-check').catch(() => null) : null,
     savePrefs: WSID==='team' ? prefs=>saveHome(prefs) : undefined

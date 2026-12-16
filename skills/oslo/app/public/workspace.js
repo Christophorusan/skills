@@ -86,7 +86,8 @@ export function mountWorkspace(root, actions = {}) {
       ${!sample ? jump('connectAgent','<span>Your agent</span>','os-navitem') : ''}
       ${!sample ? nav('triggers','Triggers') : ''}
       ${!sample ? nav('import','Import data') : ''}
-      ${jump('setup',sample ? 'Set up my protocol →' : 'Workspace setup','os-link')}</div>`;
+      ${jump('setup',sample ? 'Set up my protocol →' : 'Workspace setup','os-link')}
+      ${actions.theme ? jump('theme',document.documentElement.dataset.theme==='pop' ? 'Light theme' : 'Black theme','os-navitem') : ''}</div>`;
   }
   const header = (title, controls='') => `<div class="os-head"><h2>${escape(title)}</h2><div>${controls}</div></div>`;
   const empty = text => `<p class="os-empty">${escape(text)}</p>`;
@@ -328,6 +329,7 @@ export function mountWorkspace(root, actions = {}) {
     }
     if (action==='import') return actions.importData();
     if (action==='connectTool') return actions.connectTool();
+    if (action==='theme') return actions.theme();
     if (action==='connectAgent') return actions.connectAgent();
     if (action==='contactsImport') return actions.importContacts();
     if (action==='source') return actions.sources(id);
@@ -393,7 +395,7 @@ export function mountWorkspace(root, actions = {}) {
   };
   paint();
   return {
-    setup, contacts:()=>go("contacts"),
+    setup, contacts:()=>go("contacts"), refresh:()=>paint(),
     update(items, trigger, contacts, agent) {
       if (sample) return;
       state.trigger=trigger;

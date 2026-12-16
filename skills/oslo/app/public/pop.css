@@ -1,0 +1,112 @@
+/* Black theme: black page, colour on top. Palette from the Oslo illustrations:
+   bubble white→lavender, sun yellow, cream, bolt blue, orange, green, lavender, pink.
+   Turned on with <html data-theme="pop">; the light Mori look stays the default. */
+html[data-theme=pop]{--p-yellow:#ffd23f;--p-cream:#fffbc4;--p-blue:#4a86e8;--p-orange:#ff7344;--p-green:#2ec28b;--p-lav:#a99eea;--p-pink:#fddde0;
+  --p-bubble:linear-gradient(180deg,#ffffff 0%,#f1efff 55%,#dcd6fb 100%);
+  --bg:#000;--card:#0c0c0e;--ink:#f6f5ff;--muted:#a3a2b6;--line:#232328;--soft:#16161a;--accent:var(--p-yellow);--tint:#1a1a10;--good:var(--p-green);--warn:var(--p-orange);
+  --s-prospect:var(--p-lav);--s-warmed:var(--p-cream);--s-contacted:var(--p-blue);--s-replied:#7fb0ff;--s-in_talks:var(--p-orange);--s-in_conversation:var(--p-orange);--s-customer:var(--p-green);--s-community:var(--p-yellow);--s-excluded:var(--p-pink);
+  color-scheme:dark;background:#000}
+html[data-theme=pop] body,html[data-theme=pop] body.os-home-open{color-scheme:dark;background:#000;color:var(--ink);
+  --bg:#000;--card:#0c0c0e;--ink:#f6f5ff;--muted:#a3a2b6;--line:#232328;--soft:#16161a;--accent:var(--p-yellow);--good:var(--p-green);--warn:var(--p-orange);
+  --s-prospect:var(--p-lav);--s-warmed:var(--p-cream);--s-contacted:var(--p-blue);--s-in_talks:var(--p-orange);--s-in_conversation:var(--p-orange);--s-customer:var(--p-green);--s-community:var(--p-yellow);--s-excluded:var(--p-pink)}
+
+/* Frame */
+html[data-theme=pop] .os-desk{color-scheme:dark;--od-bg:#000;--od-panel:#0c0c0e;--od-raise:#16161a;--od-border:#232328;--od-ink:#f6f5ff;--od-muted:#a3a2b6;--od-mint:var(--p-yellow);background:#000;color:#f6f5ff}
+html[data-theme=pop] .os-frame,html[data-theme=pop] .os-main,html[data-theme=pop] .os-head{background:#000}
+html[data-theme=pop] .os-rail{background:#000;border-right:1px solid #1c1c21}
+html[data-theme=pop] .os-head{border-bottom-color:#1c1c21}
+html[data-theme=pop] .os-head h2{color:#fff!important}
+html[data-theme=pop] .os-brand strong{color:#fff}
+html[data-theme=pop] .os-navitem{color:#e9e8f5!important}
+html[data-theme=pop] .os-navitem:hover{background:#141418}
+html[data-theme=pop] .os-navitem[aria-current="page"]{background:#1b1b21;color:#fff!important;box-shadow:inset 3px 0 0 var(--p-yellow)}
+html[data-theme=pop] .os-navitem small{background:#1f1f26;color:#d8d6ea}
+html[data-theme=pop] .os-navitem[aria-current="page"] small{background:var(--p-yellow);color:#000}
+html[data-theme=pop] .os-channels .os-navitem i{color:var(--p-lav)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(4n+2) i{color:var(--p-blue)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(4n+3) i{color:var(--p-green)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(4n+4) i{color:var(--p-orange)}
+html[data-theme=pop] .os-end .os-navitem{color:#c9c8d8!important}
+html[data-theme=pop] .os-plus:hover,html[data-theme=pop] .os-add:hover{background:#141418}
+
+/* Tiles and text */
+html[data-theme=pop] .os-tile{background:#0c0c0e;border-color:#232328;box-shadow:none}
+html[data-theme=pop] .os-tile.os-next{background:#0c0c0e;border-color:#2d2a45;background-image:radial-gradient(120% 140% at 100% 0%,#1c1838 0%,#0c0c0e 55%)}
+html[data-theme=pop] .os-tile h3{color:#fff!important}
+html[data-theme=pop] .os-tit,html[data-theme=pop] .os-title-link{color:#a3a2b6!important}
+html[data-theme=pop] .os-title-link span{color:#fff}
+html[data-theme=pop] .os-logic{border-color:#2d2a45;color:var(--p-lav)}
+html[data-theme=pop] .os-link{color:var(--p-yellow)!important}
+html[data-theme=pop] .os-primary,html[data-theme=pop] .btn.primary,html[data-theme=pop] .os-intake [type=submit]{background:var(--p-bubble)!important;color:#000!important;border:0}
+html[data-theme=pop] .os-primary:hover,html[data-theme=pop] .btn.primary:hover{filter:brightness(.95);color:#000!important}
+html[data-theme=pop] .os-secondary,html[data-theme=pop] .os-move,html[data-theme=pop] .btn{background:#1b1b21!important;color:#f6f5ff!important}
+html[data-theme=pop] .os-more:hover{background:#1b1b21!important}
+html[data-theme=pop] .os-option,html[data-theme=pop] .os-checks label{background:#0c0c0e;border-color:#232328}
+html[data-theme=pop] .os-tile select,html[data-theme=pop] .os-form select,html[data-theme=pop] .os-form input:not([type=checkbox]){background:#0c0c0e;border-color:#2c2c33;color:#f6f5ff}
+
+/* Rows: coloured faces, solid stage pills like the shapes */
+html[data-theme=pop] .os-desk .row,html[data-theme=pop] .panel .row{border-bottom-color:#1c1c21}
+html[data-theme=pop] .os-desk .row:hover,html[data-theme=pop] .panel .row:hover{background:#101014}
+html[data-theme=pop] .av,html[data-theme=pop] .os-face{background:var(--p-lav);color:#000;font-weight:700}
+html[data-theme=pop] .av[data-c="1"]{background:var(--p-yellow)}html[data-theme=pop] .av[data-c="2"]{background:var(--p-blue);color:#fff}
+html[data-theme=pop] .av[data-c="3"]{background:var(--p-orange)}html[data-theme=pop] .av[data-c="4"]{background:var(--p-green)}html[data-theme=pop] .av[data-c="5"]{background:var(--p-pink)}
+html[data-theme=pop] .person-avatar{color:inherit}
+html[data-theme=pop] .nm b{color:#fff}
+html[data-theme=pop] .pill{color:#000;font-weight:600}
+html[data-theme=pop] .pill:not(.none)::before{background:#000;opacity:.5}
+html[data-theme=pop] .pill.none{color:#a3a2b6;border-color:#33333b}
+html[data-theme=pop] .fit.hi{color:var(--p-green)}
+
+/* Get started */
+html[data-theme=pop] .os-desk .os-start{background:#0c0c0e;border-color:#232328}
+html[data-theme=pop] .os-start>strong{color:#fff}
+html[data-theme=pop] .os-desk .os-start button.os-task{background:#1b1b21;color:#f6f5ff}
+html[data-theme=pop] .os-desk .os-start button.os-task:hover{background:#26262e}
+html[data-theme=pop] .os-task i{border-color:#55556a}
+html[data-theme=pop] .os-task.done{color:#a3a2b6!important}
+html[data-theme=pop] .os-task.done i{background:var(--p-green);border-color:var(--p-green);color:#000}
+html[data-theme=pop] .os-start .os-hide{color:#a3a2b6}
+
+/* Panel, menus, dialogs */
+html[data-theme=pop] .panel{background:#0a0a0c;border-left-color:#232328;box-shadow:-10px 0 40px #000}
+html[data-theme=pop] .panel h3{color:#fff}
+html[data-theme=pop] .scrim{background:#000a}
+html[data-theme=pop] .menu{background:#111114;border-color:#2a2a31}
+html[data-theme=pop] .source-item,html[data-theme=pop] .os-tool{background:#0c0c0e;border-color:#232328;color:#f6f5ff}
+html[data-theme=pop] .source-item:hover,html[data-theme=pop] button.os-tool:hover{background:#121216}
+html[data-theme=pop] .os-tool .os-mono{background:var(--p-lav);color:#000}
+html[data-theme=pop] .os-tag{background:#1f1f26;color:#d8d6ea}
+html[data-theme=pop] .os-tag.ok{background:var(--p-green);color:#000}
+html[data-theme=pop] .os-tag.todo{background:var(--p-cream);color:#000}
+html[data-theme=pop] .os-check{background:#0c0c0e;border-color:#232328}
+html[data-theme=pop] .os-check.ok{background:#0b1f17;border-color:#1f5b44}
+html[data-theme=pop] .os-prompt,html[data-theme=pop] code{background:#121216;color:#e9e8f5;border-color:#232328}
+html[data-theme=pop] .oslo-notice{background:#0c0c0e!important;color:#fff!important;border:1px solid #2d2a45!important;box-shadow:0 10px 40px #000!important}
+html[data-theme=pop] .oslo-notice button{color:var(--p-yellow)!important}
+html[data-theme=pop] .toast{background:var(--p-bubble);color:#000}
+html[data-theme=pop] dialog.os-welcome{color-scheme:dark;background:#0b0b0d;color:#f6f5ff;border-color:#2a2a31;box-shadow:0 30px 120px #000}
+html[data-theme=pop] .os-welcome::backdrop{background:#000c}
+html[data-theme=pop] .os-intake h2,html[data-theme=pop] .os-w-top strong{color:#fff}
+html[data-theme=pop] .os-w-top [data-exit]{background:#1b1b21;color:#fff}
+html[data-theme=pop] .os-name input,html[data-theme=pop] .os-intake textarea{background:#000;color:#fff;border-color:#33333b}
+html[data-theme=pop] .os-tracks label{background:#1b1b21;color:#e9e8f5}
+html[data-theme=pop] .os-tracks label:has(input:checked){background:var(--p-yellow);color:#000}
+html[data-theme=pop] .os-tracks label:nth-child(2):has(input:checked){background:var(--p-blue);color:#fff}
+html[data-theme=pop] .os-tracks label:nth-child(3):has(input:checked){background:var(--p-green)}
+html[data-theme=pop] .os-tracks label:nth-child(4):has(input:checked){background:var(--p-orange)}
+html[data-theme=pop] .os-tracks label:nth-child(5):has(input:checked){background:var(--p-lav)}
+html[data-theme=pop] .os-tracks label:nth-child(6):has(input:checked){background:var(--p-pink)}
+
+/* Rankings view and older cards */
+html[data-theme=pop] .top,html[data-theme=pop] .banner{background:#000;border-color:#1c1c21}
+html[data-theme=pop] .gcard,html[data-theme=pop] .railbox,html[data-theme=pop] .w{background:#0c0c0e;border-color:#232328;box-shadow:none}
+html[data-theme=pop] .gtab.on{background:var(--p-yellow);color:#000}
+html[data-theme=pop] .snav,html[data-theme=pop] #sidenav{background:#000;border-color:#1c1c21}
+
+/* Illustration: shapes rising from the bottom corner of Home, like the Oslo artwork */
+html[data-theme=pop] .os-main{position:relative}
+html[data-theme=pop] .os-main::after{content:"";position:fixed;right:0;bottom:0;width:min(520px,42vw);aspect-ratio:520/300;pointer-events:none;z-index:0;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 300'><ellipse cx='70' cy='290' rx='110' ry='90' fill='%23a99eea'/><rect x='60' y='190' width='240' height='140' rx='70' fill='%232ec28b' transform='rotate(-14 180 260)'/><ellipse cx='330' cy='300' rx='120' ry='95' fill='%23ff7344'/><ellipse cx='470' cy='270' rx='80' ry='120' fill='%234a86e8'/><circle cx='395' cy='225' r='42' fill='%23fffbc4'/><path d='M250 120 C262 175 268 182 320 192 C268 202 262 210 250 265 C238 210 232 202 180 192 C232 182 238 175 250 120Z' fill='%23ffd23f'/><path d='M455 95 C461 125 465 128 492 133 C465 138 461 142 455 170 C449 142 445 138 418 133 C445 128 449 125 455 95Z' fill='%23ffd23f'/><path d='M130 120 l9 18 20 3 -15 14 4 20 -18 -10 -18 10 4 -20 -15 -14 20 -3z' fill='%23fddde0'/><path d='M372 40 l-34 62 h26 l-12 54 40 -70 h-26 z' fill='%23ff7344'/></svg>") no-repeat right bottom/contain;opacity:.95}
+html[data-theme=pop] .os-main>*{position:relative;z-index:1}
+html[data-theme=pop] .person-avatar{background:transparent!important;color:inherit!important;border:0!important}
+html[data-theme=pop] .os-end .os-link[data-go=theme],html[data-theme=pop] .os-end [data-act=theme]{color:#c9c8d8!important}
