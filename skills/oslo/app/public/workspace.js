@@ -1,6 +1,6 @@
-import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216a';
-import { mountExample, profiles } from './profiles.js?v=20261216a';
-import { mark } from './marks.js?v=20261216a';
+import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216g';
+import { mountExample, profiles } from './profiles.js?v=20261216g';
+import { mark } from './marks.js?v=20261216g';
 
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -78,14 +78,15 @@ export function mountWorkspace(root, actions = {}) {
       ${!sample ? nav('contacts','Contacts',state.contacts.length) : ''}
       ${nav('arrivals',sample ? 'New users' : firstLabel,sample ? Number(!!connection) : actions.count?.() ?? 0)}
       ${actions.rankings && crypto ? nav('rankings','Wallet rankings ↗') : ''}
+      ${!sample ? nav('followups','Follow-ups')+nav('working',"What's working")+nav('leads','Find new leads') : ''}
       <div class="os-section">Channels ${plus()}</div>
       <div class="os-channels">${channels().map(c => nav(c.id,`<i>#</i> ${escape(c.name)}`,members(c).length)).join('')}</div>
       ${jump('create','＋ Add channel','os-add')}
       <div class="os-end">${actions.dashboard && crypto ? nav('tools','Dashboard ↗') : ''}
-      ${sample ? nav('sources','Connectors') : jump('connectTool','<span>Tools</span>','os-navitem')}
-      ${!sample ? jump('connectAgent','<span>Your agent</span>','os-navitem') : ''}
-      ${!sample ? nav('triggers','Triggers') : ''}
-      ${!sample ? nav('import','Import data') : ''}
+      ${!sample ? jump('connectAgent','<span>Your agent</span>','os-navitem os-agent-nav') : ''}
+      ${sample ? nav('sources','Connectors') : jump('connectTool',"<span>Where's your data?</span>",'os-navitem')}
+      ${!sample ? jump('yourData','<span>Your data</span>','os-navitem') : ''}
+      ${!sample && crypto ? nav('triggers','Triggers') : ''}
       ${jump('setup',sample ? 'Set up my protocol →' : 'Workspace setup','os-link')}
       ${actions.theme ? jump('theme',document.documentElement.dataset.theme==='pop' ? 'Light theme' : 'Black theme','os-navitem') : ''}</div>`;
   }
@@ -95,7 +96,7 @@ export function mountWorkspace(root, actions = {}) {
     `<span class="os-face">${escape(p.initials || p.name.slice(0,2).toUpperCase())}</span>`;
   function list(records, group, compact = false) {
     if (group==='contacts' && !records.length)
-      return `<p>Bring your contacts in from a spreadsheet.</p>${jump('contactsImport','Preview CSV →','os-link')}`;
+      return `<p>Your agent brings your contacts in from a spreadsheet, a CRM or your phone, and shows you the first rows before saving.</p>${jump('agentTask:contacts','Bring in contacts with my agent →','os-link')}`;
     if (!sample && loaded && !records.length && !group && crypto && !rule)
       return `<p>Import past deposits, trades or connections to see returning wallets.</p>${jump('source:events-csv','Preview activity CSV →','os-link')}`;
     if (!sample && loaded && !records.length && !group && !crypto)
@@ -111,7 +112,7 @@ export function mountWorkspace(root, actions = {}) {
   function next() {
     if (!loaded) return empty('Loading your workspace…');
     if (!sample && !state.contacts.length && !rule && prefs.setup?.goal!=='prospects')
-      return `<h3>Start with the people you know</h3><p>Preview your spreadsheet, check the column matches and review duplicates before saving.</p>${jump('contactsImport','Import contacts →','os-link')}`;
+      return `<h3>Start with the people you know</h3><p>Your agent walks you through bringing contacts in from wherever they are now.</p>${jump('agentTask:contacts','Bring in contacts with my agent →','os-link')}`;
     if (!sample && prefs.setup?.goal==='contacts' && state.contacts.length && !rows.some(p=>!p.owner))
       return `<h3>Review your contacts</h3><p>Check stages and assign the right teammate.</p>${jump('contacts','Open contacts →','os-link')}`;
     if (!sample && prefs.setup?.goal==='prospects' && !rows.length)
@@ -238,7 +239,7 @@ export function mountWorkspace(root, actions = {}) {
     clearInterval(clock);
     const c = channel(page);
     if (page === 'contacts' && !sample) {
-      main.innerHTML = header('Contacts',jump('contactsImport','Import CSV','os-primary')+pin('contacts'))+
+      main.innerHTML = header('Contacts',jump('agentTask:contacts','Bring in contacts with my agent','os-primary')+pin('contacts'))+
         `<div class="os-content">${state.contacts.length>=200?'<p class="os-hint">Showing your 200 newest contacts.</p>':''}${list(contactList(),'contacts')}${back()}</div>`;
     } else if (page === 'arrivals' || page === 'profile') {
       const detail = page==='arrivals' ? connection : previous.detail;
@@ -248,6 +249,11 @@ export function mountWorkspace(root, actions = {}) {
       bindForm();
     } else if (page === 'library') main.innerHTML = library();
     else if (page === 'sources') main.innerHTML = sources();
+    else if (!sample && ['followups','working','leads'].includes(page)) {
+      const titles = {followups:'Follow-ups',working:"What's working",leads:'Find new leads'};
+      main.innerHTML = header(titles[page])+`<div class="os-content"><div data-view>${empty('Loading…')}</div>${back()}</div>`;
+      Promise.resolve(actions.view?.(page, main.querySelector('[data-view]'), prefs)).catch(e => { main.querySelector('[data-view]').innerHTML = empty(e.message); });
+    }
     else if (c || page === 'people') {
       const set = c ? members(c) : rows;
       const custom = prefs.channels.includes(c);
@@ -331,6 +337,8 @@ export function mountWorkspace(root, actions = {}) {
     if (action==='connectTool') return actions.connectTool();
     if (action==='theme') return actions.theme();
     if (action==='connectAgent') return actions.connectAgent();
+    if (action==='agentTask') return actions.agentTask(id);
+    if (action==='yourData') return actions.yourData();
     if (action==='contactsImport') return actions.importContacts();
     if (action==='source') return actions.sources(id);
     if (action==='sources' && actions.sources) return actions.sources();
@@ -395,7 +403,7 @@ export function mountWorkspace(root, actions = {}) {
   };
   paint();
   return {
-    setup, contacts:()=>go("contacts"), refresh:()=>paint(),
+    setup, contacts:()=>go("contacts"), refresh:()=>paint(), go,
     update(items, trigger, contacts, agent) {
       if (sample) return;
       state.trigger=trigger;
@@ -408,7 +416,7 @@ export function mountWorkspace(root, actions = {}) {
       rows = items;
       rule = trigger?.rule;
       // Never interrupt channel editing, keyboard navigation or a clock selection.
-      if (page==='form' || page==='library' || open().querySelector('select:focus')) sidebar();
+      if (page==='form' || page==='library' || ['followups','working','leads'].includes(page) || open().querySelector('select:focus')) sidebar();
       else paint();
     },
     destroy() { clearInterval(clock); root.replaceChildren(); root.onkeydown = root.onclick = null; }

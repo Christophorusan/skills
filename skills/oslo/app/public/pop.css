@@ -31,7 +31,7 @@ html[data-theme=pop] .os-plus:hover,html[data-theme=pop] .os-add:hover{backgroun
 
 /* Tiles and text */
 html[data-theme=pop] .os-tile{background:#0c0c0e;border-color:#232328;box-shadow:none}
-html[data-theme=pop] .os-tile.os-next{background:#0c0c0e;border-color:#2d2a45;background-image:radial-gradient(120% 140% at 100% 0%,#1c1838 0%,#0c0c0e 55%)}
+html[data-theme=pop] .os-tile.os-next{background:#0c0c0e;border-color:#2d2a45}
 html[data-theme=pop] .os-tile h3{color:#fff!important}
 html[data-theme=pop] .os-tit,html[data-theme=pop] .os-title-link{color:#a3a2b6!important}
 html[data-theme=pop] .os-title-link span{color:#fff}
@@ -103,10 +103,11 @@ html[data-theme=pop] .gcard,html[data-theme=pop] .railbox,html[data-theme=pop] .
 html[data-theme=pop] .gtab.on{background:var(--p-yellow);color:#000}
 html[data-theme=pop] .snav,html[data-theme=pop] #sidenav{background:#000;border-color:#1c1c21}
 
-/* Illustration: shapes rising from the bottom corner of Home, like the Oslo artwork */
-html[data-theme=pop] .os-main{position:relative}
-html[data-theme=pop] .os-main::after{content:"";position:fixed;right:0;bottom:0;width:min(520px,42vw);aspect-ratio:520/300;pointer-events:none;z-index:0;
-  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 300'><ellipse cx='70' cy='290' rx='110' ry='90' fill='%23a99eea'/><rect x='60' y='190' width='240' height='140' rx='70' fill='%232ec28b' transform='rotate(-14 180 260)'/><ellipse cx='330' cy='300' rx='120' ry='95' fill='%23ff7344'/><ellipse cx='470' cy='270' rx='80' ry='120' fill='%234a86e8'/><circle cx='395' cy='225' r='42' fill='%23fffbc4'/><path d='M250 120 C262 175 268 182 320 192 C268 202 262 210 250 265 C238 210 232 202 180 192 C232 182 238 175 250 120Z' fill='%23ffd23f'/><path d='M455 95 C461 125 465 128 492 133 C465 138 461 142 455 170 C449 142 445 138 418 133 C445 128 449 125 455 95Z' fill='%23ffd23f'/><path d='M130 120 l9 18 20 3 -15 14 4 20 -18 -10 -18 10 4 -20 -15 -14 20 -3z' fill='%23fddde0'/><path d='M372 40 l-34 62 h26 l-12 54 40 -70 h-26 z' fill='%23ff7344'/></svg>") no-repeat right bottom/contain;opacity:.95}
-html[data-theme=pop] .os-main>*{position:relative;z-index:1}
+/* Colour only: no illustration, no motion. */
+html[data-theme=pop] *,html[data-theme=pop] *::before,html[data-theme=pop] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 html[data-theme=pop] .person-avatar{background:transparent!important;color:inherit!important;border:0!important}
 html[data-theme=pop] .os-end .os-link[data-go=theme],html[data-theme=pop] .os-end [data-act=theme]{color:#c9c8d8!important}
+html[data-theme=pop] .os-chip.on{background:var(--p-yellow);color:#000;border-color:var(--p-yellow)}
+html[data-theme=pop] .os-sample-bar{background:#1a1a10;color:var(--p-cream)}
+html[data-theme=pop] .os-agent-nav{color:var(--p-yellow)!important;font-weight:600}
+html[data-theme=pop] .os-ideal{border-color:#2c2c33}

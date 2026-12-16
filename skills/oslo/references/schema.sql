@@ -63,6 +63,10 @@ create unique index if not exists contacts_x on oslo.contacts (workspace_id, low
 -- wallet addresses, so events, new users and the contact card resolve the same way for every kind of business.
 alter table oslo.contacts add column if not exists email text;
 alter table oslo.contacts add column if not exists phone text;
+-- Kept from imports so follow-ups and "what's working" have something real to stand on.
+alter table oslo.contacts add column if not exists company text;
+alter table oslo.contacts add column if not exists source text;            -- how they found you: ads, referral, website
+alter table oslo.contacts add column if not exists last_activity_at timestamptz;
 
 create table if not exists oslo.stage_events (
   workspace_id text not null, contact_id text, from_stage text, to_stage text, by text,

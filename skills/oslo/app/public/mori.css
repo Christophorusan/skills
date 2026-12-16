@@ -141,3 +141,23 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f2ee;
 .os-field{display:grid;gap:6px;margin:10px 0;font-size:13px;font-weight:600}
 .os-field input{font:inherit;font-weight:400;padding:9px 11px;border:1px solid var(--line,#e6e3dc);border-radius:10px;background:transparent;color:inherit}
 .os-preview .os-tool{cursor:default}
+/* Follow-ups, What's working, Find new leads, Your data */
+.os-follow{display:grid;gap:10px;margin-bottom:14px}
+.os-follow-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.os-follow-top .pill{margin-left:auto}
+.os-reason{margin:0;font-weight:600}
+.os-evidence summary,.os-rules summary{cursor:pointer}
+.os-evidence div{font-size:13px;padding:3px 0}
+.os-actions{display:flex;gap:8px;flex-wrap:wrap}
+.os-draft textarea{min-height:110px}
+.os-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.os-chip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.os-chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.os-table{width:100%;border-collapse:collapse;font-size:14px}
+.os-table th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.os-table td{padding:9px 8px;border-bottom:1px solid var(--line)}
+.os-total td{font-weight:700;border-bottom:0}
+.os-ideal{width:100%;min-height:80px;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;box-sizing:border-box}
+.os-lead{padding:7px 0;border-bottom:1px solid var(--line)}
+.os-sample-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;margin-bottom:12px;background:var(--soft);font-size:13px}
+.os-start-here p{max-width:60ch}

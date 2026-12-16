@@ -1,0 +1,80 @@
+// Pilot checks on fresh databases (SAMPLE DATA only): first-run choice, sample data in and out, follow-ups with
+// reasons and evidence, "what's working" with denominators, import fixes (company, source, do-not-contact, owners),
+// private-by-default agent check, and export -> restore into an empty workspace.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oslo pilot test '));
+let failed = 0;
+const ok = (cond, name) => { console.log((cond ? 'ok   ' : 'FAIL ') + name); if (!cond) failed++; };
+const H = { 'content-type': 'application/json', 'x-oslo-workspace': 'team' };
+
+async function server(name) {
+  fs.mkdirSync(path.join(dir, name), { recursive: true });
+  const PORT = 4500 + Math.floor(Math.random() * 300);
+  const base = `http://127.0.0.1:${PORT}`;
+  const proc = spawn(process.execPath, ['server.mjs'], { cwd: app, stdio: ['ignore','ignore','inherit'], env: { ...process.env, PORT: String(PORT), DATABASE_URL: '',
+    OSLO_DEMO_DIR: path.join(dir, name, 'demo'), OSLO_DATA_DIR: path.join(dir, name, 'team'), OSLO_CONNECTORS_DIR: path.join(dir, 'none'), OSLO_PROTOCOL_EVENTS_KEY: 'k'.repeat(30) } });
+  let up = false;
+  for (let i = 0; i < 600 && !up; i++) { try { up = (await fetch(base + '/api/workspaces')).ok; } catch {} if (!up) await new Promise(r => setTimeout(r, 150)); }
+  if (!up) throw new Error(`server ${name} did not start`);
+  const get = p => fetch(base + p, { headers: H }).then(r => r.json());
+  const post = (p, body) => fetch(base + p, { method: 'POST', headers: H, body: JSON.stringify(body) }).then(async r => ({ status: r.status, body: await r.json() }));
+  return { get, post, stop: () => proc.exitCode != null ? Promise.resolve() : new Promise(r => { proc.once('exit', r); proc.kill(); }) };
+}
+
+const a = await server('a');
+const b = await server('b');
+try {
+  const saved = await a.post('/api/home', { prefs: { widgets: ['contacts'], channels: [], zone: 'UTC',
+    setup: { name: 'Fern & Fig Coffee (sample)', track: 'orders', first: 'followups', ideal: 'Office managers near the shop' } } });
+  ok(saved.status === 200 && (await a.get('/api/home')).setup.first === 'followups', 'first-run choice and ideal customer are saved');
+
+  const sample = await a.post('/api/sample', { action: 'load' });
+  ok(sample.body.contacts === 4 && sample.body.events === 2, 'sample data loads: 4 contacts, 2 orders');
+
+  const f = await a.get('/api/followups');
+  ok(f.items.length === 3 && f.items.every(i => i.reason && i.next && i.lastAction), 'three follow-ups, each with a reason, next step and last action');
+  ok(f.items[0].name === 'Sample Leo Brandt' && /nobody owns/.test(f.items[0].reason) && f.items[0].evidence.length >= 1, 'newest unowned customer comes first, with evidence');
+  ok(f.items.some(i => i.name === 'Sample Priya Raman' && /12 days/.test(i.reason)), 'quiet conversation is flagged with how long');
+
+  const wk = await a.get('/api/working?window=90');
+  ok(wk.total.leads === 3 && wk.existing.customers === 1 && wk.total.customers === 1 && wk.definitions && wk.since, 'what\'s working: 3 new leads, 1 existing customer kept separate, timeframe and definitions');
+  ok(wk.rows.every(r => r.conversations <= r.leads && r.customers <= r.leads), 'every number shares the leads denominator');
+  ok((await a.get('/api/working?window=7')).error, 'unsupported timeframe is refused');
+
+  const csv = 'name,email,company,source,last activity,do not contact,owner\nSample Ana Ruiz,ana@example.com,Bright Office Co,referral,2026-11-30,no,Jordan\nSample Ben Cole,ben@example.com,,instagram,,maybe,\n';
+  const pv = await a.post('/api/contacts/import', { action: 'preview', csv });
+  ok(pv.body.blocking.length === 1 && pv.body.matched.includes('company') && pv.body.unused.length === 0, 'preview keeps company, source, last activity and do-not-contact');
+  ok(pv.body.unmatchedOwners.includes('Jordan'), 'owners that match nobody on the team are listed');
+  ok((await a.post('/api/contacts/import', { action: 'import', csv })).status === 400, 'an unclear do-not-contact value stops the import');
+  const good = csv.replace('maybe', 'yes');
+  ok((await a.post('/api/contacts/import', { action: 'import', csv: good })).body.written === 2, 'a clear file imports');
+  const later = 'name,email,do not contact\nSample Ana Ruiz,ana@example.com,yes\n';
+  ok((await a.post('/api/contacts/import', { action: 'import', csv: later })).body.optOuts === 1, 'a later opt-out wins over the earlier import');
+  ok(!(await a.get('/api/followups?limit=50')).items.some(i => i.email === 'ana@example.com'), 'opted-out people never appear in follow-ups');
+
+  const check = await a.get('/api/agent');
+  ok(!check.contacts && !check.recentEvents && check.counts.contacts >= 4, 'agent check shows the name and counts only, by default');
+  ok((await a.get('/api/agent?details=1')).contacts.length > 0, 'contact details only when asked for');
+
+  const dump = await a.get('/api/export');
+  ok(dump.oslo_export === 1 && dump.counts.contacts === 6 && dump.counts.events === 2, 'export holds contacts, events, stages and settings');
+  const r = await b.post('/api/restore', { data: dump });
+  ok(r.status === 200 && r.body.restored.contacts === 6 && r.body.restored.events === 2, 'restore into an empty workspace');
+  const [ca, cb] = [await a.get('/api/agent'), await b.get('/api/agent')];
+  ok(cb.workspace.name === ca.workspace.name && cb.counts.contacts === ca.counts.contacts && cb.counts.events === ca.counts.events
+    && (await b.get('/api/followups')).items[0]?.name === f.items[0].name, 'restored workspace matches: name, counts, follow-ups');
+  ok((await b.post('/api/restore', { data: dump })).status === 409, 'restore refuses a workspace that has data');
+
+  const gone = await a.post('/api/sample', { action: 'remove' });
+  const left = await a.get('/api/agent');
+  ok(gone.body.contacts === 4 && gone.body.events === 2 && left.counts.events === 0 && (await a.get('/api/export')).counts.contacts === 2, 'removing the sample leaves only your own contacts');
+} catch (e) { console.error(e); failed++; }
+finally { await a.stop(); await b.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+if (failed) { console.error(`${failed} pilot check(s) failed.`); process.exit(1); }
+console.log('All pilot checks passed.');

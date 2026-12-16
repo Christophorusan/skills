@@ -272,10 +272,10 @@ pre.code+p{margin-top:14px!important}
 <main id="top">
 <link rel="stylesheet" href="showcase.css">
 <link rel="stylesheet" href="profiles.css?v=20261215c">
-<link rel="stylesheet" href="workspace.css?v=20261216a">
-<link rel="stylesheet" href="setup.css?v=20261216b">
+<link rel="stylesheet" href="workspace.css?v=20261216g">
+<link rel="stylesheet" href="setup.css?v=20261216g">
 <script type="module">
-  import { mountWorkspace } from './workspace.js?v=20261216a';
+  import { mountWorkspace } from './workspace.js?v=20261216g';
   const example = mountWorkspace(document.querySelector('#public-profiles'));
   document.querySelector('[data-welcome]').onclick=e=>{e.preventDefault();example.setup();};
 </script>
@@ -306,15 +306,15 @@ pre.code+p{margin-top:14px!important}
   <h2>Getting started</h2>
   <p>Copy this prompt into Claude Code or Codex on your computer. This page can't reach your machine, so your agent installs Oslo, opens it and reads the workspace back to you before calling it ready. You’ll need Node 20 or later.</p>
   <div class="snippet"><div>Set up Oslo <button type="button" data-copy="prompt">Copy prompt</button></div>
-  <pre class="code" id="prompt">Install the Oslo skill from https://github.com/Christophorusan/skills/tree/oslo-users/skills/oslo on this computer and open the real app.
+  <pre class="code" id="prompt">Install the Oslo skill from https://github.com/Christophorusan/skills/tree/feature/hyperliquid-showcase/skills/oslo on this computer and open the real app.
 1. Run: node &lt;skill folder&gt;/scripts/launch.mjs --open  (needs Node 20+). It prints a local URL and keeps my data in ~/oslo.
-2. Let me finish the first-run setup in the app: workspace name, optional website, what to keep track of.
+2. Let me finish the first-run setup in the app: workspace name, optional website, what to keep track of, what to do first.
 3. Verify: GET &lt;local URL&gt;/api/agent with headers "x-oslo-workspace: team" and "x-oslo-agent: &lt;your name&gt;". Only say "workspace created" when workspace.saved is true, and read the name and counts back to me.
-4. Then help me bring in contacts (CSV preview first), connect a tool and send one test event. Ask before importing or enabling anything. Keep keys in app/.env, never in chat.
+4. From then on you're my remote control for Oslo: the tasks are under "Your agent" in the app (bring in contacts, connect a tool, change stages, find leads). Walk me through one at a time, preview every change and ask before importing or enabling anything. Keep keys in app/.env, never in chat.
 If you can't run commands or reach localhost from here, tell me to open a local coding agent or connect to a hosted workspace I've authorized.</pre></div>
   <details><summary style="cursor:pointer">Install from your terminal</summary>
     <div class="snippet"><div>Install the skill <button type="button" data-copy="install">Copy command</button></div>
-    <pre class="code" id="install">npx skills add https://github.com/Christophorusan/skills/tree/oslo-users/skills/oslo --skill oslo</pre></div>
+    <pre class="code" id="install">npx skills add https://github.com/Christophorusan/skills/tree/feature/hyperliquid-showcase/skills/oslo --skill oslo</pre></div>
     <p>Then run <code>node scripts/launch.mjs --open</code> from the installed skill folder, or ask your agent to. On a Mac, double-click <b>Open Oslo.command</b> in <code>~/oslo</code> to reopen the same workspace any time.</p>
   </details>
   <p>The app asks three things: a workspace name, your website if you have one, and what you want to keep track of (orders, bookings, signups, campaign leads, wallet activity or something else). Then Home opens. A short checklist offers <b>Bring in contacts</b>, <b>Connect a tool</b> and <b>Connect your agent</b>. You can hide it.</p>
@@ -533,7 +533,7 @@ first_trade: &quot;a first perp trade in the app within 14 days&quot;</pre>
     <li id="fn3">Guardrails that check numbers against the data will pass a real number used the wrong way. Only a known answer catches it. <a href="#fr3">↩</a></li>
     <li id="fn4">A job that catches its own errors and keeps going looks healthy while it's broken. It takes both: steps that fail loudly, and a separate check on the data itself. <a href="#fr4">↩</a></li>
   </ol>
-  <p style="margin-top:28px;font-size:13.5px">Explore the <a href="https://github.com/Christophorusan/skills/tree/oslo-users/skills/oslo">Oslo skill on GitHub</a>. App screenshots use synthetic data.</p>
+  <p style="margin-top:28px;font-size:13.5px">Explore the <a href="https://github.com/Christophorusan/skills/tree/feature/hyperliquid-showcase/skills/oslo">Oslo skill on GitHub</a>. App screenshots use synthetic data.</p>
 </section>
 </main>
 

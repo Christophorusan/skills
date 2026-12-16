@@ -61,7 +61,7 @@ try {
   ok((await get('/api/home')).channels.some(c => c.name === 'first-orders'), 'after restart: channel is still there');
   const again = await post('/api/protocol-events', { events: [{ ...event, at: new Date().toISOString() }] }, { authorization: 'Bearer ' + key });
   ok(again.body.written === 0 && (await get('/api/agent')).counts.events === 1, 'sending the same order again creates no duplicate');
-  const checked = await fetch(base + '/api/agent', { headers: { ...H, 'x-oslo-agent': 'test agent' } }).then(r => r.json());
+  const checked = await fetch(base + '/api/agent?details=1', { headers: { ...H, 'x-oslo-agent': 'test agent' } }).then(r => r.json());
   ok(checked.contacts.some(c => c.email === 'maya.okafor@example.com') && (await get('/api/agent-check'))?.agent === 'test agent', 'agent check reads real records and is recorded');
 } catch (e) { console.error(e); failed++; }
 finally { if (srv && srv.exitCode == null) await stop(); fs.rmSync(dir, { recursive: true, force: true }); }

@@ -20,7 +20,7 @@ const when = d => d ? new Date(d).toLocaleString(undefined, { dateStyle: 'medium
 
 export async function showTools(ctx) {
   const { panel, api, esc, mark, showSources, showAgent, importContacts, crypto } = ctx;
-  const [sources, info] = await Promise.all([api('/api/connectors'), api('/api/agent').catch(() => null)]);
+  const [sources, info] = await Promise.all([api('/api/connectors'), api('/api/agent?details=1').catch(() => null)]);
   const first = info?.firstEvent, latest = info?.recentEvents?.[0];
   const built = sources.filter(c => c.custom);
   const imported = sources.filter(c => c.id !== 'example-lend' && !c.custom && c.run?.last_success);
@@ -40,20 +40,13 @@ export async function showTools(ctx) {
     ${groups.map(([title, list]) => { const rows = list.map(tool).join(''); return rows ? `<div class="os-tools-group">${esc(title)}</div>${rows}` : ''; }).join('')}
     <button class="os-tool" data-tool="other"><span class="os-mono" aria-hidden="true">+</span>
       <span><b>Somewhere else</b><small>Describe the tool or file and your agent works out how to connect it</small></span><span class="os-tag">Describe</span></button>
-    <div class="os-tools-group">Works now, no agent needed</div>
-    <button class="os-tool" data-go="contacts"><span class="os-mono" aria-hidden="true">CSV</span>
-      <span><b>Spreadsheet of contacts</b><small>Names, emails, phones, handles or wallets · preview before saving</small></span><span class="os-tag">Import</span></button>
-    <button class="os-tool" data-go="events-csv"><span class="os-mono" aria-hidden="true">CSV</span>
-      <span><b>Past activity file</b><small>Earlier orders, signups or trades, so returning people aren't counted as new</small></span><span class="os-tag">Import</span></button>
     <button class="os-tool" data-go="events"><span class="os-mono" aria-hidden="true">API</span>
-      <span><b>Send events</b><small>${first ? `Your app or a webhook posts ${esc(first.event.replaceAll('_', ' '))} events here` : 'Finish setup to choose what counts as a first event'}</small></span>
-      <span class="os-tag ${latest ? 'ok' : ''}">${latest ? 'Receiving' : info?.send?.ready ? 'Ready' : 'Key needed'}</span></button>
+      <span><b>Your own app or website</b><small>${first ? `It tells Oslo about each ${esc(first.event.replaceAll('_', ' '))} as it happens` : 'Finish setup to choose what counts as a first event'}</small></span>
+      <span class="os-tag ${latest ? 'ok' : ''}">${latest ? 'Receiving' : 'Set up with your agent'}</span></button>
     ${crypto ? `<div class="os-tools-group">Crypto and wallets</div>${cryptoList}` : `<details><summary class="muted">Crypto and wallets</summary>${cryptoList}</details>`}
     ${imported.length ? `<p class="muted">Imported: ${imported.map(c => esc(c.name)).join(', ')}.</p>` : ''}`);
   const root = document.querySelector('#panel');
-  root.querySelector('[data-go=events]').onclick = () => showEvents({ panel, esc, info, showAgent });
-  root.querySelector('[data-go=contacts]').onclick = () => importContacts();
-  root.querySelector('[data-go=events-csv]').onclick = () => showSources('events-csv');
+  root.querySelector('[data-go=events]').onclick = () => document.dispatchEvent(new CustomEvent('oslo:task', { detail: 'events' }));
   root.querySelectorAll('[data-source]').forEach(b => b.onclick = () => showSources(b.dataset.source));
   root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => showAgentTask({ ...ctx, info }, b.dataset.tool));
   root.querySelectorAll('[data-built]').forEach(b => b.onclick = () => showBuilt({ ...ctx, info }, built.find(c => c.id === b.dataset.built)));

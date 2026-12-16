@@ -5,10 +5,12 @@ Run `node ../scripts/launch.mjs --open` from this folder with Node 20+ and npm. 
 workspace. Name it, add your website if you like, and say what to keep track of (orders, bookings, signups,
 campaign leads, wallet activity or something else). You can change it later in **Workspace setup**.
 
-- **Bring in contacts** from a spreadsheet: names, emails, phones, handles, wallets, tags, stages, owners, notes.
-- **Connect a tool** shows what works now (send events, CSV files, crypto connectors) and which payment,
-  booking and ad tools have no built integration yet.
-- **Connect your agent** copies instructions for this exact Oslo. When your agent checks in, the panel shows it.
+- **Your agent** is the remote control: pick a task (bring in contacts, connect a tool, change stages, add a channel,
+  find leads, draft follow-ups, back up) and paste it into Claude Code or Codex. It walks you through, previews every
+  change and the result shows here.
+- **Follow-ups**, **What's working** and **Find new leads** are the daily pages. Empty? Try the sample data first.
+- **Where's your data?** lists tools your agent can connect. **Your data** says where everything lives, what an agent
+  can see, how to disconnect, and downloads a backup.
 - Try it with a fictional coffee shop: import `fixtures/coffee-shop/contacts.csv`, then
   `node scripts/send-event.mjs fixtures/coffee-shop/first-order.json`. The order appears on Sample Leo Brandt.
   Sending it again adds nothing.

@@ -1,11 +1,12 @@
-import { showImport } from './import.js?v=20261216a';
-import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216a';
-import { mark } from './marks.js?v=20261216a';
-import { connectorPanel } from './sources.js?v=20261216a';
-import { mountWorkspace } from './workspace.js?v=20261216c';
-import { showTools } from './tools.js?v=20261216d';
-import { showAgent } from './agent.js?v=20261216a';
-import { tracks, trackOf } from './setup.js?v=20261216a';
+import { showImport } from './import.js?v=20261216g';
+import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216g';
+import { mark } from './marks.js?v=20261216g';
+import { connectorPanel } from './sources.js?v=20261216g';
+import { mountWorkspace } from './workspace.js?v=20261216g';
+import { showTools } from './tools.js?v=20261216g';
+import { showAgent, showTask } from './agent.js?v=20261216g';
+import { renderFollowups, renderWorking, renderLeads, showYourData } from './views.js?v=20261216g';
+import { tracks, trackOf } from './setup.js?v=20261216g';
 let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
@@ -27,6 +28,9 @@ const people = new Map();              // key -> person, so menus and the card c
 // ---------- the one contact row: name · value · fit · stage ----------
 const money = v => v == null ? '<span class="dash">—</span>' : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}k` : v > 0 && v < 100 && v % 1 ? `$${v.toFixed(2)}` : `$${Math.round(v)}`;
 const label = s => s ? s.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : 'Add';
+// Stages your agent adds get a colour from the palette, so every pill stays readable.
+const PALETTE = ['#a99eea', '#ffd23f', '#7fb0ff', '#ff7344', '#2ec28b', '#fddde0', '#fffbc4'];
+const stageBg = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `var(--s-${s}, ${PALETTE[h % PALETTE.length]})`; };
 function displayName(p) {
   if (WSID !== 'team' && / user [0-9]+$/i.test(p.name) && p.wallets?.[0]) return short(p.wallets[0]);
   return p.name || (p.x ? '@' + p.x : p.wallets?.[0] ? short(p.wallets[0]) : 'Unknown');
@@ -64,7 +68,7 @@ function row(p, meta, x) {
     <div class="nm"><b>${esc(displayName(p))}</b><small>${esc(sub(p, meta))}</small></div>
     <div class="fit ${p.fit >= 70 ? 'hi' : ''}">${fit}</div>
     <div class="val">${x?.balance != null ? esc(x.balance.toLocaleString('en-US',{maximumFractionDigits:8})+' '+x.asset) : x?.volume != null ? money(x.volume) : x?.amount != null ? money(Number(x.amount)) : money(p.holdingsUsd)}</div>
-    <button class="pill ${p.stage ? '' : 'none'}" data-stage="${esc(p.key)}" style="${p.stage ? `background:var(--s-${p.stage})` : ''}">${esc(label(p.stage))}</button>
+    <button class="pill ${p.stage ? '' : 'none'}" data-stage="${esc(p.key)}" style="${p.stage ? `background:${stageBg(p.stage)}` : ''}">${esc(label(p.stage))}</button>
   </div>`;
 }
 
@@ -215,7 +219,7 @@ async function openCard(key) {
   $('#panel').innerHTML = `<button class="btn close" data-close>Close</button>
     <h3>${esc(displayName(p))}</h3><div class="muted">${[p.x && '@' + p.x, p.telegram && 'Telegram ' + p.telegram].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div>
     <h4>Summary</h4><div class="kv">
-      <span class="muted">Stage</span><span><button class="pill ${p.stage ? '' : 'none'}" data-cstage style="${p.stage ? `background:var(--s-${p.stage})` : ''}">${esc(label(p.stage))}</button></span>
+      <span class="muted">Stage</span><span><button class="pill ${p.stage ? '' : 'none'}" data-cstage style="${p.stage ? `background:${stageBg(p.stage)}` : ''}">${esc(label(p.stage))}</button></span>
       <span class="muted">Value</span><span>${money(p.holdingsUsd)}${p.topAssets?.length ? ' · ' + esc(p.topAssets.join(', ')) : ''}</span>
       <span class="muted">Fit</span><span><b>${p.fit ?? '—'}</b>${p.fitWhy ? ' · ' + esc(p.fitWhy) : ''}</span>
       <span class="muted">Assigned to</span><span><button class="link" data-cpic>${esc(p.pic || 'Assign')}</button></span>
@@ -322,7 +326,7 @@ async function start() {
   $('#workspace-mark').innerHTML = mark(WSID === 'demo' ? 'hyperliquid' : WSID === 'lending' ? 'example-lend' : 'all',22);
   $('#banner').hidden = false;
   $('#banner').innerHTML = cur.label ? `<span><b>${esc(cur.label)}</b> · ${cur.wallets} wallets${WSID === 'demo' ? ' · Independent example, unaffiliated with Hyperliquid.' : ''}</span><button class="link" id="to-team">Connect my protocol →</button>`
-    : `<span><b>${esc(cur.name)}</b> · <span id="team-wallets">${cur.wallets} ${cur.wallets === 1 ? 'wallet' : 'wallets'}</span> · ${CFG.db === 'local' ? 'Local database' : 'Postgres'}</span><button class="link" id="to-team">Import data →</button>`;
+    : `<span><b>${esc(cur.name)}</b> · <span id="team-wallets">${cur.wallets} ${cur.wallets === 1 ? 'wallet' : 'wallets'}</span> · ${CFG.db === 'local' ? 'Local database' : 'Postgres'}</span><button class="link" id="to-agent">Your agent →</button>`;
   desk?.destroy();
   desk=null;
   showView(views[WSID]);
@@ -330,8 +334,10 @@ async function start() {
   const configure=async prefs=>{
     if (seq!==revision || WSID!=='team') throw new Error('Open your workspace again to save changes.');
     await saves;
+    const firstTime = !homePrefs?.setup;
     await api('/api/home',{prefs});
     await start();
+    if (firstTime && prefs.setup?.first) desk?.go(prefs.setup.first);
   };
   const setup=async()=>{
     if (WSID!=='team') {views.team='users';await switchTo('team');}
@@ -358,6 +364,9 @@ async function start() {
     connectTool: () => openTools(homePrefs).catch(e => toast(e.message)),
     theme: () => { const pop = document.documentElement.dataset.theme !== 'pop'; if (pop) document.documentElement.dataset.theme = 'pop'; else delete document.documentElement.dataset.theme; try { localStorage.setItem('oslo-theme', pop ? 'pop' : 'light'); } catch {} desk?.refresh(); },
     connectAgent: () => openAgent().catch(e => toast(e.message)),
+    agentTask: id => openTask(id).catch(e => toast(e.message)),
+    yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
+    view: (page, el, prefs) => (page === 'followups' ? renderFollowups : page === 'working' ? renderWorking : renderLeads)(el, viewCtx(prefs, page)),
     agentCheck: WSID === 'team' ? await api('/api/agent-check').catch(() => null) : null,
     savePrefs: WSID==='team' ? prefs=>saveHome(prefs) : undefined
   });
@@ -369,7 +378,8 @@ async function start() {
     if (!skipped && views.team==='users' && !homePrefs && !firstUse.rule && !cur.wallets && !contacts?.length && $('#panel').hidden)
       desk.setup();
   }
-  $('#to-team').onclick = setup;
+  if ($('#to-team')) $('#to-team').onclick = setup;
+  if ($('#to-agent')) $('#to-agent').onclick = () => openAgent().catch(e => toast(e.message));
   $('#connect').innerHTML = mark('plugs',17)+' Connectors';
   document.title = `Oslo · ${cur.name}`;
   await Promise.all([renderGrowth(),render()]);
@@ -380,7 +390,18 @@ function openTools(prefs) {
     showAgent: () => openAgent().catch(e => toast(e.message)),
     importContacts: () => showImport({ panel, esc, team: allWorkspaces.find(w => w.id === 'team').name, api, showSources, done: async n => { closePanel(); await start(); desk?.contacts(); toast(`Imported ${n} contact${n === 1 ? '' : 's'}`); } }, true) });
 }
-function openAgent() { return showAgent({ panel, api, esc, toast, onCheck: () => loadInbox().catch(() => {}) }); }
+const agentCtx = () => ({ panel, api, esc, toast, onCheck: () => loadInbox().catch(() => {}), openTool: () => openTools(HOME_PREFS).catch(e => toast(e.message)) });
+function openAgent() { return showAgent(agentCtx()); }
+async function openTask(id) { const info = await api('/api/agent'); return showTask(agentCtx(), id, info, { ideal: HOME_PREFS?.setup?.ideal }); }
+document.addEventListener('oslo:task', e => openTask(e.detail).catch(err => toast(err.message)));
+// Pages: Follow-ups, What's working, Find new leads. They load their own data; the agent makes the changes.
+function viewCtx(prefs, page) {
+  return { api, esc, toast, prefs, business: prefs?.setup?.name, task: id => openTask(id).catch(e => toast(e.message)),
+    openPerson: (wallet, key) => wallet ? openWallet(wallet) : openPersonCard(key),
+    changed: async () => { await start(); desk?.go(page); },
+    saveIdeal: async ideal => { const p = { ...HOME_PREFS, setup: { ...HOME_PREFS.setup, ideal: ideal || null } }; await api('/api/home', { prefs: p }); HOME_PREFS = p; } };
+}
+function openPersonCard(key) { return openCard(key); }
 async function switchTo(id) {
   WSID = id;
   $('#user-alert').hidden = true;
@@ -523,7 +544,7 @@ async function openWallet(id) {
     const spent = d.events.reduce((s, e) => s + Number(e.usd || 0), 0);
     panel(`<h3 class="source-name" data-wallet-id="${esc(id)}">${avatar(d)} ${esc(displayName(d))}</h3><div class="muted">${esc([d.email || (id.startsWith('email:') ? id.slice(6) : null), d.phone, !/^(email|phone):/.test(id) ? short(id) : null].filter(Boolean).join(' · '))}</div>
       <h4>Summary</h4><div class="kv">
-        <span class="muted">Stage</span><span><button class="pill ${d.stage ? '' : 'none'}" data-stage="${esc(d.key)}" style="${d.stage ? `background:var(--s-${d.stage})` : ''}">${esc(label(d.stage))}</button></span>
+        <span class="muted">Stage</span><span><button class="pill ${d.stage ? '' : 'none'}" data-stage="${esc(d.key)}" style="${d.stage ? `background:${stageBg(d.stage)}` : ''}">${esc(label(d.stage))}</button></span>
         <span class="muted">Assigned to</span><span><button class="link" data-wpic>${esc(d.pic || 'Assign')}</button></span>
         <span class="muted">Spent</span><span>${spent ? '$' + spent.toFixed(2).replace(/\.00$/, '') : '<span class="dash">—</span>'} · ${d.events.length} ${d.events.length === 1 ? 'event' : 'events'}</span>
         ${d.tags?.length ? `<span class="muted">Tags</span><span>${esc(d.tags.join(', '))}</span>` : ''}
@@ -539,7 +560,7 @@ async function openWallet(id) {
   panel(`<h3 class="source-name" data-wallet-id="${esc(id)}">${avatar(d)} ${esc(displayName(d))}</h3><div class="muted" style="word-break:break-all">${esc(id)}</div>
     ${d.protocol ? `<p class="source-name muted">${mark(d.protocol,16)} ${esc(d.protocol)} activity</p>` : ''}
     <h4>Summary</h4><div class="kv">
-      <span class="muted">Stage</span><span><button class="pill ${d.stage ? '' : 'none'}" data-stage="${esc(d.key)}" style="${d.stage ? `background:var(--s-${d.stage})` : ''}">${esc(label(d.stage))}</button></span>
+      <span class="muted">Stage</span><span><button class="pill ${d.stage ? '' : 'none'}" data-stage="${esc(d.key)}" style="${d.stage ? `background:${stageBg(d.stage)}` : ''}">${esc(label(d.stage))}</button></span>
       <span class="muted">Assigned to</span><span><button class="link" data-wpic>${esc(d.pic || 'Assign')}</button></span>
       <span class="muted">Holds</span><span>${money(d.holdingsUsd)}${d.topAssets?.length ? ' · ' + esc(d.topAssets.join(', ')) : ''}</span>
     </div>

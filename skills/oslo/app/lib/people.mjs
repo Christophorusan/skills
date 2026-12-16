@@ -41,7 +41,7 @@ export async function resolvePeople(db, refs) {
     const x = handleOf(r.x);
     const c = (r.contact && byId.get(r.contact)) || (x && byX.get(x)) || (r.wallet && byWallet.get(r.wallet)) || null;
     return c
-      ? { key: c.id, contactId: c.id, name: c.name, x: c.x_handle, telegram: c.telegram, email: c.email || null, phone: c.phone || null, wallets: c.wallets || [],
+      ? { key: c.id, contactId: c.id, name: c.name, x: c.x_handle, telegram: c.telegram, email: c.email || null, phone: c.phone || null, company: c.company || null, source: c.source || null, optedOut: !!c.opted_out, wallets: c.wallets || [],
           stage: c.stage, pic: c.pic, tags: c.tags || [], optedOut: c.opted_out }
       : { key: x ? `x:${x}` : `w:${r.wallet}`, contactId: null, name: r.name || null, x, telegram: null,
           wallets: r.wallet ? [r.wallet] : [], stage: null, pic: null, tags: [] };

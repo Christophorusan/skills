@@ -16,6 +16,7 @@ import { matchesAsset } from './lib/connectors/hyperliquid.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
 import { connectorService } from './lib/connectors/service.mjs';
 import { authorizeProtocolEvents, firstUseStatus, ingestProtocolEvents, recentUsers, saveFirstUseRule } from './lib/first-use.mjs';
+import { followUps, working, exportWorkspace, restoreWorkspace, loadSample, removeSample } from './lib/workspace-views.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
@@ -156,12 +157,15 @@ const routes = {
       if (w.demo || !x || typeof x.name !== 'string' || !x.name.trim() || x.name.length > 48 || website.length > 200 ||
         !Object.hasOwn(TRACKS, track) || (x.goal !== undefined && !['arrivals','prospects','contacts'].includes(x.goal)) ||
         (x.about !== undefined && (typeof x.about !== 'string' || x.about.length > 140)) ||
+        (x.first !== undefined && x.first !== null && !['leads','followups','working'].includes(x.first)) ||
+        (x.ideal !== undefined && x.ideal !== null && (typeof x.ideal !== 'string' || x.ideal.length > 280)) ||
         !Array.isArray(sources) || sources.length > 20 || !sources.every(id => typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)))
         throw err(400, 'Check your workspace name, website and what you want to keep track of.');
       const known = new Set((await w.connectors.describe()).map(c=>c.id));
       p.setup = { name: x.name.trim(), website: website || null, track, about: (x.about || '').trim() || null,
         goal: x.goal || (track === 'wallets' ? 'arrivals' : 'contacts'),
-        sources: [...new Set(sources.filter(id=>known.has(id)))], hidden: !!x.hidden };
+        sources: [...new Set(sources.filter(id=>known.has(id)))], hidden: !!x.hidden,
+        first: x.first || null, ideal: (x.ideal || '').trim() || null };
       // The first time a workspace says what it tracks, Oslo starts listening for that first event.
       // An existing trigger (for example a protocol's wallet connections) is never replaced here.
       const existing = await w.db.query('select 1 from oslo.first_use_rules where workspace_id = $1', [WS]);
@@ -179,7 +183,22 @@ const routes = {
     return { saved: true };
   },
   // One call for a coding agent on this computer: is this the real workspace, is it saved, and what's in it.
-  'GET /api/agent': async (w, _, u, req) => agentReport(w, req),
+  'GET /api/agent': async (w, _, u, req) => agentReport(w, req, u.searchParams.get('details') === '1'),
+  'GET /api/contacts': async w => (await w.db.query(`select id, name, email, phone, company, source, stage, pic as owner, tags, opted_out, last_activity_at, created_at
+    from oslo.contacts where workspace_id = $1 order by created_at desc limit 1000`, [WS])).rows,
+  'GET /api/followups': async (w, _, u) => followUps(w.db, { limit: Math.min(50, Math.max(1, Number(u.searchParams.get('limit')) || 3)) }),
+  'GET /api/working': async (w, _, u) => { const v = u.searchParams.get('window') || '90';
+    if (!['30','90','365','all'].includes(v)) throw err(400, 'Choose 30, 90 or 365 days, or all.'); return working(w.db, { window: v === 'all' ? 'all' : Number(v) }); },
+  'GET /api/export': async w => { if (w.demo) throw err(400, 'Export your own workspace.'); return exportWorkspace(w.db, (await getHome(w))?.setup?.name); },
+  'POST /api/restore': async (w, b) => { if (w.demo) throw err(400, 'Restore into your own workspace.'); return restoreWorkspace(w.db, b.data); },
+  'POST /api/sample': async (w, b) => {
+    if (w.demo) throw err(400, 'The examples already use sample data.');
+    if (b.action === 'remove') return removeSample(w.db);
+    if (b.action !== 'load') throw err(400, 'Load or remove the sample.');
+    return loadSample(w.db, { importContacts, ingest: ingestProtocolEvents, config: w.config });
+  },
+  'POST /api/agent-check': async (w, b) => { if (b.action !== 'forget') throw err(400, 'Unknown action.');
+    await w.db.query("delete from oslo.settings where workspace_id = $1 and key = 'agent:last_check'", [WS]); return { forgotten: true }; },
   'GET /api/agent-check': async w => w.demo ? null : (await w.db.query("select value from oslo.settings where workspace_id = $1 and key = 'agent:last_check'", [WS])).rows[0]?.value || null,
   'GET /api/catalogue': () => catalogue(),
   'GET /api/layout': (w) => getLayout(w.db),
@@ -255,7 +274,7 @@ const routes = {
   },
   'POST /api/protocol-events': (_, b) => ingestProtocolEvents(W.team.db, b),
 };
-async function agentReport(w, req) {
+async function agentReport(w, req, details = false) {
   if (w.demo) throw err(400, 'Ask about the team workspace: add the header x-oslo-workspace: team.');
   const q = (sql, params = [WS]) => w.db.query(sql, params).then(r => r.rows);
   const home = await getHome(w), setup = home?.setup || null;
@@ -280,7 +299,10 @@ async function agentReport(w, req) {
     workspace: { id: w.id, name: setup?.name || null, website: setup?.website || null, tracking: setup ? TRACKS[setup.track]?.[0] : null,
       saved: !!setup, storage: w.db.kind === 'local' ? { kind: 'local', dir: TEAM_DIR } : { kind: 'postgres' } },
     firstEvent: rule[0] ? { source: rule[0].venue, event: rule[0].kind, active: rule[0].active, since: rule[0].enabled_at } : null,
-    counts, contacts, recentEvents: events.map((e, i) => ({ ...e, person: people[i]?.name || null, contactId: people[i]?.contactId || null })),
+    counts,
+    // Names and emails only when asked for (?details=1). A check needs the name and counts, nothing personal.
+    ...(details ? { contacts, recentEvents: events.map((e, i) => ({ ...e, person: people[i]?.name || null, contactId: people[i]?.contactId || null })) }
+      : { details: 'Add ?details=1 to include the latest 5 contacts and events. Ask the user first.' }),
     send: { endpoint: origin + '/api/protocol-events', auth: 'Bearer OSLO_PROTOCOL_EVENTS_KEY from app/.env (never paste it in chat)', ready: (process.env.OSLO_PROTOCOL_EVENTS_KEY || '').length >= 24,
       example: rule[0] ? { events: [{ id: 'order-1001', email: 'customer@example.com', venue: rule[0].venue, kind: rule[0].kind, item: 'Flat white', amount: 4.5, at: new Date().toISOString() }] } : null },
     verified: !!setup && counts.contacts + counts.events > 0 ? 'Workspace saved and holds records.' : setup ? 'Workspace saved. No records yet.' : 'No workspace saved yet. Open the URL and finish setup.',
@@ -300,7 +322,7 @@ http.createServer(async (req, res) => {
       const w = W[req.headers['x-oslo-workspace'] || u.searchParams.get('ws') || 'demo'];
       if (!w || !Object.hasOwn(W, w.id)) throw err(400, 'unknown workspace');
       let body = {};
-      if (req.method === 'POST') { let s = ''; for await (const c of req) { s += c; if (s.length > 2e6) throw err(413, 'too large'); } body = s ? JSON.parse(s) : {}; }
+      if (req.method === 'POST') { let s = ''; for await (const c of req) { s += c; if (s.length > (u.pathname === '/api/restore' ? 50e6 : 2e6)) throw err(413, 'too large'); } body = s ? JSON.parse(s) : {}; }
       const out = await route(w, body, u, req);
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(out));
     }

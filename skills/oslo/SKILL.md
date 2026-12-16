@@ -9,6 +9,12 @@ Oslo is a workspace the user and their agent set up around a business: contacts,
 activity their team should see. A coffee shop watches first orders, a musician new fans, an app signups, a crypto
 protocol first trades (Hyperliquid is one example). Every event lands on the person it belongs to.
 Never reveal someone’s private activity in outreach.
+
+**You are the remote control.** The app shows the workspace; people don't import files or edit settings in it.
+They open **Your agent**, pick a task (bring in contacts, connect a tool, change stages, add a channel, find leads,
+draft follow-ups, send events from their app, back up or restore, share with the team) and paste it to you. Run it
+as a walkthrough: one question at a time, preview before every write, wait for an OK, then read the result back
+from the API so it shows in the app. Stage and owner changes for one person can still happen on their card.
 Before changing the data model or adding a list, read `ARCHITECTURE.md`.
 
 ## Set up and open Oslo
@@ -38,7 +44,10 @@ saved workspace every time.
 4. Offer **Try the Hyperliquid example** when someone wants a tour. Open the Hyperliquid example URL for that request.
    Its six profiles use dated public evidence. **Try a wallet connection** uses a separate fictional wallet.
    Wallet rankings and Lending use the same 70 synthetic wallets to illustrate different goals.
-5. Home has a dismissible checklist: **Bring in contacts**, **Connect a tool**, **Connect your agent**. Start with the highest-value task for the goal. Show one real result before suggesting another
+5. The first run also asks what to do first: **Follow up with existing customers**, **Find new leads** or **See
+   what's working**, and opens that page. An empty workspace offers **Try it with sample data** (a fictional coffee
+   shop tagged `sample`, removable in one step) or **Use my own data with my agent**. Home has a dismissible
+   checklist: **Bring in contacts**, **Connect a tool**, **Connect your agent**. Show one real result before suggesting another
    source. Follow **Connect my protocol** to bring in history and verify first use.
 
 ### Home setup from a personalized prompt
@@ -81,7 +90,13 @@ Use the same API as the app. Send the workspace header for every request.
 | New users and trigger status | `GET /api/triggers/first-use` |
 | Enable or pause first-use tracking | `POST /api/triggers/first-use` with `{ venue, kind }` or `{ active: false }` |
 | Receive confirmed events (orders, signups, connections) | `POST /api/protocol-events`, Bearer `OSLO_PROTOCOL_EVENTS_KEY`. Each event: `id`, `kind`, `at`, and who: `wallet`, `email`, `phone` or `customer` (`tool:id`, e.g. `square:C123`). Optional `item`, `amount` |
-| Check the workspace as an agent | `GET /api/agent` (+ `x-oslo-agent: <name>` to record the check). Saved state, counts, latest contacts and events, how to send events |
+| Check the workspace as an agent | `GET /api/agent` (+ `x-oslo-agent: <name>` to record the check). Name, saved state, counts, how to send events. `?details=1` adds the latest contacts and events: ask first |
+| Contacts | `GET /api/contacts` (id, name, email, company, source, stage, owner, tags, opted_out, last activity) |
+| Follow-ups | `GET /api/followups?limit=3` (reason, next step, owner, last action, source, evidence; never opted-out people) |
+| What's working | `GET /api/working?window=30\|90\|365\|all` (leads, conversations, customers by source; existing customers kept separate) |
+| Back up / restore | `GET /api/export` (one JSON file) · `POST /api/restore {data}` (empty workspace only, 409 otherwise) |
+| Sample data | `POST /api/sample {action:"load"\|"remove"}` |
+| Forget the last agent check | `POST /api/agent-check {action:"forget"}` |
 | Last agent check | `GET /api/agent-check` |
 
 Sources: `hyperliquid` (fills), `ethereum` (Blockscout balances, ENS, discovery of the largest accounts), `solana`
@@ -101,6 +116,14 @@ before reporting a live integration. Alerts appear in the open **My protocol** w
 
 Send `x-oslo-workspace: demo`, `lending` or `team`. The examples are independent of Hyperliquid.
 Never attribute synthetic activity to public accounts or imply an endorsement.
+
+## Contact files
+
+Contact CSVs can include name, email, phone, customer id, company, source (how they found you), stage, owner, tags,
+notes, last activity and do not contact. A do-not-contact value must be yes or no: anything else stops the import.
+A later opt-out wins over an earlier import. Owners that match nobody in `team` are listed in the preview as
+`unmatchedOwners`: ask the user, and never treat an owner label as an account. Stages live in `stages:` in
+`app/oslo.config.yaml`: change them only with the user, keep stages contacts use, restart, read them back.
 
 ## Customers who aren't wallets
 

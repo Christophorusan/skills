@@ -15,14 +15,21 @@ const ALIASES = {
   pic: ['pic', 'owner', 'assigned to', 'person in charge'],
   tags: ['tags', 'tag', 'type', 'category', 'channel'],
   notes: ['notes', 'note', 'comments'],
+  company: ['company', 'organization', 'organisation', 'business', 'account'],
+  source: ['source', 'lead source', 'acquisition source', 'utm source', 'found us via', 'how they found us'],
+  last: ['last activity', 'last_activity', 'last contacted', 'last contact', 'last order', 'last seen'],
+  optout: ['do not contact', 'do_not_contact', 'dnc', 'opted out', 'opt out', 'opt-out', 'unsubscribed', 'suppressed', 'suppression'],
 };
+// Do-not-contact must be unambiguous: anything else stops the import rather than guessing permission.
+const YES = new Set(['yes', 'y', 'true', '1', 'x', 'dnc', 'opted out', 'unsubscribed', 'suppressed']);
+const NO = new Set(['', 'no', 'n', 'false', '0']);
 export function readContacts(text, cfg) {
   const raw = parseCsv(text);
   if (!raw.length) return { raw, rows: [], map: {}, unused: [], problems: ['No contact rows found.'] };
   const cols = Object.keys(raw[0]);
   const map = Object.fromEntries(Object.entries(ALIASES).map(([k, names]) => [k, cols.find(c => names.includes(c))]));
   const unused = cols.filter(c => !Object.values(map).includes(c));
-  const problems = [];
+  const problems = [], blocking = [];
   const rows = raw.map((r, i) => {
     const get = k => (map[k] ? r[map[k]] : '') || '';
     const walletsRaw = get('wallets').split(/[;\s|]+/).filter(Boolean);
@@ -48,12 +55,20 @@ export function readContacts(text, cfg) {
       problems.push(`Row ${i + 2} has an invalid X handle. Skipping that handle.`);
       x = null;
     }
-    return { name: get('name') || null, x, telegram: get('telegram').replace(/^@?/, '@').replace(/^@$/, '') || null,
+    const dnc = get('optout').trim().toLowerCase();
+    let opted_out = false;
+    if (YES.has(dnc)) opted_out = true;
+    else if (!NO.has(dnc)) blocking.push(`row ${i + 2}: do-not-contact value "${get('optout')}" isn't yes or no. Fix it before importing.`);
+    const lastRaw = get('last').trim(), last = lastRaw ? new Date(lastRaw) : null;
+    if (lastRaw && !Number.isFinite(last.getTime())) problems.push(`row ${i + 2}: last activity "${lastRaw}" isn't a date, skipped`);
+    return { company: get('company').trim() || null, source: get('source').trim().toLowerCase() || null,
+      last_activity_at: last && Number.isFinite(last.getTime()) ? last.toISOString() : null, opted_out,
+      name: get('name') || null, x, telegram: get('telegram').replace(/^@?/, '@').replace(/^@$/, '') || null,
       email: ids.some(id => id.startsWith('email:')) ? email : null, phone: ids.some(id => id.startsWith('phone:')) ? phone : null,
       wallets: [...wallets.filter(Boolean), ...ids], stage, pic, tags: get('tags').split(/[;|]/).map(s => s.trim()).filter(Boolean), notes: get('notes') || null };
   }).filter(r => { if (!r.x && !r.wallets.length && !r.name && !r.telegram) return false; return true; });
 
-  return { raw, rows, map, unused, problems };
+  return { raw, rows, map, unused, problems, blocking };
 }
 
 // The browser import is additive. Do not overwrite an existing contact or
@@ -65,15 +80,24 @@ const identity = r => [
 ].filter(Boolean);
 
 export async function importContacts(db, cfg, csv, write = false) {
-  const { raw, rows, map, unused, problems } = readContacts(csv, cfg);
+  const { raw, rows, map, unused, problems, blocking } = readContacts(csv, cfg);
+  if (write && blocking.length) throw Object.assign(new Error(blocking[0]), { status: 400 });
+  // Owner names are labels from the file, not accounts: list the ones that match nobody on the team.
+  const owners = [...new Set(rows.map(r => r.pic).filter(Boolean))];
+  const unmatchedOwners = owners.filter(o => !cfg.team.includes(o));
   if (!rows.length && raw.length) problems.push('Use a Name, Email, Phone, X, Telegram or Wallet column.');
   const run = async client => {
     if (write && db.kind === 'postgres') await client.query("select pg_advisory_xact_lock(hashtext($1))", ['oslo:contacts:' + WS]);
     const { rows: saved } = await client.query(
-      'select name, x_handle as x, telegram, email, wallets from oslo.contacts where workspace_id = $1', [WS]);
+      'select id, opted_out, name, x_handle as x, telegram, email, wallets from oslo.contacts where workspace_id = $1', [WS]);
     const seen = new Set(saved.flatMap(identity));
+    const owner = new Map(saved.flatMap(c => identity(c).map(k => [k, c])));
+    const optOuts = new Set();
     const fresh = rows.filter(row => {
       const keys = identity(row);
+      // A later opt-out always wins over an earlier import; nothing else about an existing contact changes.
+      const existing = keys.map(k => owner.get(k)).find(Boolean);
+      if (existing && row.opted_out && !existing.opted_out) optOuts.add(existing.id);
       if (!keys.length || keys.some(k => seen.has(k))) return false;
       keys.forEach(k => seen.add(k));
       return true;
@@ -86,16 +110,18 @@ export async function importContacts(db, cfg, csv, write = false) {
           values ($1,'x',$2,'your import','matched') on conflict do nothing`, [wallet, r.x]);
       }
       const id = 'contact-' + randomUUID(), stage = r.stage || 'prospect';
-      await client.query(`insert into oslo.contacts (workspace_id, id, name, x_handle, telegram, email, phone, wallets, stage, pic, tags, notes, added_from)
-        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'import')`,
-        [WS, id, r.name || r.telegram || r.email, r.x, r.telegram, r.email, r.phone, [...new Set(r.wallets)], stage, r.pic, r.tags, r.notes]);
+      await client.query(`insert into oslo.contacts (workspace_id, id, name, x_handle, telegram, email, phone, wallets, stage, pic, tags, notes, added_from, company, source, last_activity_at, opted_out)
+        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'import',$13,$14,$15,$16)`,
+        [WS, id, r.name || r.telegram || r.email, r.x, r.telegram, r.email, r.phone, [...new Set(r.wallets)], stage, r.pic, r.tags, r.notes, r.company, r.source, r.last_activity_at, r.opted_out]);
       await client.query("insert into oslo.stage_events (workspace_id, contact_id, from_stage, to_stage, by) values ($1,$2,null,$3,'import')", [WS, id, stage]);
     }
+    if (write) for (const id of optOuts) await client.query('update oslo.contacts set opted_out = true where workspace_id = $1 and id = $2', [WS, id]);
     if (write && fresh.length) await client.query(`insert into oslo.source_runs (source, last_success, rows)
       values ('contacts import', now(), $1) on conflict (source) do update set last_success = now(), rows = excluded.rows`, [fresh.length]);
     return { total: raw.length, matched: Object.values(map).filter(Boolean), unused, problems: problems.slice(0, 12),
       invalid: raw.length - rows.length, duplicates: rows.length - fresh.length, count: fresh.length,
-      preview: fresh.slice(0, 5), written: write ? fresh.length : 0 };
+      preview: fresh.slice(0, 5), written: write ? fresh.length : 0, blocking, unmatchedOwners,
+      optOuts: optOuts.size, optedOut: fresh.filter(r => r.opted_out).length };
   };
   return write ? db.transaction(run) : run(db);
 }
