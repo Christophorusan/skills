@@ -6,7 +6,10 @@ const usd = v => { v = Number(v || 0); return !v ? '–' : v >= 1e9 ? '$' + (v /
 const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
 const label = s => String(s || '').replaceAll('_', ' ');
 const PALETTE = ['#a99eea', '#ffd23f', '#7fb0ff', '#ff7344', '#2ec28b', '#fddde0', '#fffbc4'];
-const stageBg = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `var(--s-${s}, ${PALETTE[h % PALETTE.length]})`; };
+// Stages get palette colours in the order the workspace lists them, so neighbours never share a colour.
+let ORDER = [];
+const loadOrder = async api => { try { ORDER = (await api('/api/config')).stages || []; } catch {} };
+const stageBg = s => { if (ORDER.includes(s)) return `var(--s-${s}, ${PALETTE[ORDER.indexOf(s) % PALETTE.length]})`; let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `var(--s-${s}, ${PALETTE[h % PALETTE.length]})`; };
 
 // Empty workspace: try the labelled sample, or bring your own data in through the agent.
 function startHere(esc, what) {
@@ -27,7 +30,7 @@ function draftFor(item, business) {
 
 export async function renderFollowups(el, ctx) {
   const { api, esc, openPerson, business } = ctx;
-  const [f, info] = await Promise.all([api('/api/followups?limit=3'), api('/api/agent')]);
+  const [f, info] = await Promise.all([api('/api/followups?limit=3'), api('/api/agent'), loadOrder(api)]);
   const sample = await hasSample(api);
   if (!f.items.length) {
     el.innerHTML = info.counts.contacts ? `${sampleBar(esc, sample)}<div class="os-tile"><h3>You're caught up</h3><p class="muted">Nobody needs a follow-up by these rules right now.</p>${rules(esc, f)}</div>`
@@ -86,6 +89,67 @@ export async function renderLeads(el, ctx) {
       ${found.length ? found.map(c => `<div class="os-lead"><b>${esc(c.company || c.name)}</b> <span class="os-tag todo">Unverified</span> <span class="muted">· added ${esc(when(c.created_at))}</span></div>`).join('')
         : '<p class="muted">None yet. New prospects stay separate from your existing customers and are marked unverified until you check them.</p>'}</div>`;
   el.querySelector('[data-save-ideal]').onclick = async e => { await saveIdeal(el.querySelector('.os-ideal').value.trim()); e.target.textContent = 'Saved'; };
+  bind(el, ctx);
+}
+
+// --- Groups, ranking, this week: the same pages for every sector, in that sector's words -------------------------
+const initials = n => String(n || '?').replace(/^Sample /, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const face = (esc, m) => `<span class="os-face" style="background:${stageBg(m.key)}" title="${esc(m.name)}">${esc(initials(m.name))}</span>`;
+const row = (esc, m, extra = '') => `<button class="os-mrow" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">${face(esc, m)}
+  <span><b>${esc(m.name)}</b><small>${esc(m.company && !m.detail.includes(m.company) ? m.company + ' · ' : '')}${esc(m.why || m.detail)}</small></span>${extra}<span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span></button>`;
+const bindOpen = (el, ctx) => el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => ctx.openPerson(b.dataset.wallet || null, b.dataset.open));
+
+export async function renderGroups(el, ctx, open = null) {
+  const { api, esc } = ctx;
+  const [g, sample] = await Promise.all([api('/api/customer-groups'), hasSample(api), loadOrder(api)]);
+  if (!g.total) { el.innerHTML = startHere(esc, `Groups sort your ${g.people.toLowerCase()} by what they do: new, regulars, big spenders, at risk, and people who haven't bought yet.`); return bind(el, ctx); }
+  const sel = g.groups.find(x => x.id === open);
+  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${g.total} ${esc(g.people.toLowerCase())} · ${g.buyers} have bought from you</p>
+    <div class="os-groups">${g.groups.map(x => `<button class="os-tile os-group ${x.id === open ? 'on' : ''}" data-group="${x.id}">
+      <span class="os-count">${x.count}</span><b>${esc(x.name)}</b><small>${esc(x.rule)}</small>
+      <span class="os-faces">${x.members.slice(0, 5).map(m => face(esc, m)).join('')}${x.count > 5 ? `<small>+${x.count - 5}</small>` : ''}</span></button>`).join('')}</div>
+    ${sel ? `<div class="os-tile"><h3>${esc(sel.name)} <small class="muted">· ${sel.count}${sel.count > 50 ? ', showing 50' : ''}</small></h3><p class="muted">${esc(sel.rule)}</p>
+      ${sel.members.length ? `<div class="os-mlist">${sel.members.map(m => row(esc, m)).join('')}</div>` : '<p class="muted">Nobody right now.</p>'}</div>` : ''}
+    <p class="muted">${esc(g.note)} <button class="os-link" data-agent-task="channel">Add a group with my agent →</button></p>`;
+  el.querySelectorAll('[data-group]').forEach(b => b.onclick = () => renderGroups(el, ctx, b.dataset.group === open ? null : b.dataset.group));
+  bindOpen(el, ctx); bind(el, ctx);
+}
+
+export async function renderRanking(el, ctx, list = 'customers', by = 'value', chosen = false) {
+  const { api, esc } = ctx;
+  const [r, sample] = await Promise.all([api(`/api/ranking?list=${list}&by=${by}`), hasSample(api), loadOrder(api)]);
+  const tabs = `<div class="os-chips">${[['customers', r.people], ['prospects', 'Prospects']].map(([id, t]) => `<button class="os-chip ${id === list ? 'on' : ''}" data-list="${id}">${esc(t)}</button>`).join('')}
+    ${list === 'customers' ? `<span class="os-sep"></span>${[['value', 'Value'], ['recent', 'Recent'], ['risk', 'At risk']].map(([id, t]) => `<button class="os-chip ${id === by ? 'on' : ''}" data-by="${id}">${t}</button>`).join('')}` : ''}</div>`;
+  // Contacts but no purchases yet (a protocol before launch, a new agency): open on prospects instead.
+  if (!r.total && list === 'customers' && !chosen && (await api('/api/agent')).counts.contacts) return renderRanking(el, ctx, 'prospects', 'value');
+  if (!r.total) {
+    const hasContacts = list === 'customers' && (await api('/api/agent')).counts.contacts;
+    el.innerHTML = tabs + (hasContacts ? `<div class="os-tile"><h3>No purchases yet</h3><p class="muted">This ranks ${esc(r.people.toLowerCase())} who have bought from you. It fills in once your orders, bookings, payments or trades reach Oslo. Activity elsewhere shows under Prospects.</p><button class="btn" data-agent-task="events">Send purchases with my agent</button></div>`
+      : list === 'customers' ? startHere(esc, `Your ${r.people.toLowerCase()} ranked by what they spend, how recently they came and who's slipping away. It fills in once orders, bookings or payments reach Oslo.`)
+      : `<div class="os-tile"><h3>No prospects yet</h3><p class="muted">Prospects are contacts who haven't bought yet, ranked by activity your agent sends in from elsewhere and whether you can reach them.</p><button class="btn" data-agent-task="leads">Find prospects with my agent</button></div>`);
+  } else {
+    el.innerHTML = `${sampleBar(esc, sample)}${tabs}<p class="os-hint">${r.total} ${list === 'customers' ? esc(r.people.toLowerCase()) : 'prospects'}${r.total > r.rows.length ? `, top ${r.rows.length}` : ''} · ${esc(r.how)}</p>
+      <div class="os-tile os-mlist">${r.rows.map(m => row(esc, m, `<span class="os-rank">${list === 'prospects' ? `<b>${m.score}</b>/100` : '#' + m.rank}</span>`)).join('')}</div>`;
+  }
+  el.querySelectorAll('[data-list]').forEach(b => b.onclick = () => renderRanking(el, ctx, b.dataset.list, 'value', true));
+  el.querySelectorAll('[data-by]').forEach(b => b.onclick = () => renderRanking(el, ctx, list, b.dataset.by, true));
+  bindOpen(el, ctx); bind(el, ctx);
+}
+
+export async function renderWeek(el, ctx) {
+  const { api, esc } = ctx;
+  const [w, cfg, sample] = await Promise.all([api('/api/week'), api('/api/config'), hasSample(api)]);
+  ORDER = cfg.stages;
+  const total = Object.values(w.stages).reduce((a, b) => a + b, 0);
+  if (!total) { el.innerHTML = startHere(esc, `Every week: ${w.money.toLowerCase()}, new ${w.people.toLowerCase()}, who came back and who you contacted, against the week before.`); return bind(el, ctx); }
+  const fmt = (m, v) => m.kind === 'money' ? usd(v) : String(v);
+  const delta = m => m.previous == null ? '' : m.value === m.previous ? 'same as last week' : `${m.value > m.previous ? 'up' : 'down'} from ${fmt(m, m.previous)}`;
+  const order = [...cfg.stages.filter(s => w.stages[s]), ...Object.keys(w.stages).filter(s => !cfg.stages.includes(s))];
+  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${esc(when(w.since))} – ${esc(when(w.until))}</p>
+    <div class="os-metrics">${w.metrics.map(m => `<div class="os-tile os-metric"><small>${esc(m.label)}</small><b>${esc(fmt(m, m.value))}</b><span class="muted">${esc(delta(m))}</span></div>`).join('')}</div>
+    <div class="os-tile"><h3>Where everyone is</h3><div class="os-stagebar">${order.map(s => `<span style="flex:${w.stages[s]};background:${stageBg(s)}" title="${esc(label(s))}: ${w.stages[s]}"></span>`).join('')}</div>
+      <div class="os-stagekey">${order.map(s => `<span><i style="background:${stageBg(s)}"></i>${esc(label(s))} <b>${w.stages[s]}</b></span>`).join('')}</div></div>
+    <p class="muted">${esc(w.note)}</p>`;
   bind(el, ctx);
 }
 

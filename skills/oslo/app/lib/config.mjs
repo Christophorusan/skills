@@ -13,6 +13,8 @@ export function loadConfig(preset = process.env.OSLO_PRESET) {
   const file = candidates.find(f => fs.existsSync(f));
   if (!file) throw new Error(`no config found (preset: ${preset || 'none'})`);
   const c = YAML.parse(fs.readFileSync(file, 'utf8')) || {};
+  // Stages written in the team's own config win over a sector's starting stages.
+  c._ownStages = !!c.stages?.length && !file.includes('/examples/');
   c.stages = c.stages?.length ? c.stages : DEFAULT_STAGES;
   c.team = c.team || [];
   c.product = c.product || { name: 'Your product' };

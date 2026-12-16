@@ -81,3 +81,13 @@ body.os-home-open{color-scheme:dark;--bg:#101113;--card:#1b1d20;--ink:#f1f3f3;--
 .os-tracks label:has(input:focus-visible){outline:2px solid #9cf6df;outline-offset:2px}
 .os-intake .os-hint-line{font-size:12.5px;color:#aeb6bc;margin:-6px 0 0}
 .os-name .muted{font-weight:400;color:#aeb6bc}
+/* Step-by-step welcome: progress dots, sector cards, stage path */
+.os-wizard .os-w-top{display:flex;align-items:center;gap:12px}.os-wizard .os-w-top strong{flex:1}
+.os-dots{display:flex;gap:6px}.os-dots i{width:7px;height:7px;border-radius:50%;background:#3a3d42}.os-dots i.on{background:#9cf6df}
+.os-sectors{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:52vh;overflow:auto}
+.os-sectors label{display:flex;flex-direction:column;gap:2px;padding:11px 13px;border-radius:12px;background:#25292d;color:#dfe3e4;cursor:pointer}
+.os-sectors label small{color:#9aa0a4;font-size:12px}.os-sectors input,.os-tracks input{position:absolute;opacity:0;pointer-events:none}
+.os-sectors label:has(input:checked){background:#9cf6df;color:#11201e}.os-sectors label:has(input:checked) small{color:#2b4a44}
+.os-sectors label:has(input:focus-visible),.os-tracks label:has(input:focus-visible){outline:2px solid #9cf6df;outline-offset:2px}
+.os-stagepath{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}.os-stagepath i{color:#9aa0a4;font-style:normal}
+.os-stagepath .pill{background:#25292d;color:#dfe3e4;text-transform:capitalize}

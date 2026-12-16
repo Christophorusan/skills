@@ -1,12 +1,12 @@
-import { showImport } from './import.js?v=20261216h';
-import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216h';
-import { mark } from './marks.js?v=20261216h';
-import { connectorPanel } from './sources.js?v=20261216h';
-import { mountWorkspace } from './workspace.js?v=20261216h';
-import { showTools } from './tools.js?v=20261216h';
-import { showAgent, showTask } from './agent.js?v=20261216h';
-import { renderFollowups, renderWorking, renderLeads, showYourData } from './views.js?v=20261216h';
-import { tracks, trackOf } from './setup.js?v=20261216h';
+import { showImport } from './import.js?v=20261216i';
+import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216i';
+import { mark } from './marks.js?v=20261216i';
+import { connectorPanel } from './sources.js?v=20261216i';
+import { mountWorkspace } from './workspace.js?v=20261216i';
+import { showTools } from './tools.js?v=20261216i';
+import { showAgent, showTask } from './agent.js?v=20261216i';
+import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderRanking, renderWeek } from './views.js?v=20261216i';
+import { tracks, trackOf } from './setup.js?v=20261216i';
 let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
@@ -366,7 +366,7 @@ async function start() {
     connectAgent: () => openAgent().catch(e => toast(e.message)),
     agentTask: id => openTask(id).catch(e => toast(e.message)),
     yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
-    view: (page, el, prefs) => (page === 'followups' ? renderFollowups : page === 'working' ? renderWorking : renderLeads)(el, viewCtx(prefs, page)),
+    view: (page, el, prefs) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, ranking: renderRanking, week: renderWeek }[page] || renderLeads)(el, viewCtx(prefs, page)),
     agentCheck: WSID === 'team' ? await api('/api/agent-check').catch(() => null) : null,
     savePrefs: WSID==='team' ? prefs=>saveHome(prefs) : undefined
   });

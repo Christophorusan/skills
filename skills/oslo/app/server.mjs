@@ -16,7 +16,8 @@ import { matchesAsset } from './lib/connectors/hyperliquid.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
 import { connectorService } from './lib/connectors/service.mjs';
 import { authorizeProtocolEvents, firstUseStatus, ingestProtocolEvents, recentUsers, saveFirstUseRule } from './lib/first-use.mjs';
-import { followUps, working, exportWorkspace, restoreWorkspace, loadSample, removeSample } from './lib/workspace-views.mjs';
+import { followUps, working, exportWorkspace, restoreWorkspace, loadSample, removeSample, customerGroups, ranking, weekReport } from './lib/workspace-views.mjs';
+import { SECTORS, sectorOf } from './public/sectors.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
@@ -43,6 +44,17 @@ const W = {
   lending: await workspace('lending', lendingDir, 'lending', true),
   team: await workspace('team', process.env.OSLO_DATA_DIR, process.env.OSLO_PRESET || (process.env.OSLO_CONFIG || fs.existsSync(path.join(ROOT, 'oslo.config.yaml')) ? undefined : 'my-protocol'), false),
 };
+// A sector's starting stages apply until the team writes its own "stages:" in oslo.config.yaml (the agent's job).
+// Stages that contacts already use are always kept, so a sector change never strands anyone.
+async function applySectorStages(w) {
+  if (w.demo || w.config._ownStages) return;
+  const sector = sectorOf((await getHome(w))?.setup?.sector);
+  if (!sector) return;
+  const used = (await w.db.query('select distinct stage from oslo.contacts where workspace_id = $1 and stage is not null', [WS])).rows.map(r => r.stage);
+  const stages = [...sector.stages.filter(x => x !== 'excluded'), ...used.filter(x => !sector.stages.includes(x) && x !== 'excluded'), 'excluded'];
+  w.config.stages = stages;
+}
+const sectorFor = async w => sectorOf((await getHome(w))?.setup?.sector);
 // One local scheduler, independent of the number of widgets or browser tabs.
 let ticking = false;
 setInterval(async () => {
@@ -159,13 +171,14 @@ const routes = {
         (x.about !== undefined && (typeof x.about !== 'string' || x.about.length > 140)) ||
         (x.first !== undefined && x.first !== null && !['leads','followups','working'].includes(x.first)) ||
         (x.ideal !== undefined && x.ideal !== null && (typeof x.ideal !== 'string' || x.ideal.length > 280)) ||
+        (x.sector != null && !sectorOf(x.sector)) || (x.kind != null && (typeof x.kind !== 'string' || x.kind.length > 40)) ||
         !Array.isArray(sources) || sources.length > 20 || !sources.every(id => typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)))
         throw err(400, 'Check your workspace name, website and what you want to keep track of.');
       const known = new Set((await w.connectors.describe()).map(c=>c.id));
       p.setup = { name: x.name.trim(), website: website || null, track, about: (x.about || '').trim() || null,
         goal: x.goal || (track === 'wallets' ? 'arrivals' : 'contacts'),
         sources: [...new Set(sources.filter(id=>known.has(id)))], hidden: !!x.hidden,
-        first: x.first || null, ideal: (x.ideal || '').trim() || null };
+        first: x.first || null, ideal: (x.ideal || '').trim() || null, sector: x.sector || null, kind: (x.kind || '').trim() || null };
       // The first time a workspace says what it tracks, Oslo starts listening for that first event.
       // An existing trigger (for example a protocol's wallet connections) is never replaced here.
       const existing = await w.db.query('select 1 from oslo.first_use_rules where workspace_id = $1', [WS]);
@@ -180,12 +193,19 @@ const routes = {
     }
     await w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,'home:layout',$2) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, JSON.stringify(p)]);
     if (firstRule) await saveFirstUseRule(w.db, firstRule);
-    return { saved: true };
+    if (p.setup) await applySectorStages(w);
+    return { saved: true, stages: w.config.stages };
   },
   // One call for a coding agent on this computer: is this the real workspace, is it saved, and what's in it.
   'GET /api/agent': async (w, _, u, req) => agentReport(w, req, u.searchParams.get('details') === '1'),
   'GET /api/contacts': async w => (await w.db.query(`select id, name, email, phone, company, source, stage, pic as owner, tags, opted_out, last_activity_at, created_at
     from oslo.contacts where workspace_id = $1 order by created_at desc limit 1000`, [WS])).rows,
+  'GET /api/sectors': async () => SECTORS,
+  'GET /api/customer-groups': async w => customerGroups(w.db, await sectorFor(w)),
+  'GET /api/ranking': async (w, _, u) => { const by = u.searchParams.get('by') || 'value', list = u.searchParams.get('list') || 'customers';
+    if (!['value','recent','risk'].includes(by) || !['customers','prospects'].includes(list)) throw err(400, 'Rank customers by value, recent or risk, or list prospects.');
+    return ranking(w.db, { by, list }, await sectorFor(w)); },
+  'GET /api/week': async w => weekReport(w.db, await sectorFor(w)),
   'GET /api/followups': async (w, _, u) => followUps(w.db, { limit: Math.min(50, Math.max(1, Number(u.searchParams.get('limit')) || 3)) }),
   'GET /api/working': async (w, _, u) => { const v = u.searchParams.get('window') || '90';
     if (!['30','90','365','all'].includes(v)) throw err(400, 'Choose 30, 90 or 365 days, or all.'); return working(w.db, { window: v === 'all' ? 'all' : Number(v) }); },
@@ -297,6 +317,7 @@ async function agentReport(w, req, details = false) {
   return {
     oslo: true, url: origin + '/?ws=team&view=users',
     workspace: { id: w.id, name: setup?.name || null, website: setup?.website || null, tracking: setup ? TRACKS[setup.track]?.[0] : null,
+      sector: sectorOf(setup?.sector)?.name || null, kind: setup?.kind || null, people: sectorOf(setup?.sector)?.people || null, stages: w.config.stages,
       saved: !!setup, storage: w.db.kind === 'local' ? { kind: 'local', dir: TEAM_DIR } : { kind: 'postgres' } },
     firstEvent: rule[0] ? { source: rule[0].venue, event: rule[0].kind, active: rule[0].active, since: rule[0].enabled_at } : null,
     counts,
@@ -310,6 +331,7 @@ async function agentReport(w, req, details = false) {
 }
 const held = (facts, id, asset) => (facts.holdings.get(id) || []).filter(h => h.asset === asset).reduce((s, h) => s + h.amount, 0);
 
+await applySectorStages(W.team);
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const route = routes[`${req.method} ${u.pathname}`];

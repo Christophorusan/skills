@@ -6,9 +6,13 @@
 import fs from 'node:fs';
 import { WS } from './env.mjs';
 
-const TALKING = ['contacted', 'replied', 'in_conversation', 'in_talks', 'warmed', 'integrating', 'tasting_booked'];
+const TALKING = ['contacted', 'replied', 'in_conversation', 'in_talks', 'warmed', 'integrating', 'tasting_booked',
+  'meeting_booked', 'proposal', 'onboarding', 'intro_call', 'trial', 'viewing', 'offer', 'trial_class'];
 // Stages that mean someone already uses or buys your product.
-const CUSTOMER = ['customer', 'first_trade', 'recurring', 'onboarded', 'regular'];
+// Includes every sector's buying stages (public/sectors.js) and the "lapsed" ones: they bought once.
+const CUSTOMER = ['customer', 'first_trade', 'recurring', 'onboarded', 'regular', 'tried_us', 'client', 'active_client', 'won', 'past_client',
+  'member', 'active', 'paying', 'first_order', 'repeat', 'vip', 'closed', 'enrolled', 'alumni', 'first_gift', 'regular_donor', 'major_donor',
+  'first_purchase', 'superfan', 'lapsed', 'dormant', 'churned'];
 // Only events for your own product count as buying. Activity on other venues (a trade on another exchange,
 // a balance) is a signal about the person, never a purchase from you.
 const OWN = /^(first_)?(order|booking|purchase|payment|sale|signup|subscription|deposit_to_us)/;
@@ -103,6 +107,84 @@ export async function working(db, { window = 90 } = {}) {
       spent: 'orders and payments for your own product in this period' } };
 }
 
+// --- Customer groups, ranking and the weekly report ------------------------------------------------------------
+// All three read the sector template (public/sectors.js) for names and thresholds, and count only your own
+// orders, bookings, payments or signups as buying. Activity elsewhere is a signal, shown as such.
+const spentOf = (own, from = 0) => own.filter(e => new Date(e.at).getTime() >= from).reduce((s, e) => s + Number(e.usd || 0), 0);
+const reachable = c => !!(c.email || c.phone || c.x_handle || c.telegram);
+const brief = ({ c, own }) => ({ key: c.id, name: nameOf(c), stage: c.stage, owner: c.pic, company: c.company,
+  wallet: c.email ? 'email:' + c.email : c.wallets?.[0] || null,
+  detail: own.length ? `${own.length} ${own.length === 1 ? 'purchase' : 'purchases'} · last ${since(days(own[0].at))}${money(spentOf(own))}` : (c.company || label(c.stage)) });
+
+export async function customerGroups(db, sector) {
+  const g = sector?.groups || {}, n = g.names || {}, now = Date.now();
+  const all = (await people(db)).filter(p => !p.c.opted_out && p.c.stage !== 'excluded');
+  const buyers = all.filter(p => p.own.length);
+  const spend = buyers.map(p => spentOf(p.own)).filter(v => v > 0).sort((a, b) => b - a);
+  const cut = spend.length ? spend[Math.max(0, Math.ceil(spend.length * 0.2) - 1)] : Infinity;
+  const word = (sector?.people || 'Customers').toLowerCase();
+  const defs = [
+    ['new', n.new || 'New this month', `First purchase in the last ${g.newDays || 30} days`, p => p.own.length && days(p.own[p.own.length - 1].at) <= (g.newDays || 30)],
+    ['regulars', n.regulars || 'Regulars', `${g.regularMin || 3}+ purchases in the last ${g.regularDays || 90} days`, p => p.own.filter(e => days(e.at) <= (g.regularDays || 90)).length >= (g.regularMin || 3)],
+    ['big', n.big || 'Big spenders', `Top 20% of ${word} by total spent`, p => spend.length && spentOf(p.own) >= cut && spentOf(p.own) > 0],
+    ['atrisk', n.atrisk || 'At risk', `Bought before, nothing for ${g.atRiskDays || 60}+ days`, p => p.own.length && days(p.own[0].at) >= (g.atRiskDays || 60)],
+    ['talking', n.talking || 'In conversation', 'In a conversation stage (contacted, replied, in talks…)', p => TALKING.includes(p.c.stage)],
+    ['never', n.never || 'Never bought', 'In your contacts with no purchase yet', p => !p.own.length && !CUSTOMER.includes(p.c.stage)]
+  ];
+  return { people: sector?.people || 'Customers', total: all.length, buyers: buyers.length, checkedAt: new Date(now).toISOString(),
+    groups: defs.map(([id, name, rule, test]) => { const m = all.filter(test); return { id, name, rule, count: m.length, members: m.slice(0, 50).map(brief) }; }),
+    note: 'Groups are rules over your own data, worked out each time you open the page. Ask your agent to add one or change a rule.' };
+}
+
+// Customers: best by value, most recent or most at risk. Prospects: people who haven't bought from you, ranked by
+// their activity elsewhere (a signal you sent in) and whether you can reach them. Every row says why it's there.
+export async function ranking(db, { by = 'value', list = 'customers', limit = 100 } = {}, sector) {
+  const all = (await people(db)).filter(p => !p.c.opted_out && p.c.stage !== 'excluded');
+  const now = Date.now(), d90 = now - 90 * DAY;
+  let rows;
+  if (list === 'prospects') {
+    rows = all.filter(p => !p.own.length && !CUSTOMER.includes(p.c.stage)).map(p => {
+      const other = p.ev.filter(e => !p.own.includes(e));
+      const value = other.filter(e => new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
+      const last = other[0]?.at || p.c.last_activity_at || null;
+      const score = Math.round(100 * Math.min(1, Math.log10(1 + value) / 8) * 0.6 + 100 * (last ? Math.max(0, 1 - days(last) / 90) : 0) * 0.25 + (reachable(p.c) ? 15 : 0));
+      const why = [value ? `${money(value).slice(3)} activity elsewhere in 90 days` : null, last ? `last seen ${since(days(last))}` : 'no activity yet', reachable(p.c) ? 'reachable' : 'no contact route yet'].filter(Boolean).join(' · ');
+      return { ...brief(p), score, value, last, why };
+    });
+  } else {
+    rows = all.filter(p => p.own.length).map(p => {
+      const value = spentOf(p.own), count = p.own.length, last = p.own[0].at, gap = days(last);
+      const every = count >= 2 ? days(p.own[count - 1].at, new Date(last).getTime()) / (count - 1) : null;
+      const late = every != null && gap > Math.max(7, every * 1.5);
+      const score = by === 'recent' ? -gap : by === 'risk' ? (late ? gap / every * Math.log2(2 + value) : gap * 0.01) : value + count;
+      const why = `${count} ${count === 1 ? 'purchase' : 'purchases'}${money(value)} · last ${since(gap)}${late ? ` · usually every ${Math.max(1, Math.round(every))} days` : ''}`;
+      return { ...brief(p), score, value, last, count, why };
+    });
+  }
+  rows.sort((a, b) => b.score - a.score);
+  return { list, by, people: sector?.people || 'Customers', total: rows.length, rows: rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r })),
+    how: list === 'prospects' ? 'Prospects: no purchase from you yet. Score = activity elsewhere in 90 days (60%), how recent (25%), and whether you can reach them (15%). Activity elsewhere is a signal, never a purchase.'
+      : { value: 'Value: total spent with you, then number of purchases.', recent: 'Recent: most recent purchase first.', risk: 'At risk: people who bought more than once and have gone quiet the longest, weighted by what they spend.' }[by] };
+}
+
+// This week vs last week, in the sector's words. Nothing here is estimated.
+export async function weekReport(db, sector) {
+  const all = await people(db), now = Date.now(), w1 = now - 7 * DAY, w2 = now - 14 * DAY;
+  const inW = (at, a, b = now) => { const t = new Date(at).getTime(); return t >= a && t < b; };
+  const sum = (a, b) => all.reduce((s, p) => s + p.own.filter(e => inW(e.at, a, b)).reduce((x, e) => x + Number(e.usd || 0), 0), 0);
+  const newBuyers = (a, b) => all.filter(p => p.own.length && inW(p.own[p.own.length - 1].at, a, b)).length;
+  const returning = all.filter(p => p.own.some(e => inW(e.at, w1)) && p.own.some(e => new Date(e.at).getTime() < w1)).length;
+  const contacted = (a, b) => all.filter(p => p.st.some(s => TALKING.includes(s.to_stage) && inW(s.at, a, b))).length;
+  const added = (a, b) => all.filter(p => inW(p.c.created_at, a, b)).length;
+  const stages = {};
+  for (const p of all) if (!p.c.opted_out) stages[p.c.stage] = (stages[p.c.stage] || 0) + 1;
+  const m = (label, now7, prev7, kind) => ({ label, value: now7, previous: prev7, kind });
+  return { since: new Date(w1).toISOString(), until: new Date(now).toISOString(), money: sector?.money || 'Revenue', people: sector?.people || 'Customers',
+    metrics: [m(sector?.money || 'Revenue', sum(w1, now), sum(w2, w1), 'money'), m(`New ${(sector?.people || 'customers').toLowerCase()}`, newBuyers(w1, now), newBuyers(w2, w1)),
+      m('Came back', returning, null), m('Contacted', contacted(w1, now), contacted(w2, w1)), m('Added to contacts', added(w1, now), added(w2, w1))],
+    stages, note: `Last 7 days compared with the 7 days before. ${sector?.money || 'Revenue'} and new ${(sector?.people || 'customers').toLowerCase()} count only your own orders, bookings, payments or signups.` };
+}
+
 // --- Own your data ---------------------------------------------------------------------------------------------
 const TABLES = ['wallets', 'routes', 'contacts', 'stage_events', 'first_use_rules', 'events', 'new_users', 'coverage', 'connector_runs', 'source_runs', 'settings'];
 const KEYS = { wallets: ['id'], routes: ['wallet_id', 'kind', 'value'], events: ['event_id'], connector_runs: ['connector'], source_runs: ['source'] };
@@ -144,13 +226,24 @@ export async function loadSample(db, { importContacts, ingest, config, appDir })
   const res = await importContacts(db, config, csv, true);
   await db.query(`update oslo.contacts set tags = array_append(tags, 'sample') where workspace_id = $1 and notes like 'SAMPLE DATA%' and not ('sample' = any(tags))`, [WS]);
   const now = Date.now(), at = d => new Date(now - d * DAY).toISOString();
-  await db.query(`update oslo.contacts set stage = 'in_conversation', last_activity_at = $2 where workspace_id = $1 and email = 'priya.raman@example.com'`, [WS, at(12)]);
+  // Sample stages follow this workspace's own stages (a café's "regular", an agency's "active client").
+  const pick = (list, fallback) => config.stages.find(x => list.includes(x)) || fallback;
+  const lead = config.stages[0] || 'prospect', buyer = pick(CUSTOMER, 'customer'), talk = pick(TALKING, 'in_conversation');
+  await db.query(`update oslo.contacts set stage = $2 where workspace_id = $1 and 'sample' = any(tags)`, [WS, lead]);
+  await db.query(`update oslo.contacts set stage = $2 where workspace_id = $1 and 'sample' = any(tags) and email = 'maya.okafor@example.com'`, [WS, buyer]);
+  await db.query(`update oslo.contacts set stage = $3, last_activity_at = $2 where workspace_id = $1 and email = 'priya.raman@example.com'`, [WS, at(12), talk]);
   for (const [email, source, company] of [['leo.brandt@example.com', 'instagram', null], ['maya.okafor@example.com', 'walk-in', null],
     ['priya.raman@example.com', 'referral', 'Sample Studio Co'], ['tom.ellis@example.com', 'website', null]])
     await db.query(`update oslo.contacts set source = $2, company = coalesce(company, $3) where workspace_id = $1 and email = $4 and 'sample' = any(tags)`, [WS, source, company, email]);
+  // Leo: new and coming often. Maya: a regular who has gone quiet. Tom and Priya: no purchase yet.
   const events = [
-    { id: 'sample-order-1001', email: 'leo.brandt@example.com', kind: 'first_order', item: 'Oat flat white', amount: 5.25, at: at(1) },
-    { id: 'sample-order-0901', email: 'maya.okafor@example.com', kind: 'first_order', item: 'Cortado', amount: 4.5, at: at(41) }];
+    { id: 'sample-order-0801', email: 'leo.brandt@example.com', kind: 'first_order', item: 'Oat flat white', amount: 5.25, at: at(20) },
+    { id: 'sample-order-0861', email: 'leo.brandt@example.com', kind: 'order', item: 'Oat flat white, croissant', amount: 9.75, at: at(13) },
+    { id: 'sample-order-0941', email: 'leo.brandt@example.com', kind: 'order', item: 'Oat flat white', amount: 5.25, at: at(6) },
+    { id: 'sample-order-1001', email: 'leo.brandt@example.com', kind: 'order', item: 'Oat flat white', amount: 5.25, at: at(1) },
+    { id: 'sample-order-0501', email: 'maya.okafor@example.com', kind: 'first_order', item: 'Cortado', amount: 4.5, at: at(95) },
+    { id: 'sample-order-0601', email: 'maya.okafor@example.com', kind: 'order', item: 'Cortado, banana bread', amount: 8.5, at: at(76) },
+    { id: 'sample-order-0701', email: 'maya.okafor@example.com', kind: 'order', item: 'Office order: 12 coffees', amount: 54, at: at(50) }];
   let written = 0;
   try { written = (await ingest(db, { events }, { source: 'sample' })).written; } catch (e) { if (e.status !== 409) throw e; }
   return { contacts: res.written, events: written };

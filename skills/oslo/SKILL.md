@@ -92,6 +92,10 @@ Use the same API as the app. Send the workspace header for every request.
 | Receive confirmed events (orders, signups, connections) | `POST /api/protocol-events`, Bearer `OSLO_PROTOCOL_EVENTS_KEY`. Each event: `id`, `kind`, `at`, and who: `wallet`, `email`, `phone` or `customer` (`tool:id`, e.g. `square:C123`). Optional `item`, `amount` |
 | Check the workspace as an agent | `GET /api/agent` (+ `x-oslo-agent: <name>` to record the check). Name, saved state, counts, how to send events. `?details=1` adds the latest contacts and events: ask first |
 | Contacts | `GET /api/contacts` (id, name, email, company, source, stage, owner, tags, opted_out, last activity) |
+| Sectors | `GET /api/sectors` (the welcome's sector templates: words, starting stages, group names and thresholds; source: app/public/sectors.js) |
+| Customer groups | `GET /api/customer-groups` (new, regulars, big spenders, at risk, in conversation, never bought, in the sector's words, with each rule) |
+| Ranking | `GET /api/ranking?list=customers&by=value\|recent\|risk` or `?list=prospects` (every row says why; prospects use activity elsewhere, never counted as a purchase) |
+| This week | `GET /api/week` (money, new customers, came back, contacted, added; vs the week before; where everyone is by stage) |
 | Follow-ups | `GET /api/followups?limit=3` (reason, next step, owner, last action, source, evidence; never opted-out people) |
 | What's working | `GET /api/working?window=30\|90\|365\|all` (leads, conversations, customers by source; existing customers kept separate) |
 | Back up / restore | `GET /api/export` (one JSON file) · `POST /api/restore {data}` (empty workspace only, 409 otherwise) |
@@ -230,3 +234,11 @@ backend, synthetic data in public).
 ## When the user corrects you
 
 Add the correction to the matching file in `references/` so the next setup gets it right.
+
+## Sectors
+
+The welcome asks for a sector (finance, hospitality, retail, professional services, health, real estate, software, crypto, education, nonprofit, creative, something else), then the kind of business, the name, when someone becomes a customer, the starting stages and what to do first. The sector sets the words (guests, clients, members, wallets), the starting stages, the customer groups and the weekly report's money word. Templates live in `app/public/sectors.js`.
+
+- Starting stages apply until `stages:` is written in `app/oslo.config.yaml`. The team's own stages always win, and stages contacts already use are kept.
+- To change the sector later, POST `/api/home` with the whole prefs object and a new `setup.sector`. Read it back from `GET /api/agent` (`workspace.sector`, `workspace.people`, `workspace.stages`).
+- Groups live inside Contacts (Groups / All contacts), like a CRM's saved views. Channels stay as the lists people pin.

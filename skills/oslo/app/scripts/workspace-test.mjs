@@ -35,7 +35,7 @@ try {
   ok(saved.status === 200 && (await a.get('/api/home')).setup.first === 'followups', 'first-run choice and ideal customer are saved');
 
   const sample = await a.post('/api/sample', { action: 'load' });
-  ok(sample.body.contacts === 4 && sample.body.events === 2, 'sample data loads: 4 contacts, 2 orders');
+  ok(sample.body.contacts === 4 && sample.body.events === 7, 'sample data loads: 4 contacts, 7 orders');
 
   const f = await a.get('/api/followups');
   ok(f.items.length === 3 && f.items.every(i => i.reason && i.next && i.lastAction), 'three follow-ups, each with a reason, next step and last action');
@@ -62,10 +62,28 @@ try {
   ok(!check.contacts && !check.recentEvents && check.counts.contacts >= 4, 'agent check shows the name and counts only, by default');
   ok((await a.get('/api/agent?details=1')).contacts.length > 0, 'contact details only when asked for');
 
+  // Sector templates: words, stages, groups, ranking and the weekly report follow the sector chosen at welcome.
+  const sectors = await a.get('/api/sectors');
+  ok(sectors.length >= 12 && sectors.some(x => x.id === 'hospitality') && sectors.every(x => x.stages.includes('excluded')), 'welcome offers sectors, each with stages');
+  const sect = await a.post('/api/home', { prefs: { widgets: ['contacts'], channels: [], zone: 'UTC',
+    setup: { name: 'Fern & Fig Coffee (sample)', track: 'orders', sector: 'hospitality', kind: 'Café or coffee shop', first: 'followups' } } });
+  ok(sect.status === 200 && sect.body.stages[0] === 'lead' && sect.body.stages.includes('regular') && sect.body.stages.includes('contacted') && sect.body.stages.at(-1) === 'excluded', 'sector stages apply, and stages contacts already use are kept');
+  ok((await a.post('/api/home', { prefs: { widgets: [], channels: [], zone: 'UTC', setup: { name: 'X', track: 'orders', sector: 'banking-ish' } } })).status === 400, 'an unknown sector is refused');
+  const cg = await a.get('/api/customer-groups');
+  const gc = id => cg.groups.find(x => x.id === id);
+  ok(cg.people === 'Guests' && gc('atrisk').name === 'Lapsed guests' && gc('atrisk').members.some(m => m.name === 'Sample Maya Okafor') && gc('regulars').members.some(m => m.name === 'Sample Leo Brandt'), 'groups use the sector\'s words and thresholds: Leo is a regular, Maya has lapsed');
+  ok(gc('never').count >= 1 && !gc('never').members.some(m => m.name === 'Sample Leo Brandt'), 'never-bought excludes people with orders');
+  const risk = await a.get('/api/ranking?by=risk');
+  ok(risk.rows[0].name === 'Sample Maya Okafor' && /usually every/.test(risk.rows[0].why) && !/usually/.test(risk.rows.find(x => x.name === 'Sample Leo Brandt').why), 'at-risk ranking puts the overdue regular first and says why');
+  const pros = await a.get('/api/ranking?list=prospects');
+  ok(pros.rows.length >= 1 && pros.rows.every(x => x.score >= 0 && x.score <= 100) && !pros.rows.some(x => x.name === 'Sample Leo Brandt'), 'prospects exclude customers and score 0-100');
+  ok((await a.get('/api/ranking?by=magic')).error, 'unknown ranking is refused');
+  const wk2 = await a.get('/api/week');
+  ok(wk2.money === 'Sales' && wk2.metrics[0].value > 0 && wk2.metrics.find(m => m.label === 'Came back').value === 1, 'this week: sales and who came back, in the sector\'s words');
   const dump = await a.get('/api/export');
-  ok(dump.oslo_export === 1 && dump.counts.contacts === 6 && dump.counts.events === 2, 'export holds contacts, events, stages and settings');
+  ok(dump.oslo_export === 1 && dump.counts.contacts === 6 && dump.counts.events === 7, 'export holds contacts, events, stages and settings');
   const r = await b.post('/api/restore', { data: dump });
-  ok(r.status === 200 && r.body.restored.contacts === 6 && r.body.restored.events === 2, 'restore into an empty workspace');
+  ok(r.status === 200 && r.body.restored.contacts === 6 && r.body.restored.events === 7, 'restore into an empty workspace');
   const [ca, cb] = [await a.get('/api/agent'), await b.get('/api/agent')];
   ok(cb.workspace.name === ca.workspace.name && cb.counts.contacts === ca.counts.contacts && cb.counts.events === ca.counts.events
     && (await b.get('/api/followups')).items[0]?.name === f.items[0].name, 'restored workspace matches: name, counts, follow-ups');
@@ -73,7 +91,7 @@ try {
 
   const gone = await a.post('/api/sample', { action: 'remove' });
   const left = await a.get('/api/agent');
-  ok(gone.body.contacts === 4 && gone.body.events === 2 && left.counts.events === 0 && (await a.get('/api/export')).counts.contacts === 2, 'removing the sample leaves only your own contacts');
+  ok(gone.body.contacts === 4 && gone.body.events === 7 && left.counts.events === 0 && (await a.get('/api/export')).counts.contacts === 2, 'removing the sample leaves only your own contacts');
   // Activity elsewhere (a trade on another venue) is a signal, never a purchase: no "say thanks", no customer.
   await a.post('/api/contacts/import', { action: 'import', csv: 'name,email,source\nSample Cara Lee,cara@example.com,hl whale\n' });
   await fetch(a.base + '/api/protocol-events', { method: 'POST', headers: { ...H, authorization: 'Bearer ' + 'k'.repeat(30) },
