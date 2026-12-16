@@ -203,3 +203,5 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f2ee;
 .os-post-tag{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--muted);text-transform:capitalize}
 .os-post-tag.alert{background:#fff3c4;color:#5a4600}.os-post .pill{text-transform:capitalize;color:#000}
 .os-chip small{opacity:.7;margin-left:3px}
+.os-hash{font-style:normal;color:var(--p-yellow,#c79a00)}
+.os-cbar[hidden]{display:none}

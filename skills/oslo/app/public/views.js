@@ -136,18 +136,27 @@ export async function renderAllContacts(el, ctx) {
 }
 
 export async function renderGroups(el, ctx, open = null) {
+  const only = open && typeof open === 'object' ? open.only : null;
+  if (only) open = only;
   const { api, esc } = ctx;
   const [g, sample] = await Promise.all([api('/api/customer-groups'), hasSample(api), loadOrder(api)]);
   if (!g.total) { el.innerHTML = startHere(esc, `Groups sort your ${g.people.toLowerCase()} by what they do: new, regulars, big spenders, at risk, and people who haven't bought yet.`); return bind(el, ctx); }
   const sel = g.groups.find(x => x.id === open);
+  if (only) {
+    if (!sel) { el.innerHTML = '<p class="os-empty">This group no longer exists. Rename or remove the channel.</p>'; return; }
+    el.innerHTML = `<p class="os-hint">${sel.count} ${esc(g.people.toLowerCase())} · ${esc(sel.rule)}${sel.count > 50 ? ' · showing 50' : ''}</p>${sel.members.length ? contactTable(esc, sel.members) : '<p class="muted">Nobody right now.</p>'}`;
+    bindOpen(el, ctx); bindTable(el, ctx); return;
+  }
   el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${g.total} ${esc(g.people.toLowerCase())} · ${g.buyers} have bought from you</p>
     <div class="os-groups">${g.groups.map(x => `<button class="os-tile os-group ${x.id === open ? 'on' : ''}" data-group="${x.id}">
-      <span class="os-count">${x.count}</span><b>${esc(x.name)}</b><small>${esc(x.rule)}</small>
+      <span class="os-count">${x.count}</span><b>${ctx.pinned?.(x.id) ? '<i class="os-hash">#</i> ' : ''}${esc(x.name)}</b><small>${esc(x.rule)}</small>
       <span class="os-faces">${x.members.slice(0, 5).map(m => face(esc, m)).join('')}${x.count > 5 ? `<small>+${x.count - 5}</small>` : ''}</span></button>`).join('')}</div>
     ${sel ? `<div class="os-tile"><h3>${esc(sel.name)} <small class="muted">· ${sel.count}${sel.count > 50 ? ', showing 50' : ''}</small></h3><p class="muted">${esc(sel.rule)}</p>
+      <p>${ctx.pinned?.(sel.id) ? '<span class="os-tag">In Channels</span>' : `<button class="btn" data-pin="${esc(sel.id)}">Pin as a channel</button>`}</p>
 </div>${sel.members.length ? contactTable(esc, sel.members) : '<p class="muted">Nobody right now.</p>'}` : ''}
     <p class="muted">${esc(g.note)} <button class="os-link" data-agent-task="channel">Add a group with my agent →</button></p>`;
   el.querySelectorAll('[data-group]').forEach(b => b.onclick = () => renderGroups(el, ctx, b.dataset.group === open ? null : b.dataset.group));
+  el.querySelector('[data-pin]')?.addEventListener('click', async e => { e.target.disabled = true; await ctx.pinGroup(sel); });
   bindOpen(el, ctx); bindTable(el, ctx); bind(el, ctx);
 }
 

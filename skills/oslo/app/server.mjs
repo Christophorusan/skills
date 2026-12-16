@@ -171,7 +171,7 @@ const routes = {
       if (website) { try { const u = new URL(website); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw 0; website = u.href.replace(/\/$/, ''); } catch { throw err(400, 'Check the website address, or leave it empty.'); } }
       if (w.demo || !x || typeof x.name !== 'string' || !x.name.trim() || x.name.length > 48 || website.length > 200 ||
         !Object.hasOwn(TRACKS, track) || (x.goal !== undefined && !['arrivals','prospects','contacts'].includes(x.goal)) ||
-        (x.about !== undefined && (typeof x.about !== 'string' || x.about.length > 140)) ||
+        (x.about != null && (typeof x.about !== 'string' || x.about.length > 140)) ||
         (x.first !== undefined && x.first !== null && !['leads','followups','working'].includes(x.first)) ||
         (x.ideal !== undefined && x.ideal !== null && (typeof x.ideal !== 'string' || x.ideal.length > 280)) ||
         (x.sector != null && !sectorOf(x.sector)) || (x.kind != null && (typeof x.kind !== 'string' || x.kind.length > 40)) ||
@@ -191,7 +191,7 @@ const routes = {
     if (!p.widgets.every(x => typeof x === 'string' && widget.test(x)) || new Set(p.widgets).size !== p.widgets.length) throw err(400, 'invalid home widgets');
     const ids = new Set();
     for (const c of p.channels) {
-      if (!c || typeof c.id !== 'string' || !/^ch-[a-z0-9]+$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name.trim() || c.name.length > 40 || !['all','first','active','exposure','crossover','unassigned','assigned','trades','deposits','manual'].includes(c.filter) || !Array.isArray(c.ids) || c.ids.length > 100 || !c.ids.every(x => typeof x === 'string')) throw err(400, 'invalid home channel');
+      if (!c || typeof c.id !== 'string' || !/^ch-[a-z0-9]+$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name.trim() || c.name.length > 40 || !['all','first','active','exposure','crossover','unassigned','assigned','trades','deposits','manual','group'].includes(c.filter) || !Array.isArray(c.ids) || c.ids.length > 100 || !c.ids.every(x => typeof x === 'string')) throw err(400, 'invalid home channel');
       ids.add(c.id);
     }
     await w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,'home:layout',$2) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, JSON.stringify(p)]);

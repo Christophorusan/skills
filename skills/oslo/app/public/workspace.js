@@ -1,7 +1,7 @@
-import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216o';
-import { sectorOf } from './sectors.js?v=20261216o';
-import { mountExample, profiles } from './profiles.js?v=20261216o';
-import { mark } from './marks.js?v=20261216o';
+import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216r';
+import { sectorOf } from './sectors.js?v=20261216r';
+import { mountExample, profiles } from './profiles.js?v=20261216r';
+import { mark } from './marks.js?v=20261216r';
 
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -71,7 +71,7 @@ export function mountWorkspace(root, actions = {}) {
     if (filter === 'deposits') return p.kind === 'deposit';
     return ['Matches','Review'].includes(p.results?.[filter]?.[0]);
   };
-  const members = c => rows.filter(p => c.filter === 'manual' ? c.ids.includes(p.id) : match(p,c.filter));
+  const members = c => c.filter === 'group' ? { length: actions.groupCount?.(c.ids[0]) ?? 0 } : rows.filter(p => c.filter === 'manual' ? c.ids.includes(p.id) : match(p,c.filter));
   const jump = (id, text, cls = '', attr = '') => `<button type="button" class="${cls}" data-os="${escape(id)}" ${attr}>${text}</button>`;
   const nav = (id,text,n) => jump(id,`<span>${text}</span>${n == null ? '' : `<small>${n}</small>`}`,'os-navitem', page === id ? 'aria-current="page"' : '');
   const plus = () => jump('create','+','os-plus','aria-label="Create channel" title="Create channel"');
@@ -191,7 +191,7 @@ export function mountWorkspace(root, actions = {}) {
       }).join('')}</div><div class="os-caption">Your layout and channels are saved in ${sample?'this browser':'this workspace'}.</div></div>`;
   }
   function channelEditor(c) {
-    const filters = [['all',sample?'All profiles':'Everyone with recent activity'],...(sample?[]:[['first',firstLabel]]),...builtins,...(sample?[]:[['assigned','Has an owner']]),['manual','Choose people myself']];
+    const filters = [...(c?.filter==='group'?[['group','The group in Contacts it was pinned from']]:[]),['all',sample?'All profiles':'Everyone with recent activity'],...(sample?[]:[['first',firstLabel]]),...builtins,...(sample?[]:[['assigned','Has an owner']]),['manual','Choose people myself']];
     const manual = c?.filter === 'manual';
     return header(c ? 'Edit channel' : 'Create channel',jump('cancel','Cancel','os-link'))+`<div class="os-content">
       <form class="os-form">
@@ -212,7 +212,7 @@ export function mountWorkspace(root, actions = {}) {
       const values = new FormData(form);
       const filter = values.get('filter');
       return { name:String(values.get('title')).trim().replace(/^#+\s*/,''),filter,
-        ids:filter==='manual' ? [...hiddenIds,...values.getAll('ids')] : [] };
+        ids:filter==='manual' ? [...hiddenIds,...values.getAll('ids')] : filter==='group' ? (editor?.ids || []) : [] };
     }
     const preview = () => {
       const c = draft();
@@ -274,6 +274,11 @@ export function mountWorkspace(root, actions = {}) {
       const bar = tabsOf.length > 1 ? `<div class="os-tabs">${tabsOf.map(([id,t])=>jump('stab:'+page+'/'+id,escape(t),'os-tab'+(cur===id?' on':''),cur===id?'aria-current="true"':'')).join('')}</div>` : '';
       main.innerHTML = header(titles[page])+`<div class="os-content">${bar}<div data-view>${empty('Loading…')}</div></div>`;
       Promise.resolve(actions.view?.(cur, main.querySelector('[data-view]'), prefs)).catch(e => { main.querySelector('[data-view]').innerHTML = empty(e.message); });
+    }
+    else if (c && c.filter === 'group') {
+      // A pinned audience: the group's contacts, always up to date, in a channel.
+      main.innerHTML = header('# '+c.name, jump('rename','Rename or remove','os-secondary'))+`<div class="os-content"><div data-view>${empty('Loading…')}</div></div>`;
+      Promise.resolve(actions.view?.('groups', main.querySelector('[data-view]'), prefs, {only: c.ids[0]})).catch(e => { main.querySelector('[data-view]').innerHTML = empty(e.message); });
     }
     else if (c || page === 'people') {
       const set = c ? members(c) : rows;

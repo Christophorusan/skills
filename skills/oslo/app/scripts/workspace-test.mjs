@@ -101,6 +101,10 @@ try {
   ok(gd.chapters.find(c => c.id === 'organize').done && gd.chapters.find(c => c.id === 'triggers').done, 'guide: organize and triggers tick off');
   await a.post('/api/guide', { action: 'finish' });
   ok((await a.get('/api/guide')).chapters.find(c => c.id === 'yours').done, 'guide can be finished');
+  // Re-saving the layout after setup (an empty description is null) works, and a group can be pinned as a channel.
+  const home = await a.get('/api/home');
+  const pin = await a.post('/api/home', { prefs: { ...home, channels: [...home.channels, { id: 'ch-regs', name: 'Regulars', filter: 'group', ids: ['regulars'] }] } });
+  ok(pin.status === 200 && (await a.get('/api/home')).channels.some(c => c.filter === 'group'), 'a group can be pinned as a channel after setup');
   // Deleting rows: selected contacts and their stage history go; asking for none or too many is refused.
   const tmp = 'name,email\nSample Del One,del1@example.com\nSample Del Two,del2@example.com\n';
   await a.post('/api/contacts/import', { action: 'import', csv: tmp });

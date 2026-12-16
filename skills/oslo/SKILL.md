@@ -254,4 +254,4 @@ After the welcome, Oslo opens a guide with six chapters: Backend (where data liv
 
 ## Layout
 
-Like Oslo Mori: **Explore** (one feed, like X: alerts plus signals from elsewhere, filter chips by kind), **Channels**, **Audiences** (Contacts with Groups and All contacts, Outreach with Follow-ups, Ranking and Find new leads, Reports with This week), and **Backend** at the bottom (What's working, Data & agent: connectors, your agent, your data, first events, setup guide). The setup guide sits at the top until it's finished.
+Like Oslo Mori: **Explore** (one feed, like X: alerts plus signals from elsewhere, filter chips by kind), **Channels**, **Audiences** (Contacts with Groups and All contacts, Outreach with Follow-ups, Ranking and Find new leads, Reports with This week), and **Backend** at the bottom (What's working, Data & agent: connectors, your agent, your data, first events, setup guide). The setup guide sits at the top until it's finished. Any group in Contacts can be pinned as a channel (filter `group`, ids `[groupId]`): it shows in Channels with its own coloured # and an always-current count.

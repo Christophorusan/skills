@@ -51,3 +51,8 @@ body.os-home-open{padding-left:0!important}body.os-home-open #sidenav,body.os-ho
 .os-grid{align-items:start}
 .os-desk .os-rail{overflow-y:auto}
 @media(max-width:720px){.os-mobile b{max-width:56%}.os-desk .os-head button{font-size:12px;padding:7px 9px}.os-desk .os-head{flex-wrap:wrap}.os-desk .os-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Every channel's # gets its own colour, in the light theme too */
+.os-channels .os-navitem i{font-style:normal;font-weight:700;color:#7c6fd6}.os-channels .os-navitem:nth-child(6n+2) i{color:#2f6fdb}
+.os-channels .os-navitem:nth-child(6n+3) i{color:#119a6a}.os-channels .os-navitem:nth-child(6n+4) i{color:#e05a2b}
+.os-channels .os-navitem:nth-child(6n+5) i{color:#c79a00}.os-channels .os-navitem:nth-child(6n+6) i{color:#d0607a}

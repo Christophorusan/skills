@@ -23,9 +23,11 @@ html[data-theme=pop] .os-navitem[aria-current="page"]{background:#1b1b21;color:#
 html[data-theme=pop] .os-navitem small{background:#1f1f26;color:#d8d6ea}
 html[data-theme=pop] .os-navitem[aria-current="page"] small{background:var(--p-yellow);color:#000}
 html[data-theme=pop] .os-channels .os-navitem i{color:var(--p-lav)}
-html[data-theme=pop] .os-channels .os-navitem:nth-child(4n+2) i{color:var(--p-blue)}
-html[data-theme=pop] .os-channels .os-navitem:nth-child(4n+3) i{color:var(--p-green)}
-html[data-theme=pop] .os-channels .os-navitem:nth-child(4n+4) i{color:var(--p-orange)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(6n+2) i{color:var(--p-blue)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(6n+3) i{color:var(--p-green)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(6n+4) i{color:var(--p-orange)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(6n+5) i{color:var(--p-yellow)}
+html[data-theme=pop] .os-channels .os-navitem:nth-child(6n+6) i{color:var(--p-pink)}
 html[data-theme=pop] .os-end .os-navitem{color:#c9c8d8!important}
 html[data-theme=pop] .os-plus:hover,html[data-theme=pop] .os-add:hover{background:#141418}
 

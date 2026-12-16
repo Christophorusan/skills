@@ -1,12 +1,12 @@
-import { showImport } from './import.js?v=20261216o';
-import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216o';
-import { mark } from './marks.js?v=20261216o';
-import { connectorPanel } from './sources.js?v=20261216o';
-import { mountWorkspace } from './workspace.js?v=20261216o';
-import { showTools } from './tools.js?v=20261216o';
-import { showAgent, showTask } from './agent.js?v=20261216o';
-import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek, renderGuide, renderSignals, renderBackendData } from './views.js?v=20261216o';
-import { tracks, trackOf } from './setup.js?v=20261216o';
+import { showImport } from './import.js?v=20261216r';
+import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216r';
+import { mark } from './marks.js?v=20261216r';
+import { connectorPanel } from './sources.js?v=20261216r';
+import { mountWorkspace } from './workspace.js?v=20261216r';
+import { showTools } from './tools.js?v=20261216r';
+import { showAgent, showTask } from './agent.js?v=20261216r';
+import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek, renderGuide, renderSignals, renderBackendData } from './views.js?v=20261216r';
+import { tracks, trackOf } from './setup.js?v=20261216r';
 let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
@@ -313,10 +313,11 @@ async function start() {
   const wss = await api('/api/workspaces');
   if (seq !== revision) return;
   if (!wss.some(w => w.id === WSID)) WSID = 'team';
-  const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary'), WSID === 'team' ? api('/api/home') : Promise.resolve(null), WSID === 'team' ? api('/api/guide').catch(() => null) : Promise.resolve(null)]);
+  const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary'), WSID === 'team' ? api('/api/home') : Promise.resolve(null), WSID === 'team' ? api('/api/guide').catch(() => null) : Promise.resolve(null),
+    WSID === 'team' ? api('/api/customer-groups').catch(() => null) : Promise.resolve(null)]);
   if (seq !== revision) return;
   [CFG, CAT, LAYOUT, spotlight, sources, firstUse] = data;
-  const homePrefs = data[6], guide = data[7];
+  const homePrefs = data[6], guide = data[7], groupsNow = data[8];
   HOME_PREFS = homePrefs;
   if (WSID === 'team') updateAlert(firstUse);
   $('#first-use-mobile').hidden = WSID !== 'team';
@@ -353,7 +354,7 @@ async function start() {
   }},contactsOnly);
   desk = mountWorkspace($('#desk'), {
     live: WSID === 'team', id: WSID, name: WSID === 'demo' ? 'Hyperliquid' : cur.name,
-    count: () => firstUse?.count || 0, guide, trigger:firstUse, sourcesList:sources,
+    count: () => firstUse?.count || 0, guide, groupCount: id => groupsNow?.groups?.find(g => g.id === id)?.count ?? 0, trigger:firstUse, sourcesList:sources,
     switcher: rect => openMenu(rect.left + 8, rect.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === WSID, run: () => switchTo(w.id) }))]),
     setup, configure, skipSetup, example:()=>{skipSetup();views.demo='users';switchTo('demo');},
     sources: id=>showSources(id).catch(e=>toast(e.message)), triggers: () => showFirstUse(true).catch(e => toast(e.message)),
@@ -366,7 +367,7 @@ async function start() {
     connectAgent: () => openAgent().catch(e => toast(e.message)),
     agentTask: id => openTask(id).catch(e => toast(e.message)),
     yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
-    view: (page, el, prefs) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek, guide: renderGuide, signals: renderSignals, data: renderBackendData }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page)),
+    view: (page, el, prefs, arg) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek, guide: renderGuide, signals: renderSignals, data: renderBackendData }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page), arg),
     agentCheck: WSID === 'team' ? await api('/api/agent-check').catch(() => null) : null,
     savePrefs: WSID==='team' ? prefs=>saveHome(prefs) : undefined
   });
@@ -399,6 +400,10 @@ function viewCtx(prefs, page) {
   return { api, esc, toast, prefs, business: prefs?.setup?.name, task: id => openTask(id).catch(e => toast(e.message)),
     openPerson: (wallet, key) => wallet ? openWallet(wallet) : openPersonCard(key),
     go: p => desk?.go(p),
+    // Pin a group (an audience) as a channel: it shows in the sidebar with its own coloured #.
+    pinGroup: async g => { try { const p = { ...HOME_PREFS, channels: [...(HOME_PREFS.channels || []), { id: 'ch-' + Math.random().toString(36).slice(2, 9), name: g.name.slice(0, 40), filter: 'group', ids: [g.id] }] };
+      await api('/api/home', { prefs: p }); HOME_PREFS = p; toast(`#${g.name} added to Channels`); await start(); desk?.go(p.channels.at(-1).id); } catch (e) { toast(e.message); } },
+    pinned: id => (HOME_PREFS?.channels || []).some(c => c.filter === 'group' && c.ids?.[0] === id),
     inbox: () => showFirstUse().catch(e => toast(e.message)), yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
     rankings: () => { showView('rankings'); G.goal = 'active'; return renderGrowth(); }, crypto: isCrypto(HOME_PREFS),
     openAgent: () => Promise.resolve(openAgent()).catch(e => toast(e.message)), openTools: () => Promise.resolve(openTools(HOME_PREFS)).catch(e => toast(e.message)),
