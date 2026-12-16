@@ -218,7 +218,7 @@ export async function outreach(db, { segment = 'everyone', stage = null, limit =
     ['contacted', 'Contacted', p => TALKING.includes(p.c.stage)],
     ['followup', 'Needs a follow-up', p => due.has(p.c.id)],
     ...saved.map(r => ['g:' + r.id, r.name, groupTest(r)]),
-    ...[...tags].filter(([, n]) => n >= 2 && n < all.length).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t]) => ['t:' + t, label(t).replace(/^./, c => c.toUpperCase()), p => (p.c.tags || []).includes(t)])
+    ...[...tags].filter(([t, n]) => n >= 2 && n < all.length && !saved.some(r => r.field === 'tag' && r.value === t)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t]) => ['t:' + t, label(t).replace(/^./, c => c.toUpperCase()), p => (p.c.tags || []).includes(t)])
   ];
   const cur = segs.find(x => x[0] === segment) || segs[0];
   const inSeg = all.filter(cur[2]);

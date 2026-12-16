@@ -77,7 +77,7 @@ export function guideStatus({ storage, agent, counts, settings, connectors, even
     { id: 'organize', title: 'Organize', about: "Say what matters, save groups for the long list, set stages and owners.",
       done: !!settings['guide:priority']?.factors?.length && (settings['guide:groups'] || []).length > 0,
       detail: [settings['guide:priority']?.factors?.length ? 'priority set' : 'priority not set', `${(settings['guide:groups'] || []).length} saved groups`].join(' · ') },
-    { id: 'connectors', title: 'Connectors', about: 'Where you get paid or booked, and where your signals come from.',
+    { id: 'connectors', title: 'Sources', about: 'Your agent connects where you get paid, booked or signed up, and your signals.',
       done: custom > 0 || toolEvents, detail: custom || toolEvents ? `${custom} built by your agent · ${events.tool} events from tools` : 'nothing connected yet' },
     { id: 'triggers', title: 'Triggers & signals', about: 'Choose what Oslo should flag for you.',
       done: (settings['guide:alerts'] || []).length > 0, detail: (settings['guide:alerts'] || []).length ? `${settings['guide:alerts'].length} on` : 'none on' },
