@@ -141,7 +141,7 @@ A saved trigger or key alone does not prove a working feed. Check `lastWebhook` 
 adds to the history without generating another alert. Show one real event changing a group or a rank.
 
 Before adding a screen, a widget or a list, or taking screenshots to show anyone, read `references/design.md`:
-the Slack-style layout, the one row format, the look, and the rules for presenting Oslo (real screens only, no
+the Slack-style layout, the one row format, the look (black with the illustration colours by default, light optional), and the rules for presenting Oslo (real screens only, no
 backend, synthetic data in public).
 
 ## Three things that never change

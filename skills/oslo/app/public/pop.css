@@ -1,6 +1,6 @@
 /* Black theme: black page, colour on top. Palette from the Oslo illustrations:
    bubble white→lavender, sun yellow, cream, bolt blue, orange, green, lavender, pink.
-   Turned on with <html data-theme="pop">; the light Mori look stays the default. */
+   The default look (<html data-theme="pop">); Light theme in the sidebar switches to the light Mori look. */
 html[data-theme=pop]{--p-yellow:#ffd23f;--p-cream:#fffbc4;--p-blue:#4a86e8;--p-orange:#ff7344;--p-green:#2ec28b;--p-lav:#a99eea;--p-pink:#fddde0;
   --p-bubble:linear-gradient(180deg,#ffffff 0%,#f1efff 55%,#dcd6fb 100%);
   --bg:#000;--card:#0c0c0e;--ink:#f6f5ff;--muted:#a3a2b6;--line:#232328;--soft:#16161a;--accent:var(--p-yellow);--tint:#1a1a10;--good:var(--p-green);--warn:var(--p-orange);
