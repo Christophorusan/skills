@@ -1,0 +1,6 @@
+{ "_note": "SAMPLE DATA: a made-up point-of-sale API response. Replace with one real response from your tool (no secrets).",
+  "orders": [
+    { "order_id": "A-2001", "created": "2026-12-14T15:02:00Z", "customer": { "email": "Maya.Okafor@example.com", "pos_id": "C-77" }, "lines": [{ "name": "Cortado" }], "total_cents": 450 },
+    { "order_id": "A-2002", "created": "2026-12-14T16:40:00Z", "customer": { "email": "priya.raman@example.com" }, "lines": [{ "name": "Almond croissant" }, { "name": "Drip coffee" }], "total_cents": 780 },
+    { "order_id": "A-2003", "created": "2026-12-15T09:12:00Z", "customer": { "pos_id": "C-91" }, "lines": [{ "name": "Oat latte" }], "total_cents": 575 }
+  ] }

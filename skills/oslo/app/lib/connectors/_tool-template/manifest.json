@@ -1,0 +1,4 @@
+{ "id": "counter-pos", "name": "Counter POS (sample tool)", "kind": "orders", "builtBy": "agent",
+  "about": "Orders and customer emails from a fictional point of sale. SAMPLE DATA, no live integration.",
+  "access": "None: reads sample.json. A real tool lists its key in needs", "cost": "Free", "coverage": "Orders since the last sync",
+  "needs": [], "input": "none", "test": "Import, then check that the first order shows on the customer with that email." }

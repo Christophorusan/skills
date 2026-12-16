@@ -112,10 +112,15 @@ ids (`email:<address>`, `phone:<digits>`, `square:C123`) stored next to wallet a
 `fixtures/coffee-shop/` holds a fictional coffee shop (SAMPLE DATA): a contact CSV and one first order.
 `npm test` includes `scripts/coffee-shop-test.mjs`: setup, CSV, channel, order on the right customer, restart, no duplicate.
 
-**Connect a tool** lists what works now (events API, contact and activity CSVs, crypto connectors) and tools with
-no built integration yet (Square, Stripe, Shopify, Calendly, Meta Ads, Mailchimp, Instagram), labelled as such.
-For those, build a small relay with the user's approval that reads the tool's webhook or API and forwards events.
-Never call a tool connected until one real event from it shows up in the app.
+**Connect a tool** opens "Where's your data?". Square, Stripe, Shopify, Calendly, forms, Gmail, Meta Ads, Mailchimp,
+Instagram and "somewhere else" have no built-in integration: each copies a task for you. Build the connector with
+the user from `app/lib/connectors/_tool-template/` (read its README) into `app/lib/connectors/custom/<id>/`. Oslo loads
+it on restart and passes its helpers in `opts.oslo`, so the folder imports nothing from Oslo. Events go through the
+same checks as the events API and keep the tool as their source. Ask before reading anything, keep keys in `app/.env`,
+preview before importing. It counts as connected only when `GET /api/connectors` shows `"verified": true` for it
+(one of its events saved on a person). Past records import as history and don't fire new-customer alerts.
+Disconnect (`POST /api/connector {id, action:"disconnect"|"reconnect"}`) stops syncing and keeps saved events.
+`npm test` includes `scripts/connector-test.mjs`.
 
 Team access (a shared workspace with sign-in, invites and roles; Slack as a separate integration) is designed in
 `references/team-access.md` and not built yet. Say so if asked. Suggest a hosted Postgres such as Supabase

@@ -78,7 +78,9 @@ export function authorizeProtocolEvents(authorization) {
   }
 }
 
-export async function ingestProtocolEvents(db, body) {
+// opts.source: the tool the events came from (a connector id such as "stripe"). Without it they arrived through the
+// events API ("protocol webhook"). Delivery and origin stay separate: an event may also name its own `source`.
+export async function ingestProtocolEvents(db, body, opts = {}) {
   const rule = await db.query('select venue from oslo.first_use_rules where workspace_id = $1', [WS]);
   if (!rule.rows.length) throw fail(409, 'Set up the first-use trigger before connecting the protocol event feed.');
   const events = body.events;
@@ -101,7 +103,9 @@ export async function ingestProtocolEvents(db, body) {
         || (usd !== null && (!Number.isFinite(usd) || usd < 0))) {
       throw fail(400, `Event ${index + 1} needs a stable id, a wallet or customer (email, phone or tool:id), the connected source, an event name and a timestamp. Amount is optional.`);
     }
-    return { event_id: `webhook:${venue}:${id}`, wallet_id: wallet, venue, kind, at, usd, asset, source: 'protocol webhook' };
+    const origin = opts.source || (/^[a-z][a-z0-9_-]{1,31}$/.test(str(event?.source) || '') ? event.source : null);
+    return { event_id: opts.source ? `${opts.source}:${id}` : `webhook:${venue}:${id}`, wallet_id: wallet, venue, kind, at, usd, asset,
+      source: origin || 'protocol webhook' };
   });
   const inserted = [];
   const written = await writeEvents(db, rows, inserted);

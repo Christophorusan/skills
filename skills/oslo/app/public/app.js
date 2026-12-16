@@ -3,7 +3,7 @@ import { mountExample, renderActivity, renderNotice } from './profiles.js?v=2026
 import { mark } from './marks.js?v=20261216a';
 import { connectorPanel } from './sources.js?v=20261216a';
 import { mountWorkspace } from './workspace.js?v=20261216c';
-import { showTools } from './tools.js?v=20261216a';
+import { showTools } from './tools.js?v=20261216d';
 import { showAgent } from './agent.js?v=20261216a';
 import { tracks, trackOf } from './setup.js?v=20261216a';
 let HOME_PREFS = null;
@@ -376,7 +376,7 @@ async function start() {
 }
 const isCrypto = prefs => !prefs?.setup || (prefs.setup.track || (prefs.setup.goal ? 'wallets' : '')) === 'wallets';
 function openTools(prefs) {
-  return showTools({ panel, api, esc, mark, crypto: isCrypto(prefs), showSources: id => showSources(id).catch(e => toast(e.message)),
+  return showTools({ panel, api, esc, mark, toast, onChange: () => loadInbox().catch(() => {}), crypto: isCrypto(prefs), showSources: id => showSources(id).catch(e => toast(e.message)),
     showAgent: () => openAgent().catch(e => toast(e.message)),
     importContacts: () => showImport({ panel, esc, team: allWorkspaces.find(w => w.id === 'team').name, api, showSources, done: async n => { closePanel(); await start(); desk?.contacts(); toast(`Imported ${n} contact${n === 1 ? '' : 's'}`); } }, true) });
 }

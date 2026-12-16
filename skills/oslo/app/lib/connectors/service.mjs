@@ -1,8 +1,9 @@
 // Both the agent and the UI use this service. A source has at most one scheduled query per workspace.
 import { WS } from '../env.mjs';
-import { CONNECTORS, list, missing } from './index.mjs';
+import { CONNECTORS, list, missing, loadErrors } from './index.mjs';
 import { lines, recordRun } from './common.mjs';
 import { parseEvents, writeEvents } from './events-csv.mjs';
+import { ingestProtocolEvents } from '../first-use.mjs';
 
 const csv = { id: 'events-csv', name: 'Event CSV', kind: 'activity', access: 'Local file', cost: 'Free',
   coverage: 'Dated events in your export. Repeated event IDs are skipped.', available: true };
@@ -10,6 +11,8 @@ const sample = 'example-lend';
 const live = id => id !== csv.id && id !== sample;
 const error = (status, message) => Object.assign(new Error(message), { status });
 const key = id => 'sync:' + id;
+const offKey = id => 'off:' + id;
+const isCustom = id => !!CONNECTORS[id]?.manifest?.custom;
 const periods = [0, 15, 60, 360, 1440];
 
 export function connectorService({ db, demo }, { fetchImpl, clock = Date.now } = {}) {
@@ -28,10 +31,16 @@ export function connectorService({ db, demo }, { fetchImpl, clock = Date.now } =
     const { rows } = await db.query('select * from oslo.connector_runs');
     const runs = new Map(rows.map(r => [r.connector, r]));
     const saved = await schedules();
-    return [...list(), csv].map(c => ({
+    const off = new Set((await db.query("select key from oslo.settings where workspace_id = $1 and key like 'off:%' and value = 'true'::jsonb", [WS])).rows.map(r => r.key.slice(4)));
+    // A custom connector counts as connected only once one of its events is saved on a person.
+    const seen = new Map((await db.query(`select source, count(*)::int as n, max(at) as latest from oslo.events where source = any($1) group by source`,
+      [list().filter(c => c.custom).map(c => c.id)])).rows.map(r => [r.source, r]));
+    const out = [...list(), csv].map(c => ({
       ...c, run: runs.get(c.id) || null, busy: busy.has(c.id), refresh: saved[c.id] || null,
-      periods: live(c.id) && !demo ? periods : []
+      periods: live(c.id) && !demo ? periods : [],
+      ...(c.custom ? { off: off.has(c.id), verified: !!seen.get(c.id), events: seen.get(c.id)?.n || 0, latest: seen.get(c.id)?.latest || null } : {})
     }));
+    return [...out, ...loadErrors.map(e => ({ id: 'broken-' + e.folder, name: e.folder, custom: true, broken: e.error, available: false }))];
   }
   async function file(body, write) {
     const { rows, problems } = parseEvents(String(body.csv ?? body.input ?? ''));
@@ -53,7 +62,7 @@ export function connectorService({ db, demo }, { fetchImpl, clock = Date.now } =
       if (!c.discover) throw error(400, 'Discovery is unavailable for this source.');
       return { input: '__discover__' };
     }
-    if (id === sample) return { input: '' };
+    if (id === sample || isCustom(id)) return { input: '' };
     const addresses = [...new Set(lines(input))];
     if (!addresses.length || addresses.length > 20) throw error(400, 'Enter between 1 and 20 addresses.');
     const q = { input: addresses.join('\n') };
@@ -78,14 +87,27 @@ export function connectorService({ db, demo }, { fetchImpl, clock = Date.now } =
   }
   async function execute(body) {
     const { id, action = 'preview' } = body;
-    if (!['preview','discover','import','schedule','sync'].includes(action)) throw error(400, 'Unknown action.');
+    if (!['preview','discover','import','schedule','sync','disconnect','reconnect'].includes(action)) throw error(400, 'Unknown action.');
     if (id === csv.id) {
       if (!['preview','import'].includes(action)) throw error(400, 'Event files are manual.');
       return file(body, action === 'import');
     }
     if (!Object.hasOwn(CONNECTORS, id)) throw error(404, 'Unknown connector.');
     const c = CONNECTORS[id];
+    if (action === 'disconnect' || action === 'reconnect') {
+      if (!isCustom(id) || demo) throw error(400, 'Only connectors built for this workspace can be disconnected here.');
+      const offNow = action === 'disconnect';
+      await db.query(`insert into oslo.settings (workspace_id, key, value) values ($1,$2,$3)
+        on conflict (workspace_id, key) do update set value = excluded.value, updated_at = now()`, [WS, offKey(id), JSON.stringify(offNow)]);
+      const last = (await schedules())[id];
+      if (offNow && last?.minutes) await save(id, last.query, 0);
+      return { id, off: offNow };
+    }
     const write = ['import','schedule','sync'].includes(action);
+    if (write && isCustom(id)) {
+      const off = await db.query("select 1 from oslo.settings where workspace_id = $1 and key = $2 and value = 'true'::jsonb", [WS, offKey(id)]);
+      if (off.rows.length) throw error(400, 'This connector is disconnected. Reconnect it first.');
+    }
     if (write && (demo || !live(id))) throw error(400, 'Live imports require the team workspace. Sample data stays in the examples.');
     const needs = missing(c);
     if (needs.length && id !== sample && action !== 'schedule') {
@@ -108,7 +130,7 @@ export function connectorService({ db, demo }, { fetchImpl, clock = Date.now } =
       const q = action === 'import' ? queryFor(c, body) : last.query;
       const same = last && JSON.stringify([last.query.input, last.query.days]) === JSON.stringify([q.input, q.days]);
       const minutes = same ? last.minutes : 0;
-      const opts = { days: q.days, fetchImpl };
+      const opts = { days: q.days, fetchImpl, oslo: { ingest: ingestProtocolEvents, recordRun } };
       let result;
       try {
         result = id === 'hyperliquid' ? await c.importFills(db, lines(q.input), opts) : await c.run(db, q.input, opts);

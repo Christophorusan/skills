@@ -136,3 +136,8 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f2ee;
 .rhead{column-gap:12px}
 .rhead{grid-template-columns:44px minmax(0,1fr) 76px 76px 128px}
 .os-name .muted{color:#6f6e6a}
+/* Where's your data: agent task and built connectors */
+.os-steps{margin:8px 0 12px;padding-left:20px;line-height:1.6}
+.os-field{display:grid;gap:6px;margin:10px 0;font-size:13px;font-weight:600}
+.os-field input{font:inherit;font-weight:400;padding:9px 11px;border:1px solid var(--line,#e6e3dc);border-radius:10px;background:transparent;color:inherit}
+.os-preview .os-tool{cursor:default}
