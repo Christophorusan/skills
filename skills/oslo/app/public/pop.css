@@ -117,3 +117,5 @@ html[data-theme=pop] .os-stagepath .pill{background:var(--p-lav);color:#000}html
 html[data-theme=pop] .os-group.on{outline-color:var(--p-yellow)}html[data-theme=pop] .os-face{color:#000}
 html[data-theme=pop] .os-cbar{background:#15151a}html[data-theme=pop] .os-cbar [data-del]{border-color:var(--p-orange);color:var(--p-orange)}html[data-theme=pop] .os-cbar .btn[data-del]{color:var(--p-orange)!important}html[data-theme=pop] .os-cbar .btn[data-del][data-sure=yes]{background:var(--p-orange)!important;color:#000!important}
 html[data-theme=pop] .os-ctable input[type=checkbox]{accent-color:var(--p-yellow)}
+html[data-theme=pop] .os-guidebar span{background:var(--p-green)}html[data-theme=pop] .os-guide li.done .os-ghead i{background:var(--p-green);border-color:var(--p-green);color:#000}
+html[data-theme=pop] .os-guide li.open{outline:1px solid #2c2c35}html[data-theme=pop] .os-tracks input[type=checkbox]{position:absolute;opacity:0}

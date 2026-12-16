@@ -80,6 +80,27 @@ try {
   ok((await a.get('/api/ranking?by=magic')).error, 'unknown ranking is refused');
   const wk2 = await a.get('/api/week');
   ok(wk2.money === 'Sales' && wk2.metrics[0].value > 0 && wk2.metrics.find(m => m.label === 'Came back').value === 1, 'this week: sales and who came back, in the sector\'s words');
+  // Setup guide: chapters tick themselves off from what Oslo sees; Organize saves priority and groups; alerts and signals.
+  let gd = await a.get('/api/guide');
+  ok(gd.total === 6 && gd.chapters.find(c => c.id === 'contacts').done && !gd.chapters.find(c => c.id === 'organize').done, 'guide: contacts done, organize not yet');
+  const org = await a.get('/api/organize');
+  ok(org.suggestions.length > 0 && org.suggestions.every(x => x.count >= 2), 'organize suggests groups from the data, each with a count');
+  ok((await a.post('/api/organize', { action: 'priority', factors: ['spent', 'recent', 'reach', 'often'] })).status === 400, 'priority takes at most three factors');
+  await a.post('/api/organize', { action: 'priority', factors: ['spent', 'recent'] });
+  await a.post('/api/organize', { action: 'addGroup', group: org.suggestions[0] });
+  const pr = await a.get('/api/ranking?list=priority');
+  ok(pr.rows[0].score >= pr.rows.at(-1).score && /spent with you/.test(pr.rows[0].why), 'priority ranking uses what matters and says why');
+  ok((await a.get('/api/customer-groups')).groups.some(x => x.saved && x.name === org.suggestions[0].name), 'saved group shows in Contacts, Groups');
+  await a.post('/api/alerts', { on: ['first', 'added', 'signal'] });
+  const al = await a.get('/api/alerts');
+  ok(al.on.length === 3 && al.items.some(i => i.kind === 'added'), 'alerts catch what was switched on');
+  ok((await a.post('/api/alerts', { on: ['everything'] })).status === 400, 'unknown alerts are refused');
+  const sg = await a.get('/api/signals');
+  ok(Array.isArray(sg.items) && sg.suggested.length === 3, 'signals page lists activity elsewhere and sector suggestions');
+  gd = await a.get('/api/guide');
+  ok(gd.chapters.find(c => c.id === 'organize').done && gd.chapters.find(c => c.id === 'triggers').done, 'guide: organize and triggers tick off');
+  await a.post('/api/guide', { action: 'finish' });
+  ok((await a.get('/api/guide')).chapters.find(c => c.id === 'yours').done, 'guide can be finished');
   // Deleting rows: selected contacts and their stage history go; asking for none or too many is refused.
   const tmp = 'name,email\nSample Del One,del1@example.com\nSample Del Two,del2@example.com\n';
   await a.post('/api/contacts/import', { action: 'import', csv: tmp });

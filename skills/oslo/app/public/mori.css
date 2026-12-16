@@ -185,3 +185,13 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f2ee;
 .os-cbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
 .os-cbar [data-del]{border-color:var(--warn);color:var(--warn)}.os-cbar [data-del][data-sure=yes]{background:var(--warn);color:#fff}
 .os-ctable td .pill{text-transform:capitalize;color:#000}
+/* Setup guide */
+.os-guidebar{height:6px;border-radius:3px;background:var(--line);margin:0 0 12px;overflow:hidden}.os-guidebar span{display:block;height:100%;background:var(--good)}
+.os-guide{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.os-guide li{padding:0}
+.os-ghead{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:14px 16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.os-ghead i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);font-style:normal;font-weight:700;font-size:13px}
+.os-guide li.done .os-ghead i{background:var(--good);border-color:var(--good);color:#fff}.os-ghead b{display:block}.os-ghead small{color:var(--muted);font-size:13px}
+.os-gbody{padding:0 16px 16px 58px}.os-gbody h4{margin:14px 0 4px}
+.os-saved,.os-suggest{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.os-x{background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:15px}
+.os-siglist{margin:6px 0 10px;padding-left:18px}
+.os-guide li.os-tile{min-height:0;padding:0}

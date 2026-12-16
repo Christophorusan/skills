@@ -116,7 +116,11 @@ const brief = ({ c, own }) => ({ key: c.id, name: nameOf(c), stage: c.stage, own
   wallet: c.email ? 'email:' + c.email : c.wallets?.[0] || null,
   detail: own.length ? `${own.length} ${own.length === 1 ? 'purchase' : 'purchases'} · last ${since(days(own[0].at))}${money(spentOf(own))}` : (c.company || label(c.stage)) });
 
-export async function customerGroups(db, sector) {
+// A saved group is a simple rule over contact fields, picked from Organize's suggestions or added by an agent.
+export const groupTest = r => p => r.field === 'source' ? (p.c.source || '') === r.value : r.field === 'tag' ? (p.c.tags || []).includes(r.value)
+  : r.field === 'stage' ? p.c.stage === r.value : r.field === 'noowner' ? !p.c.pic : r.field === 'owner' ? p.c.pic === r.value
+  : r.field === 'company' ? !!p.c.company : r.field === 'unreachable' ? !reachable(p.c) : false;
+export async function customerGroups(db, sector, custom = []) {
   const g = sector?.groups || {}, n = g.names || {}, now = Date.now();
   const all = (await people(db)).filter(p => !p.c.opted_out && p.c.stage !== 'excluded');
   const buyers = all.filter(p => p.own.length);
@@ -132,17 +136,37 @@ export async function customerGroups(db, sector) {
     ['never', n.never || 'Never bought', 'In your contacts with no purchase yet', p => !p.own.length && !CUSTOMER.includes(p.c.stage)]
   ];
   return { people: sector?.people || 'Customers', total: all.length, buyers: buyers.length, checkedAt: new Date(now).toISOString(),
-    groups: defs.map(([id, name, rule, test]) => { const m = all.filter(test); return { id, name, rule, count: m.length, members: m.slice(0, 50).map(brief) }; }),
+    groups: [...defs, ...custom.map(r => [r.id, r.name, r.about || r.name, groupTest(r), true])].map(([id, name, rule, test, saved]) => { const m = all.filter(test); return { id, name, rule, saved: !!saved, count: m.length, members: m.slice(0, 50).map(brief) }; }),
     note: 'Groups are rules over your own data, worked out each time you open the page. Ask your agent to add one or change a rule.' };
 }
 
 // Customers: best by value, most recent or most at risk. Prospects: people who haven't bought from you, ranked by
 // their activity elsewhere (a signal you sent in) and whether you can reach them. Every row says why it's there.
-export async function ranking(db, { by = 'value', list = 'customers', limit = 100 } = {}, sector) {
+// What matters, chosen in Organize: each factor scores 0-1, the chosen ones are averaged into 0-100.
+export const FACTORS = { spent: 'Spent with you', recent: 'Recent activity', often: 'Comes often', elsewhere: 'Activity elsewhere', reach: 'Can reach them', source: 'From a source you choose' };
+function priorityOf(all, factors, source) {
+  const maxSpent = Math.max(1, ...all.map(p => spentOf(p.own))), maxCount = Math.max(1, ...all.map(p => p.own.length));
+  const d90 = Date.now() - 90 * DAY;
+  const otherOf = p => p.ev.filter(e => !p.own.includes(e) && new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
+  const maxOther = Math.max(1, ...all.map(otherOf));
+  return all.map(p => {
+    const lastAt = p.last?.at;
+    const parts = { spent: Math.log1p(spentOf(p.own)) / Math.log1p(maxSpent), recent: lastAt ? Math.max(0, 1 - days(lastAt) / 90) : 0,
+      often: p.own.length / maxCount, elsewhere: Math.log1p(otherOf(p)) / Math.log1p(maxOther), reach: reachable(p.c) ? 1 : 0,
+      source: source && (p.c.source || '') === source ? 1 : 0 };
+    const used = factors.filter(f => f in parts);
+    const score = used.length ? Math.round(100 * used.reduce((s, f) => s + parts[f], 0) / used.length) : 0;
+    const why = used.map(f => `${FACTORS[f].replace('From a source you choose', 'from ' + (source || 'source')).toLowerCase()} ${Math.round(parts[f] * 100)}`).join(' · ');
+    return { ...brief(p), score, why };
+  });
+}
+export async function ranking(db, { by = 'value', list = 'customers', limit = 100, factors = [], source = null } = {}, sector) {
   const all = (await people(db)).filter(p => !p.c.opted_out && p.c.stage !== 'excluded');
   const now = Date.now(), d90 = now - 90 * DAY;
   let rows;
-  if (list === 'prospects') {
+  if (list === 'priority') {
+    rows = priorityOf(all, factors.length ? factors : ['spent', 'recent', 'reach'], source);
+  } else if (list === 'prospects') {
     rows = all.filter(p => !p.own.length && !CUSTOMER.includes(p.c.stage)).map(p => {
       const other = p.ev.filter(e => !p.own.includes(e));
       const value = other.filter(e => new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
@@ -163,7 +187,8 @@ export async function ranking(db, { by = 'value', list = 'customers', limit = 10
   }
   rows.sort((a, b) => b.score - a.score);
   return { list, by, people: sector?.people || 'Customers', total: rows.length, rows: rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r })),
-    how: list === 'prospects' ? 'Prospects: no purchase from you yet. Score = activity elsewhere in 90 days (60%), how recent (25%), and whether you can reach them (15%). Activity elsewhere is a signal, never a purchase.'
+    how: list === 'priority' ? `Priority: what you said matters most (${(factors.length ? factors : ['spent', 'recent', 'reach']).map(f => FACTORS[f]).join(', ')}), each 0-100, averaged. Change it in Setup, Organize.`
+      : list === 'prospects' ? 'Prospects: no purchase from you yet. Score = activity elsewhere in 90 days (60%), how recent (25%), and whether you can reach them (15%). Activity elsewhere is a signal, never a purchase.'
       : { value: 'Value: total spent with you, then number of purchases.', recent: 'Recent: most recent purchase first.', risk: 'At risk: people who bought more than once and have gone quiet the longest, weighted by what they spend.' }[by] };
 }
 
@@ -254,3 +279,5 @@ export async function removeSample(db) {
   const ev = await db.query(`delete from oslo.events where source = 'sample' returning event_id`);
   return { contacts: rows.length, events: ev.rows.length };
 }
+
+export { people, TALKING, CUSTOMER, nameOf, days, since, money, label, spentOf, reachable, brief };

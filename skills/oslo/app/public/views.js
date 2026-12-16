@@ -153,8 +153,9 @@ export async function renderGroups(el, ctx, open = null) {
 
 export async function renderRanking(el, ctx, list = 'customers', by = 'value', chosen = false) {
   const { api, esc } = ctx;
+  if (!chosen && list === 'customers' && (await api('/api/organize')).priority?.factors?.length) list = 'priority';
   const [r, sample] = await Promise.all([api(`/api/ranking?list=${list}&by=${by}`), hasSample(api), loadOrder(api)]);
-  const tabs = `<div class="os-chips">${[['customers', r.people], ['prospects', 'Prospects']].map(([id, t]) => `<button class="os-chip ${id === list ? 'on' : ''}" data-list="${id}">${esc(t)}</button>`).join('')}
+  const tabs = `<div class="os-chips">${[['priority', 'Priority'], ['customers', r.people], ['prospects', 'Prospects']].map(([id, t]) => `<button class="os-chip ${id === list ? 'on' : ''}" data-list="${id}">${esc(t)}</button>`).join('')}
     ${list === 'customers' ? `<span class="os-sep"></span>${[['value', 'Value'], ['recent', 'Recent'], ['risk', 'At risk']].map(([id, t]) => `<button class="os-chip ${id === by ? 'on' : ''}" data-by="${id}">${t}</button>`).join('')}` : ''}</div>`;
   // Contacts but no purchases yet (a protocol before launch, a new agency): open on prospects instead.
   if (!r.total && list === 'customers' && !chosen && (await api('/api/agent')).counts.contacts) return renderRanking(el, ctx, 'prospects', 'value');
@@ -164,8 +165,8 @@ export async function renderRanking(el, ctx, list = 'customers', by = 'value', c
       : list === 'customers' ? startHere(esc, `Your ${r.people.toLowerCase()} ranked by what they spend, how recently they came and who's slipping away. It fills in once orders, bookings or payments reach Oslo.`)
       : `<div class="os-tile"><h3>No prospects yet</h3><p class="muted">Prospects are contacts who haven't bought yet, ranked by activity your agent sends in from elsewhere and whether you can reach them.</p><button class="btn" data-agent-task="leads">Find prospects with my agent</button></div>`);
   } else {
-    el.innerHTML = `${sampleBar(esc, sample)}${tabs}<p class="os-hint">${r.total} ${list === 'customers' ? esc(r.people.toLowerCase()) : 'prospects'}${r.total > r.rows.length ? `, top ${r.rows.length}` : ''} · ${esc(r.how)}</p>
-      <div class="os-tile os-mlist">${r.rows.map(m => row(esc, m, `<span class="os-rank">${list === 'prospects' ? `<b>${m.score}</b>/100` : '#' + m.rank}</span>`)).join('')}</div>`;
+    el.innerHTML = `${sampleBar(esc, sample)}${tabs}<p class="os-hint">${r.total} ${list === 'customers' ? esc(r.people.toLowerCase()) : list === 'priority' ? 'contacts' : 'prospects'}${r.total > r.rows.length ? `, top ${r.rows.length}` : ''} · ${esc(r.how)}</p>
+      <div class="os-tile os-mlist">${r.rows.map(m => row(esc, m, `<span class="os-rank">${list !== 'customers' ? `<b>${m.score}</b>/100` : '#' + m.rank}</span>`)).join('')}</div>`;
   }
   el.querySelectorAll('[data-list]').forEach(b => b.onclick = () => renderRanking(el, ctx, b.dataset.list, 'value', true));
   el.querySelectorAll('[data-by]').forEach(b => b.onclick = () => renderRanking(el, ctx, list, b.dataset.by, true));
@@ -187,6 +188,92 @@ export async function renderWeek(el, ctx) {
       <div class="os-stagekey">${order.map(s => `<span><i style="background:${stageBg(s)}"></i>${esc(label(s))} <b>${w.stages[s]}</b></span>`).join('')}</div></div>
     <p class="muted">${esc(w.note)}</p>`;
   bind(el, ctx);
+}
+
+// --- Setup guide: six chapters from empty to useful. Each ticks itself off when Oslo can see the work is done. ----
+export async function renderGuide(el, ctx, open = null) {
+  const { api, esc } = ctx;
+  const [g, info] = await Promise.all([api('/api/guide'), api('/api/agent')]);
+  const cur = open || g.chapters.find(c => !c.done)?.id || 'yours';
+  const body = await chapterBody(cur, ctx, info);
+  el.innerHTML = `<p class="os-hint">${g.done} of ${g.total} done · each step ticks itself off when Oslo sees it working. Skip any step and come back later.</p>
+    <div class="os-guidebar"><span style="width:${Math.round(100 * g.done / g.total)}%"></span></div>
+    <ol class="os-guide">${g.chapters.map((c, n) => `<li class="os-tile ${c.done ? 'done' : ''} ${c.id === cur ? 'open' : ''}">
+      <button class="os-ghead" data-ch="${c.id}"><i aria-hidden="true">${c.done ? '✓' : n + 1}</i><span><b>${esc(c.title)}</b><small>${esc(c.about)}</small></span><small class="muted">${esc(c.detail)}</small></button>
+      ${c.id === cur ? `<div class="os-gbody">${body}</div>` : ''}</li>`).join('')}</ol>`;
+  el.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => renderGuide(el, ctx, b.dataset.ch === cur ? '__none' : b.dataset.ch));
+  const again = () => renderGuide(el, ctx, cur);
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ({ agent: ctx.openAgent, tools: ctx.openTools, theme: () => { ctx.theme(); again(); } })[b.dataset.go]?.());
+  // Organize: what matters (up to 3) and suggested groups.
+  el.querySelectorAll('[data-factor]').forEach(b => b.onchange = () => { const on = el.querySelectorAll('[data-factor]:checked'); if (on.length > 3) b.checked = false; });
+  el.querySelector('[data-save-priority]')?.addEventListener('click', async e => {
+    const factors = [...el.querySelectorAll('[data-factor]:checked')].map(x => x.value), source = el.querySelector('[data-psource]')?.value || null;
+    try { await api('/api/organize', { action: 'priority', factors, source: factors.includes('source') ? source : null }); ctx.toast('Saved. Your ranking now has a Priority view.'); await ctx.changed(); } catch (err) { ctx.toast(err.message); }
+  });
+  el.querySelectorAll('[data-addgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'addGroup', group: JSON.parse(b.dataset.addgroup) }); ctx.toast('Group saved in Contacts'); await ctx.changed(); });
+  el.querySelectorAll('[data-rmgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'removeGroup', id: b.dataset.rmgroup }); again(); });
+  el.querySelector('[data-save-alerts]')?.addEventListener('click', async () => { await api('/api/alerts', { on: [...el.querySelectorAll('[data-alert]:checked')].map(x => x.value) }); ctx.toast('Saved. Alerts show on the Signals page.'); await ctx.changed(); });
+  el.querySelector('[data-finish]')?.addEventListener('click', async () => { await api('/api/guide', { action: 'finish' }); ctx.toast('Setup finished. Change anything any time.'); await ctx.changed(); });
+  bindOpen(el, ctx); bind(el, ctx);
+}
+
+async function chapterBody(id, ctx, info) {
+  const { api, esc } = ctx, btn = (attr, t, primary) => `<button class="btn ${primary ? 'primary' : ''}" ${attr}>${esc(t)}</button>`;
+  if (id === 'backend') {
+    const local = info.workspace.storage.kind === 'local';
+    return `<div class="os-kv"><span>Your data</span><span>${local ? `On this computer, in <code>${esc(info.workspace.storage.dir)}</code>. Nothing leaves it unless you connect something.` : 'In your shared Postgres database.'}</span>
+      <span>Your agent</span><span>Claude Code or Codex on this computer is the remote control: it imports, connects tools and changes settings through Oslo's API, asking you first.</span></div>
+      <p>${btn('data-go="agent"', 'Connect my agent', true)} ${btn('data-agent-task="cloud"', 'Share with my team instead')}</p>
+      <p class="muted">Done when your agent checks in. A team can move to shared Postgres later without losing anything.</p>`;
+  }
+  if (id === 'contacts') return `<p>Your agent finds your contacts wherever they are (a spreadsheet, a CRM, your phone), maps the columns and shows you the first rows before importing.</p>
+      <p>${btn('data-agent-task="contacts"', 'Bring in contacts with my agent', true)} ${info.counts.contacts ? '' : btn('data-sample="load"', 'Try with sample data')}</p>`;
+  if (id === 'organize') {
+    const o = await api('/api/organize'), on = o.priority?.factors || [];
+    const sources = o.suggestions.filter(x => x.field === 'source').map(x => x.value);
+    return `<h4>1. What matters most in your list?</h4><p class="muted">Pick up to three. Oslo turns them into a Priority score, so the long list sorts itself.</p>
+      <div class="os-tracks">${Object.entries(o.factors).map(([k, t]) => `<label><input type="checkbox" data-factor value="${k}" ${on.includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div>
+      ${sources.length || o.priority?.source ? `<p class="muted">Source to favour: <select data-psource>${[...new Set([o.priority?.source, ...sources].filter(Boolean))].map(v => `<option ${v === o.priority?.source ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></p>` : ''}
+      <p>${btn('data-save-priority', 'Save what matters', true)}</p>
+      <h4>2. Groups for the long list</h4><p class="muted">Suggested from your ${o.total} contacts. Saved groups appear in Contacts, Groups, next to the built-in ones.</p>
+      ${o.groups.length ? `<div class="os-saved">${o.groups.map(x => `<span class="os-chip on">${esc(x.name)} <button class="os-x" data-rmgroup="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">×</button></span>`).join('')}</div>` : ''}
+      ${o.suggestions.length ? `<div class="os-suggest">${o.suggestions.map(x => `<button class="os-chip" data-addgroup='${esc(JSON.stringify(x))}'>+ ${esc(x.name)} <b>${x.count}</b></button>`).join('')}</div>` : '<p class="muted">No suggestions yet. Bring in contacts with sources, tags or owners and they appear here.</p>'}
+      <h4>3. Stages and owners</h4><p class="muted">Your stages came from your sector. Ask your agent to rename or add them, or to share out owners.</p>
+      <p>${btn('data-agent-task="stages"', 'Change stages with my agent')}</p>`;
+  }
+  if (id === 'connectors') {
+    const sector = (await api('/api/sectors')).find(x => x.name === info.workspace.sector);
+    return `<p>Connect where people <b>buy or book</b> (Square, Stripe, Shopify, Calendly…) so Oslo knows who your customers are, and where your <b>signals</b> come from.</p>
+      <p>${btn('data-go="tools"', "Where's your data?", true)}</p>
+      ${sector?.signals?.length ? `<p class="muted">Signals worth connecting for ${esc(sector.name.toLowerCase())}:</p><ul class="os-siglist">${sector.signals.map(([, n, a]) => `<li><b>${esc(n)}</b> <span class="muted">· ${esc(a)}</span></li>`).join('')}</ul>
+      <p>${btn('data-agent-task="tool"', 'Have my agent connect a signal')}</p>` : ''}`;
+  }
+  if (id === 'triggers') {
+    const a = await api('/api/alerts');
+    return `<p>Choose what Oslo should flag. Alerts appear on the Signals page; Oslo never contacts anyone.</p>
+      <div class="os-tracks">${Object.entries(a.names).map(([k, t]) => `<label><input type="checkbox" data-alert value="${k}" ${a.on.includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div>
+      <p>${btn('data-save-alerts', 'Save alerts', true)}</p>`;
+  }
+  return `<p>Everything works now. Make it yours: pin what you look at most to Home, add channels for the lists you care about, choose a look.</p>
+    <p>${btn('data-agent-task="channel"', 'Add a channel or change Home with my agent')} ${btn('data-go="theme"', 'Switch light or black')}</p>
+    <p>${btn('data-finish', 'Finish setup', true)}</p><p class="muted">You can reopen this guide from Workspace setup.</p>`;
+}
+
+// Signals (Explore): activity elsewhere, plus what the chosen triggers caught this week.
+export async function renderSignals(el, ctx) {
+  const { api, esc } = ctx;
+  const [sg, al] = await Promise.all([api('/api/signals'), api('/api/alerts'), loadOrder(api)]);
+  el.innerHTML = `<div class="os-tile"><h3>Alerts this week <small class="muted">· ${al.total}</small></h3>
+      ${!al.on.length ? `<p class="muted">No alerts on yet. Choose them in Setup, Triggers.</p><p><button class="btn" data-guide>Choose alerts</button></p>`
+        : al.items.length ? `<div class="os-mlist">${al.items.slice(0, 12).map(m => row(esc, { ...m, why: `${al.names[m.kind]}: ${m.what}` })).join('')}</div>` : '<p class="muted">Nothing caught in the last 7 days.</p>'}</div>
+    <div class="os-tile"><h3>Signals <small class="muted">· ${sg.total}</small></h3>
+      ${sg.kinds.length ? `<div class="os-groups">${sg.kinds.map(k => `<div class="os-tile os-group"><span class="os-count">${k.count}</span><b>${esc(label(k.kind))}</b><small>${esc(k.sources.map(label).join(', '))}${k.usd ? ' · ' + usd(k.usd) : ''} · latest ${esc(ago(k.latest))}</small></div>`).join('')}</div>
+        <div class="os-mlist">${sg.items.slice(0, 20).map(m => row(esc, { ...m, why: m.what })).join('')}</div>`
+        : `<p class="muted">No signals yet.</p>`}
+      ${sg.suggested.length ? `<p class="muted">Worth watching: ${sg.suggested.map(([, n]) => esc(n)).join(', ')}.</p><p><button class="btn" data-agent-task="tool">Connect a signal with my agent</button></p>` : ''}
+      <p class="muted">${esc(sg.note)}</p></div>`;
+  el.querySelector('[data-guide]')?.addEventListener('click', () => ctx.go?.('guide'));
+  bindOpen(el, ctx); bind(el, ctx);
 }
 
 // Where data lives, what an agent can see, how to disconnect, and a backup file.

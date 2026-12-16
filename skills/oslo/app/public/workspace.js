@@ -1,7 +1,7 @@
-import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216k';
-import { sectorOf } from './sectors.js?v=20261216k';
-import { mountExample, profiles } from './profiles.js?v=20261216k';
-import { mark } from './marks.js?v=20261216k';
+import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216m';
+import { sectorOf } from './sectors.js?v=20261216m';
+import { mountExample, profiles } from './profiles.js?v=20261216m';
+import { mark } from './marks.js?v=20261216m';
 
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -34,8 +34,9 @@ export function mountWorkspace(root, actions = {}) {
   const [, firstLabel, trackPeople] = tracks[track];
   const peopleLabel = sector ? (track === 'wallets' ? 'Recent wallets' : sector.people) : trackPeople;
   const person = sector ? sector.person : track === 'wallets' ? 'wallet' : 'customer';
-  const PAGES = ['week','followups','ranking','working','leads'];
-  const titles = {week:'This week',followups:'Follow-ups',groups:'Groups',ranking:person.charAt(0).toUpperCase()+person.slice(1)+' ranking',working:"What's working",leads:'Find new leads'};
+  const PAGES = ['guide','week','followups','signals','ranking','working','leads'];
+  const guide = actions.guide, guiding = !!guide && guide.done < guide.total && !guide.chapters?.find(c=>c.id==='yours')?.done;
+  const titles = {guide:'Setup guide',signals:'Signals',week:'This week',followups:'Follow-ups',groups:'Groups',ranking:person.charAt(0).toUpperCase()+person.slice(1)+' ranking',working:"What's working",leads:'Find new leads'};
   const crypto = sample || track === 'wallets';
   const builtins = sample ? sampleChannels : crypto ? liveChannels : [['unassigned', 'Needs an owner']];
   const key = 'oslo.desk.v1.' + (actions.id || 'article');
@@ -83,7 +84,8 @@ export function mountWorkspace(root, actions = {}) {
     const heading = `<span><strong>${escape(name)}</strong><small>${sample ? 'Example workspace' : 'Oslo workspace'}</small></span>`;
     rail.innerHTML = `${actions.switcher ? jump('switch',heading+'<span>⌄</span>','os-brand','aria-label="Switch workspace"') : `<div class="os-brand">${heading}</div>`}
       ${nav('home','Home')}
-      ${!sample ? PAGES.map(id=>nav(id,titles[id])).join('') : ''}
+      ${!sample && guiding ? nav('guide',`Set up Oslo`,`${guide.done}/${guide.total}`) : ''}
+      ${!sample ? PAGES.filter(id=>id!=='guide').map(id=>nav(id,titles[id])).join('') : ''}
       ${!sample ? `<div class="os-section">${escape(sector && sector.people !== 'Contacts' ? sector.people : 'People')}</div>` : ''}
       ${!sample ? nav('contacts','Contacts',state.contacts.length>=200?'200+':state.contacts.length) : ''}
       ${nav('people', sample ? 'Profiles' : 'Recent activity',rows.length)}
@@ -97,6 +99,7 @@ export function mountWorkspace(root, actions = {}) {
       ${sample ? nav('sources','Connectors') : jump('connectTool',"<span>Where's your data?</span>",'os-navitem')}
       ${!sample ? jump('yourData','<span>Your data</span>','os-navitem') : ''}
       ${!sample && crypto ? nav('triggers','Triggers') : ''}
+      ${!sample && !guiding && guide ? nav('guide','Setup guide') : ''}
       ${jump('setup',sample ? 'Set up my protocol →' : 'Workspace setup','os-link')}
       ${actions.theme ? jump('theme',document.documentElement.dataset.theme==='pop' ? 'Light theme' : 'Black theme','os-navitem') : ''}</div>`;
   }

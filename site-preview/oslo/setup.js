@@ -1,5 +1,5 @@
-import { mark } from './marks.js?v=20261216k';
-import { SECTORS, sectorOf } from './sectors.js?v=20261216k';
+import { mark } from './marks.js?v=20261216m';
+import { SECTORS, sectorOf } from './sectors.js?v=20261216m';
 
 // Home layouts by focus. Wallet activity keeps the protocol layout; everything else starts with people.
 const goals = {
@@ -44,7 +44,7 @@ If you can't run commands or reach localhost from where you are, say so and ask 
 }
 
 // First run, one question per screen, like setting up a new phone: sector -> kind of business -> name ->
-// what counts as a customer -> starting stages -> what to do first. Every answer shapes the next screen.
+// what counts as a customer -> starting stages. Every answer shapes the next screen.
 // Changing the stages, importing or connecting tools happens later, through the person's agent.
 export function openSetup({ initial, name, preview, save, example, skip }) {
   if (document.querySelector('.os-welcome')) return;
@@ -59,7 +59,8 @@ export function openSetup({ initial, name, preview, save, example, skip }) {
   dlg.oncancel = e => {e.preventDefault(); if (!busy) close();};
   const close = () => {dlg.close();skip?.();};
   const sec = () => sectorOf(plan.sector) || sectorOf('other');
-  const steps = ['sector','kind','name','moment','stages',...(preview?[]:['first'])];
+  // Five questions, then the setup guide walks through the rest (backend, contacts, organize, connectors, triggers).
+  const steps = ['sector','kind','name','moment','stages'];
   const dots = () => `<div class="os-dots" aria-label="Step ${step+1} of ${steps.length}">${steps.map((_,n)=>`<i class="${n<=step?'on':''}"></i>`).join('')}</div>`;
   const chip = (name, value, on, text) => `<label><input type="radio" name="${name}" value="${esc(value)}" ${on?'checked':''}>${esc(text)}</label>`;
   const screens = {

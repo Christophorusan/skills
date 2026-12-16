@@ -94,6 +94,10 @@ Use the same API as the app. Send the workspace header for every request.
 | Contacts | `GET /api/contacts` (id, name, email, company, source, stage, owner, tags, opted_out, last activity) |
 | Sectors | `GET /api/sectors` (the welcome's sector templates: words, starting stages, group names and thresholds; source: app/public/sectors.js) |
 | Delete contacts | `POST /api/contacts/delete {"ids":[...]}` (1 to 1000; removes the contacts and their stage history, keeps past events; back up first with `GET /api/export`, it can't be undone) |
+| Setup guide | `GET /api/guide` (six chapters, each done when Oslo sees it), `POST /api/guide {"action":"finish"\|"reopen"}` |
+| Organize | `GET /api/organize` (factors, saved priority, saved groups, suggestions from the data); `POST /api/organize` with `{"action":"priority","factors":[up to 3],"source"?}`, `{"action":"addGroup","group":{field,value,name}}` or `{"action":"removeGroup","id"}` |
+| Alerts | `GET /api/alerts` (what the chosen triggers caught in 7 days), `POST /api/alerts {"on":["first","quiet","big","added","signal"]}` |
+| Signals | `GET /api/signals` (activity elsewhere by kind, newest first, plus the sector's suggested signals) |
 | Customer groups | `GET /api/customer-groups` (new, regulars, big spenders, at risk, in conversation, never bought, in the sector's words, with each rule) |
 | Ranking | `GET /api/ranking?list=customers&by=value\|recent\|risk` or `?list=prospects` (every row says why; prospects use activity elsewhere, never counted as a purchase) |
 | This week | `GET /api/week` (money, new customers, came back, contacted, added; vs the week before; where everyone is by stage) |
@@ -243,3 +247,7 @@ The welcome asks for a sector (finance, hospitality, retail, professional servic
 - Starting stages apply until `stages:` is written in `app/oslo.config.yaml`. The team's own stages always win, and stages contacts already use are kept.
 - To change the sector later, POST `/api/home` with the whole prefs object and a new `setup.sector`. Read it back from `GET /api/agent` (`workspace.sector`, `workspace.people`, `workspace.stages`).
 - Groups live inside Contacts (Groups / All contacts), like a CRM's saved views. Channels stay as the lists people pin.
+
+## Setup guide
+
+After the welcome, Oslo opens a guide with six chapters: Backend (where data lives, agent connected), Bring in contacts, Organize (what matters, saved groups, stages), Connectors (where people buy or book, plus signals), Triggers & signals (alerts) and Make it yours. Each chapter ticks itself off from what Oslo can see. As the agent, check `GET /api/guide` and help with the first chapter that isn't done. The plan for the other modules (roadmap, community, socials, analytics, conversations) is in `references/modules-plan.md`.

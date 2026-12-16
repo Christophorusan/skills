@@ -1,12 +1,12 @@
-import { showImport } from './import.js?v=20261216k';
-import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216k';
-import { mark } from './marks.js?v=20261216k';
-import { connectorPanel } from './sources.js?v=20261216k';
-import { mountWorkspace } from './workspace.js?v=20261216k';
-import { showTools } from './tools.js?v=20261216k';
-import { showAgent, showTask } from './agent.js?v=20261216k';
-import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek } from './views.js?v=20261216k';
-import { tracks, trackOf } from './setup.js?v=20261216k';
+import { showImport } from './import.js?v=20261216m';
+import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216m';
+import { mark } from './marks.js?v=20261216m';
+import { connectorPanel } from './sources.js?v=20261216m';
+import { mountWorkspace } from './workspace.js?v=20261216m';
+import { showTools } from './tools.js?v=20261216m';
+import { showAgent, showTask } from './agent.js?v=20261216m';
+import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek, renderGuide, renderSignals } from './views.js?v=20261216m';
+import { tracks, trackOf } from './setup.js?v=20261216m';
 let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
@@ -313,10 +313,10 @@ async function start() {
   const wss = await api('/api/workspaces');
   if (seq !== revision) return;
   if (!wss.some(w => w.id === WSID)) WSID = 'team';
-  const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary'), WSID === 'team' ? api('/api/home') : Promise.resolve(null)]);
+  const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary'), WSID === 'team' ? api('/api/home') : Promise.resolve(null), WSID === 'team' ? api('/api/guide').catch(() => null) : Promise.resolve(null)]);
   if (seq !== revision) return;
   [CFG, CAT, LAYOUT, spotlight, sources, firstUse] = data;
-  const homePrefs = data[6];
+  const homePrefs = data[6], guide = data[7];
   HOME_PREFS = homePrefs;
   if (WSID === 'team') updateAlert(firstUse);
   $('#first-use-mobile').hidden = WSID !== 'team';
@@ -337,7 +337,7 @@ async function start() {
     const firstTime = !homePrefs?.setup;
     await api('/api/home',{prefs});
     await start();
-    if (firstTime && prefs.setup?.first) desk?.go(prefs.setup.first);
+    if (firstTime) desk?.go('guide');
   };
   const setup=async()=>{
     if (WSID!=='team') {views.team='users';await switchTo('team');}
@@ -353,7 +353,7 @@ async function start() {
   }},contactsOnly);
   desk = mountWorkspace($('#desk'), {
     live: WSID === 'team', id: WSID, name: WSID === 'demo' ? 'Hyperliquid' : cur.name,
-    count: () => firstUse?.count || 0, trigger:firstUse, sourcesList:sources,
+    count: () => firstUse?.count || 0, guide, trigger:firstUse, sourcesList:sources,
     switcher: rect => openMenu(rect.left + 8, rect.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === WSID, run: () => switchTo(w.id) }))]),
     setup, configure, skipSetup, example:()=>{skipSetup();views.demo='users';switchTo('demo');},
     sources: id=>showSources(id).catch(e=>toast(e.message)), triggers: () => showFirstUse(true).catch(e => toast(e.message)),
@@ -366,7 +366,7 @@ async function start() {
     connectAgent: () => openAgent().catch(e => toast(e.message)),
     agentTask: id => openTask(id).catch(e => toast(e.message)),
     yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
-    view: (page, el, prefs) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page)),
+    view: (page, el, prefs) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek, guide: renderGuide, signals: renderSignals }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page)),
     agentCheck: WSID === 'team' ? await api('/api/agent-check').catch(() => null) : null,
     savePrefs: WSID==='team' ? prefs=>saveHome(prefs) : undefined
   });
@@ -398,6 +398,9 @@ document.addEventListener('oslo:task', e => openTask(e.detail).catch(err => toas
 function viewCtx(prefs, page) {
   return { api, esc, toast, prefs, business: prefs?.setup?.name, task: id => openTask(id).catch(e => toast(e.message)),
     openPerson: (wallet, key) => wallet ? openWallet(wallet) : openPersonCard(key),
+    go: p => desk?.go(p),
+    openAgent: () => Promise.resolve(openAgent()).catch(e => toast(e.message)), openTools: () => Promise.resolve(openTools(HOME_PREFS)).catch(e => toast(e.message)),
+    theme: () => document.querySelector('[data-os="theme"]')?.click(),
     changed: async () => { await start(); desk?.go(page); },
     saveIdeal: async ideal => { const p = { ...HOME_PREFS, setup: { ...HOME_PREFS.setup, ideal: ideal || null } }; await api('/api/home', { prefs: p }); HOME_PREFS = p; } };
 }

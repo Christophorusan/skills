@@ -18,6 +18,8 @@ import { connectorService } from './lib/connectors/service.mjs';
 import { authorizeProtocolEvents, firstUseStatus, ingestProtocolEvents, recentUsers, saveFirstUseRule } from './lib/first-use.mjs';
 import { followUps, working, exportWorkspace, restoreWorkspace, loadSample, removeSample, customerGroups, ranking, weekReport } from './lib/workspace-views.mjs';
 import { SECTORS, sectorOf } from './public/sectors.js';
+import { guideStatus, suggestGroups, alertsFeed, signalsFeed, ALERTS } from './lib/guide.mjs';
+import { FACTORS } from './lib/workspace-views.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
@@ -54,6 +56,7 @@ async function applySectorStages(w) {
   const stages = [...sector.stages.filter(x => x !== 'excluded'), ...used.filter(x => !sector.stages.includes(x) && x !== 'excluded'), 'excluded'];
   w.config.stages = stages;
 }
+const setSetting = (w, key, value) => w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,$2,$3) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, key, JSON.stringify(value)]);
 const sectorFor = async w => sectorOf((await getHome(w))?.setup?.sector);
 // One local scheduler, independent of the number of widgets or browser tabs.
 let ticking = false;
@@ -201,10 +204,41 @@ const routes = {
   'GET /api/contacts': async w => (await w.db.query(`select id, name, email, phone, company, source, stage, pic as owner, tags, opted_out, last_activity_at, created_at
     from oslo.contacts where workspace_id = $1 order by created_at desc limit 1000`, [WS])).rows,
   'GET /api/sectors': async () => SECTORS,
-  'GET /api/customer-groups': async w => customerGroups(w.db, await sectorFor(w)),
+  'GET /api/customer-groups': async w => customerGroups(w.db, await sectorFor(w), (await getSettings(w))['guide:groups'] || []),
+  // Setup guide: chapter status, Organize (what matters + groups), triggers, signals, finish.
+  'GET /api/guide': async (w, _, u, req) => {
+    const s = await getSettings(w), r = await agentReport(w, req, false);
+    const tool = (await w.db.query("select count(*)::int as n from oslo.events where coalesce(source,'') not in ('sample','fixture')")).rows[0].n;
+    return guideStatus({ storage: r.workspace.storage, agent: s['agent:last_check'] || null, counts: r.counts, settings: s,
+      connectors: await w.connectors.describe(), events: { tool } });
+  },
+  'POST /api/guide': async (w, b) => { if (w.demo || !['finish','reopen'].includes(b.action)) throw err(400, 'Finish or reopen the guide.'); await setSetting(w, 'guide:done', b.action === 'finish'); return { done: b.action === 'finish' }; },
+  'GET /api/organize': async w => { const s = await getSettings(w), saved = s['guide:groups'] || [];
+    return { factors: FACTORS, priority: s['guide:priority'] || null, groups: saved, ...(await suggestGroups(w.db, saved)) }; },
+  'POST /api/organize': async (w, b) => {
+    if (w.demo) throw err(400, 'The examples are read-only.');
+    const s = await getSettings(w), saved = s['guide:groups'] || [];
+    if (b.action === 'priority') {
+      const f = b.factors;
+      if (!Array.isArray(f) || !f.length || f.length > 3 || !f.every(x => Object.hasOwn(FACTORS, x)) || (b.source != null && (typeof b.source !== 'string' || b.source.length > 60))) throw err(400, 'Choose 1 to 3 things that matter.');
+      await setSetting(w, 'guide:priority', { factors: [...new Set(f)], source: b.source || null }); return { saved: true };
+    }
+    if (b.action === 'addGroup') {
+      const g = b.group;
+      if (!g || !['source','tag','stage','noowner','owner','company','unreachable'].includes(g.field) || typeof g.name !== 'string' || !g.name.trim() || g.name.length > 40 || (g.value != null && (typeof g.value !== 'string' || g.value.length > 60)) || saved.length >= 30) throw err(400, 'Check the group.');
+      const id = 'g-' + Math.random().toString(36).slice(2, 9);
+      await setSetting(w, 'guide:groups', [...saved, { id, field: g.field, value: g.value ?? null, name: g.name.trim(), about: (g.about || '').slice(0, 120) || null }]); return { id };
+    }
+    if (b.action === 'removeGroup') { await setSetting(w, 'guide:groups', saved.filter(g => g.id !== b.id)); return { removed: saved.length - saved.filter(g => g.id !== b.id).length }; }
+    throw err(400, 'Unknown action.');
+  },
+  'GET /api/alerts': async w => alertsFeed(w.db, (await getSettings(w))['guide:alerts'] || [], await sectorFor(w)),
+  'POST /api/alerts': async (w, b) => { if (w.demo || !Array.isArray(b.on) || !b.on.every(x => Object.hasOwn(ALERTS, x))) throw err(400, 'Choose from the listed alerts.'); await setSetting(w, 'guide:alerts', [...new Set(b.on)]); return { on: b.on }; },
+  'GET /api/signals': async w => signalsFeed(w.db, await sectorFor(w)),
   'GET /api/ranking': async (w, _, u) => { const by = u.searchParams.get('by') || 'value', list = u.searchParams.get('list') || 'customers';
-    if (!['value','recent','risk'].includes(by) || !['customers','prospects'].includes(list)) throw err(400, 'Rank customers by value, recent or risk, or list prospects.');
-    return ranking(w.db, { by, list }, await sectorFor(w)); },
+    if (!['value','recent','risk'].includes(by) || !['customers','prospects','priority'].includes(list)) throw err(400, 'Rank customers by value, recent or risk, or list prospects or priority.');
+    const pr = (await getSettings(w))['guide:priority'] || {};
+    return ranking(w.db, { by, list, factors: pr.factors || [], source: pr.source }, await sectorFor(w)); },
   'GET /api/week': async w => weekReport(w.db, await sectorFor(w)),
   'GET /api/followups': async (w, _, u) => followUps(w.db, { limit: Math.min(50, Math.max(1, Number(u.searchParams.get('limit')) || 3)) }),
   'GET /api/working': async (w, _, u) => { const v = u.searchParams.get('window') || '90';
