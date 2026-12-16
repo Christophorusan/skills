@@ -1,6 +1,6 @@
 // Sector templates: what the welcome offers and what each choice sets up. One file, served to the app at
 // GET /api/sectors and public/sectors.js, so the welcome, the pages and the agent all read the same words and rules.
-//   person/people  what a record is called (guest, client, patient, wallet…)
+//   person/people  what a record is called (guest, member, contact, wallet…)
 //   track          which first event Oslo watches (orders, bookings, signups, leads, wallets, other)
 //   stages         the starting pipeline; the agent changes it later in oslo.config.yaml
 //   groups         names and thresholds for the built-in customer groups
@@ -16,9 +16,9 @@ const G = (o = {}) => ({
 export const SECTORS = [
   { id: 'finance', name: 'Finance & fintech', examples: 'Bank, advisor, fintech, insurance, lending',
     kinds: [['advisor', 'Financial advisor'], ['fintech', 'Fintech app'], ['insurance', 'Insurance'], ['lending', 'Lending'], ['bank', 'Bank or credit union'], ['accounting', 'Accounting firm']],
-    person: 'client', people: 'Clients', track: 'signups', moment: 'Account opened',
-    stages: ['lead', 'meeting_booked', 'proposal', 'onboarding', 'client', 'dormant', 'excluded'],
-    groups: G({ regularDays: 180, atRiskDays: 120, names: { regulars: 'Active clients', big: 'Top accounts', atrisk: 'Dormant accounts', never: 'Not onboarded yet' } }),
+    person: 'contact', people: 'Contacts', track: 'signups', moment: 'Account opened',
+    stages: ['lead', 'meeting_booked', 'proposal', 'onboarding', 'active', 'dormant', 'excluded'],
+    groups: G({ regularDays: 180, atRiskDays: 120, names: { regulars: 'Active contacts', big: 'Top accounts', atrisk: 'Dormant accounts', never: 'Not onboarded yet' } }),
     money: 'Revenue', ideal: 'Small business owners near us who just raised or hired' },
   { id: 'hospitality', name: 'Hospitality & food', examples: 'Café, restaurant, hotel, bar, events',
     kinds: [['cafe', 'Café or coffee shop'], ['restaurant', 'Restaurant'], ['bar', 'Bar'], ['hotel', 'Hotel or stay'], ['events', 'Events or venue'], ['catering', 'Catering']],
@@ -34,9 +34,9 @@ export const SECTORS = [
     money: 'Sales', ideal: 'Boutiques that stock brands like ours' },
   { id: 'services', name: 'Professional services', examples: 'Agency, consulting, legal, accounting',
     kinds: [['agency', 'Agency'], ['consulting', 'Consulting'], ['legal', 'Legal'], ['freelance', 'Freelancer or studio'], ['recruiting', 'Recruiting']],
-    person: 'client', people: 'Clients', track: 'bookings', moment: 'Signed deal',
-    stages: ['lead', 'intro_call', 'proposal', 'won', 'active_client', 'past_client', 'excluded'],
-    groups: G({ regularMin: 2, regularDays: 365, atRiskDays: 120, names: { regulars: 'Repeat clients', big: 'Top clients', atrisk: 'Gone quiet', never: 'No deal yet' } }),
+    person: 'contact', people: 'Contacts', track: 'bookings', moment: 'Signed deal',
+    stages: ['lead', 'intro_call', 'proposal', 'won', 'active', 'past', 'excluded'],
+    groups: G({ regularMin: 2, regularDays: 365, atRiskDays: 120, names: { regulars: 'Repeat contacts', big: 'Top contacts', atrisk: 'Gone quiet', never: 'No deal yet' } }),
     money: 'Revenue', ideal: 'Series A startups hiring their first marketer' },
   { id: 'health', name: 'Health & wellness', examples: 'Clinic, gym, studio, spa',
     kinds: [['clinic', 'Clinic or practice'], ['gym', 'Gym'], ['studio', 'Yoga or fitness studio'], ['spa', 'Spa or salon'], ['coach', 'Coach or therapist']],
@@ -47,8 +47,8 @@ export const SECTORS = [
   { id: 'realestate', name: 'Real estate', examples: 'Agent, broker, property manager',
     kinds: [['agent', 'Agent or broker'], ['manager', 'Property manager'], ['developer', 'Developer'], ['rentals', 'Short-term rentals']],
     person: 'lead', people: 'Leads', track: 'leads', moment: 'New enquiry',
-    stages: ['enquiry', 'viewing', 'offer', 'closed', 'past_client', 'excluded'],
-    groups: G({ regularMin: 2, regularDays: 730, atRiskDays: 180, names: { new: 'New enquiries', regulars: 'Repeat clients', big: 'Biggest deals', atrisk: 'Gone quiet', never: 'No viewing yet' } }),
+    stages: ['enquiry', 'viewing', 'offer', 'closed', 'past', 'excluded'],
+    groups: G({ regularMin: 2, regularDays: 730, atRiskDays: 180, names: { new: 'New enquiries', regulars: 'Repeat contacts', big: 'Biggest deals', atrisk: 'Gone quiet', never: 'No viewing yet' } }),
     money: 'Deal value', ideal: 'Families relocating to the area for work' },
   { id: 'software', name: 'Software & tech', examples: 'SaaS, app, developer tool, hardware',
     kinds: [['saas', 'SaaS'], ['app', 'Consumer app'], ['devtool', 'Developer tool'], ['hardware', 'Hardware'], ['ai', 'AI product']],

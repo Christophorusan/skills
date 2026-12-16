@@ -115,3 +115,5 @@ html[data-theme=pop] .os-sectors label{background:#1b1b21;color:#e9e8f5}html[dat
 html[data-theme=pop] .os-sectors label:has(input:checked) small{color:#333}html[data-theme=pop] .os-dots i.on{background:var(--p-yellow)}
 html[data-theme=pop] .os-stagepath .pill{background:var(--p-lav);color:#000}html[data-theme=pop] .os-tab.on{color:var(--p-yellow)}
 html[data-theme=pop] .os-group.on{outline-color:var(--p-yellow)}html[data-theme=pop] .os-face{color:#000}
+html[data-theme=pop] .os-cbar{background:#15151a}html[data-theme=pop] .os-cbar [data-del]{border-color:var(--p-orange);color:var(--p-orange)}html[data-theme=pop] .os-cbar .btn[data-del]{color:var(--p-orange)!important}html[data-theme=pop] .os-cbar .btn[data-del][data-sure=yes]{background:var(--p-orange)!important;color:#000!important}
+html[data-theme=pop] .os-ctable input[type=checkbox]{accent-color:var(--p-yellow)}

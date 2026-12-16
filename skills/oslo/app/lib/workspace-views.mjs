@@ -10,7 +10,7 @@ const TALKING = ['contacted', 'replied', 'in_conversation', 'in_talks', 'warmed'
   'meeting_booked', 'proposal', 'onboarding', 'intro_call', 'trial', 'viewing', 'offer', 'trial_class'];
 // Stages that mean someone already uses or buys your product.
 // Includes every sector's buying stages (public/sectors.js) and the "lapsed" ones: they bought once.
-const CUSTOMER = ['customer', 'first_trade', 'recurring', 'onboarded', 'regular', 'tried_us', 'client', 'active_client', 'won', 'past_client',
+const CUSTOMER = ['customer', 'first_trade', 'recurring', 'onboarded', 'regular', 'tried_us', 'won', 'past',
   'member', 'active', 'paying', 'first_order', 'repeat', 'vip', 'closed', 'enrolled', 'alumni', 'first_gift', 'regular_donor', 'major_donor',
   'first_purchase', 'superfan', 'lapsed', 'dormant', 'churned'];
 // Only events for your own product count as buying. Activity on other venues (a trade on another exchange,
@@ -226,7 +226,7 @@ export async function loadSample(db, { importContacts, ingest, config, appDir })
   const res = await importContacts(db, config, csv, true);
   await db.query(`update oslo.contacts set tags = array_append(tags, 'sample') where workspace_id = $1 and notes like 'SAMPLE DATA%' and not ('sample' = any(tags))`, [WS]);
   const now = Date.now(), at = d => new Date(now - d * DAY).toISOString();
-  // Sample stages follow this workspace's own stages (a café's "regular", an agency's "active client").
+  // Sample stages follow this workspace's own stages (a café's "regular", an agency's "active").
   const pick = (list, fallback) => config.stages.find(x => list.includes(x)) || fallback;
   const lead = config.stages[0] || 'prospect', buyer = pick(CUSTOMER, 'customer'), talk = pick(TALKING, 'in_conversation');
   await db.query(`update oslo.contacts set stage = $2 where workspace_id = $1 and 'sample' = any(tags)`, [WS, lead]);

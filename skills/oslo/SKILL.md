@@ -93,6 +93,7 @@ Use the same API as the app. Send the workspace header for every request.
 | Check the workspace as an agent | `GET /api/agent` (+ `x-oslo-agent: <name>` to record the check). Name, saved state, counts, how to send events. `?details=1` adds the latest contacts and events: ask first |
 | Contacts | `GET /api/contacts` (id, name, email, company, source, stage, owner, tags, opted_out, last activity) |
 | Sectors | `GET /api/sectors` (the welcome's sector templates: words, starting stages, group names and thresholds; source: app/public/sectors.js) |
+| Delete contacts | `POST /api/contacts/delete {"ids":[...]}` (1 to 1000; removes the contacts and their stage history, keeps past events; back up first with `GET /api/export`, it can't be undone) |
 | Customer groups | `GET /api/customer-groups` (new, regulars, big spenders, at risk, in conversation, never bought, in the sector's words, with each rule) |
 | Ranking | `GET /api/ranking?list=customers&by=value\|recent\|risk` or `?list=prospects` (every row says why; prospects use activity elsewhere, never counted as a purchase) |
 | This week | `GET /api/week` (money, new customers, came back, contacted, added; vs the week before; where everyone is by stage) |

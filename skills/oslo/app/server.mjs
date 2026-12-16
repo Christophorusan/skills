@@ -226,6 +226,16 @@ const routes = {
   'GET /api/widget': (w, _, u) => widgetData(w, u.searchParams.get('id'), JSON.parse(u.searchParams.get('settings') || '{}')),
   'GET /api/person': (w, _, u) => personCard(w.db, u.searchParams.get('key')),
   'POST /api/person': (w, b) => contactAction(w, b),
+  // Delete contacts (selected rows in Contacts, or an agent). Removes the contacts and their stage history. Their past
+  // events stay, so totals don't change silently; a backup (GET /api/export) is the way back.
+  'POST /api/contacts/delete': async (w, b) => {
+    if (w.demo) throw err(400, 'The examples are read-only.');
+    const ids = b.ids;
+    if (!Array.isArray(ids) || !ids.length || ids.length > 1000 || !ids.every(x => typeof x === 'string' && x.length <= 64)) throw err(400, 'Choose 1 to 1000 contacts to delete.');
+    const { rows } = await w.db.query('delete from oslo.contacts where workspace_id = $1 and id::text = any($2) returning id', [WS, ids]);
+    await w.db.query('delete from oslo.stage_events where workspace_id = $1 and contact_id::text = any($2)', [WS, rows.map(r => String(r.id))]);
+    return { deleted: rows.length };
+  },
 
   // Goals and ranking. weights in the query = preview without saving.
   'GET /api/goals': async (w) => goalsOf(w),

@@ -80,6 +80,13 @@ try {
   ok((await a.get('/api/ranking?by=magic')).error, 'unknown ranking is refused');
   const wk2 = await a.get('/api/week');
   ok(wk2.money === 'Sales' && wk2.metrics[0].value > 0 && wk2.metrics.find(m => m.label === 'Came back').value === 1, 'this week: sales and who came back, in the sector\'s words');
+  // Deleting rows: selected contacts and their stage history go; asking for none or too many is refused.
+  const tmp = 'name,email\nSample Del One,del1@example.com\nSample Del Two,del2@example.com\n';
+  await a.post('/api/contacts/import', { action: 'import', csv: tmp });
+  const dels = (await a.get('/api/contacts')).filter(c => /^del\d@/.test(c.email || '')).map(c => c.id);
+  const gone2 = await a.post('/api/contacts/delete', { ids: dels });
+  ok(dels.length === 2 && gone2.body.deleted === 2 && !(await a.get('/api/contacts')).some(c => /^del\d@/.test(c.email || '')), 'selected contacts can be deleted');
+  ok((await a.post('/api/contacts/delete', { ids: [] })).status === 400, 'deleting nothing is refused');
   const dump = await a.get('/api/export');
   ok(dump.oslo_export === 1 && dump.counts.contacts === 6 && dump.counts.events === 7, 'export holds contacts, events, stages and settings');
   const r = await b.post('/api/restore', { data: dump });

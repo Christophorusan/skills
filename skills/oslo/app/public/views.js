@@ -99,6 +99,42 @@ const row = (esc, m, extra = '') => `<button class="os-mrow" data-open="${esc(m.
   <span><b>${esc(m.name)}</b><small>${esc(m.company && !m.detail.includes(m.company) ? m.company + ' · ' : '')}${esc(m.why || m.detail)}</small></span>${extra}<span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span></button>`;
 const bindOpen = (el, ctx) => el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => ctx.openPerson(b.dataset.wallet || null, b.dataset.open));
 
+// A contact table like Clay: tick rows (or all), then delete them. Deleting asks once more and says it can't be undone.
+function contactTable(esc, rows) {
+  return `<div class="os-tile os-ctable"><div class="os-cbar" hidden><span data-n></span><button class="btn" data-del>Delete</button><button class="os-link" data-clear>Clear</button></div>
+    <table class="os-table"><thead><tr><th class="os-cb"><input type="checkbox" data-all aria-label="Select all"></th><th>Name</th><th>Details</th><th>Stage</th><th>Owner</th></tr></thead><tbody>
+    ${rows.map(m => `<tr><td class="os-cb"><input type="checkbox" data-pick="${esc(m.key)}" aria-label="Select ${esc(m.name)}"></td>
+      <td><button class="os-cname" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">${face(esc, m)}<b>${esc(m.name)}</b></button></td>
+      <td class="muted">${esc(m.detail || '')}</td><td><span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span></td><td>${m.owner ? esc(m.owner) : '<span class="muted">–</span>'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+function bindTable(el, ctx) {
+  const t = el.querySelector('.os-ctable'); if (!t) return;
+  const picks = [...t.querySelectorAll('[data-pick]')], bar = t.querySelector('.os-cbar'), del = t.querySelector('[data-del]');
+  const chosen = () => picks.filter(x => x.checked).map(x => x.dataset.pick);
+  const sync = () => { const n = chosen().length; bar.hidden = !n; t.querySelector('[data-n]').textContent = `${n} selected`; del.dataset.sure = ''; del.textContent = 'Delete'; t.querySelector('[data-all]').checked = n && n === picks.length; };
+  picks.forEach(x => x.onchange = sync);
+  t.querySelector('[data-all]').onchange = e => { picks.forEach(x => x.checked = e.target.checked); sync(); };
+  t.querySelector('[data-clear]').onclick = () => { picks.forEach(x => x.checked = false); sync(); };
+  del.onclick = async () => {
+    const ids = chosen(); if (!ids.length) return;
+    if (!del.dataset.sure) { del.dataset.sure = 'yes'; del.textContent = `Delete ${ids.length} for good? This can't be undone`; return; }
+    del.disabled = true;
+    try { const r = await ctx.api('/api/contacts/delete', { ids }); ctx.toast(`Deleted ${r.deleted} ${r.deleted === 1 ? 'contact' : 'contacts'}`); await ctx.changed(); }
+    catch (e) { ctx.toast(e.message); del.disabled = false; }
+  };
+}
+
+export async function renderAllContacts(el, ctx) {
+  const { api, esc } = ctx;
+  const [list, sample] = await Promise.all([api('/api/contacts'), hasSample(api), loadOrder(api)]);
+  if (!list.length) { el.innerHTML = startHere(esc, 'Your contacts appear here. Your agent brings them in from a spreadsheet, a CRM or your phone.'); return bind(el, ctx); }
+  const rows = list.map(c => ({ key: c.id, name: c.name || c.email || c.phone || 'Unnamed', wallet: c.email ? 'email:' + c.email : '', stage: c.stage, owner: c.owner,
+    detail: [c.company, c.email, c.source && 'from ' + label(c.source), c.opted_out && 'do not contact'].filter(Boolean).join(' · ') }));
+  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${list.length}${list.length >= 1000 ? '+ (newest 1000)' : ''} contacts · tick rows to delete them</p>${contactTable(esc, rows)}`;
+  bindOpen(el, ctx); bindTable(el, ctx); bind(el, ctx);
+}
+
 export async function renderGroups(el, ctx, open = null) {
   const { api, esc } = ctx;
   const [g, sample] = await Promise.all([api('/api/customer-groups'), hasSample(api), loadOrder(api)]);
@@ -109,10 +145,10 @@ export async function renderGroups(el, ctx, open = null) {
       <span class="os-count">${x.count}</span><b>${esc(x.name)}</b><small>${esc(x.rule)}</small>
       <span class="os-faces">${x.members.slice(0, 5).map(m => face(esc, m)).join('')}${x.count > 5 ? `<small>+${x.count - 5}</small>` : ''}</span></button>`).join('')}</div>
     ${sel ? `<div class="os-tile"><h3>${esc(sel.name)} <small class="muted">· ${sel.count}${sel.count > 50 ? ', showing 50' : ''}</small></h3><p class="muted">${esc(sel.rule)}</p>
-      ${sel.members.length ? `<div class="os-mlist">${sel.members.map(m => row(esc, m)).join('')}</div>` : '<p class="muted">Nobody right now.</p>'}</div>` : ''}
+</div>${sel.members.length ? contactTable(esc, sel.members) : '<p class="muted">Nobody right now.</p>'}` : ''}
     <p class="muted">${esc(g.note)} <button class="os-link" data-agent-task="channel">Add a group with my agent →</button></p>`;
   el.querySelectorAll('[data-group]').forEach(b => b.onclick = () => renderGroups(el, ctx, b.dataset.group === open ? null : b.dataset.group));
-  bindOpen(el, ctx); bind(el, ctx);
+  bindOpen(el, ctx); bindTable(el, ctx); bind(el, ctx);
 }
 
 export async function renderRanking(el, ctx, list = 'customers', by = 'value', chosen = false) {

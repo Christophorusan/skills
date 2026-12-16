@@ -1,7 +1,7 @@
-import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216i';
-import { sectorOf } from './sectors.js?v=20261216i';
-import { mountExample, profiles } from './profiles.js?v=20261216i';
-import { mark } from './marks.js?v=20261216i';
+import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216k';
+import { sectorOf } from './sectors.js?v=20261216k';
+import { mountExample, profiles } from './profiles.js?v=20261216k';
+import { mark } from './marks.js?v=20261216k';
 
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -20,6 +20,8 @@ const choose = (value, title, current) => `<option value="${escape(value)}" ${va
 
 // Only dashboard choices live in browser storage. Wallet activity and assignments
 // always come from the active Oslo workspace, or the separate public example.
+// Which Contacts tab is open survives a refresh of the workspace (after a delete, for example).
+let contactsTab = 'groups';
 export function mountWorkspace(root, actions = {}) {
   const sample = !actions.live;
   const preview = !actions.id;
@@ -33,7 +35,6 @@ export function mountWorkspace(root, actions = {}) {
   const peopleLabel = sector ? (track === 'wallets' ? 'Recent wallets' : sector.people) : trackPeople;
   const person = sector ? sector.person : track === 'wallets' ? 'wallet' : 'customer';
   const PAGES = ['week','followups','ranking','working','leads'];
-  let contactsTab = 'groups';
   const titles = {week:'This week',followups:'Follow-ups',groups:'Groups',ranking:person.charAt(0).toUpperCase()+person.slice(1)+' ranking',working:"What's working",leads:'Find new leads'};
   const crypto = sample || track === 'wallets';
   const builtins = sample ? sampleChannels : crypto ? liveChannels : [['unassigned', 'Needs an owner']];
@@ -83,7 +84,7 @@ export function mountWorkspace(root, actions = {}) {
     rail.innerHTML = `${actions.switcher ? jump('switch',heading+'<span>⌄</span>','os-brand','aria-label="Switch workspace"') : `<div class="os-brand">${heading}</div>`}
       ${nav('home','Home')}
       ${!sample ? PAGES.map(id=>nav(id,titles[id])).join('') : ''}
-      ${!sample ? `<div class="os-section">${escape(sector?.people || 'People')}</div>` : ''}
+      ${!sample ? `<div class="os-section">${escape(sector && sector.people !== 'Contacts' ? sector.people : 'People')}</div>` : ''}
       ${!sample ? nav('contacts','Contacts',state.contacts.length>=200?'200+':state.contacts.length) : ''}
       ${nav('people', sample ? 'Profiles' : 'Recent activity',rows.length)}
       ${nav('arrivals',sample ? 'New users' : firstLabel,sample ? Number(!!connection) : actions.count?.() ?? 0)}
@@ -250,10 +251,10 @@ export function mountWorkspace(root, actions = {}) {
     if (page === 'contacts' && !sample) {
       // Like Clay or Mori: Groups sort your contacts by what they do; All contacts is the full list.
       const tabs = state.contacts.length ? `<div class="os-tabs">${[['groups','Groups'],['all','All contacts']].map(([id,t])=>jump('ctab:'+id,t,'os-tab'+(contactsTab===id?' on':''),contactsTab===id?'aria-current="true"':'')).join('')}</div>` : '';
-      const showGroups = contactsTab==='groups' && state.contacts.length;
+      const viewed = state.contacts.length;
       main.innerHTML = header('Contacts',jump('agentTask:contacts','Bring in contacts with my agent','os-primary')+pin('contacts'))+
-        `<div class="os-content">${tabs}${showGroups ? `<div data-view>${empty('Loading…')}</div>` : (state.contacts.length>=200?'<p class="os-hint">Showing your 200 newest contacts.</p>':'')+list(contactList(),'contacts')}${back()}</div>`;
-      if (showGroups) Promise.resolve(actions.view?.('groups', main.querySelector('[data-view]'), prefs)).catch(e => { main.querySelector('[data-view]').innerHTML = empty(e.message); });
+        `<div class="os-content">${tabs}${viewed ? `<div data-view>${empty('Loading…')}</div>` : list(contactList(),'contacts')}${back()}</div>`;
+      if (viewed) Promise.resolve(actions.view?.(contactsTab==='groups' ? 'groups' : 'allcontacts', main.querySelector('[data-view]'), prefs)).catch(e => { main.querySelector('[data-view]').innerHTML = empty(e.message); });
     } else if (page === 'arrivals' || page === 'profile') {
       const detail = page==='arrivals' ? connection : previous.detail;
       main.replaceChildren(detail);
@@ -429,7 +430,7 @@ export function mountWorkspace(root, actions = {}) {
       rows = items;
       rule = trigger?.rule;
       // Never interrupt channel editing, keyboard navigation or a clock selection.
-      if (page==='form' || page==='library' || PAGES.includes(page) || (page==='contacts' && contactsTab==='groups') || open().querySelector('select:focus')) sidebar();
+      if (page==='form' || page==='library' || PAGES.includes(page) || (page==='contacts' && state.contacts.length) || open().querySelector('select:focus')) sidebar();
       else paint();
     },
     destroy() { clearInterval(clock); root.replaceChildren(); root.onkeydown = root.onclick = null; }

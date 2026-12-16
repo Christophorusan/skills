@@ -1,5 +1,5 @@
-import { mark } from './marks.js?v=20261216i';
-import { SECTORS, sectorOf } from './sectors.js?v=20261216i';
+import { mark } from './marks.js?v=20261216k';
+import { SECTORS, sectorOf } from './sectors.js?v=20261216k';
 
 // Home layouts by focus. Wallet activity keeps the protocol layout; everything else starts with people.
 const goals = {
@@ -10,7 +10,7 @@ const goals = {
 // What a workspace keeps track of: [chip, first event, the people it's about].
 export const tracks = {
   orders: ['Orders', 'First orders', 'Customers'],
-  bookings: ['Bookings', 'First bookings', 'Clients'],
+  bookings: ['Bookings', 'First bookings', 'Contacts'],
   signups: ['Signups', 'New signups', 'Users'],
   leads: ['Campaign leads', 'New leads', 'Leads'],
   wallets: ['Wallet activity', 'New users', 'Recent users'],
