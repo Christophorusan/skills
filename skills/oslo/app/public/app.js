@@ -1,12 +1,12 @@
-import { showImport } from './import.js?v=20261216r';
-import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216r';
-import { mark } from './marks.js?v=20261216r';
-import { connectorPanel } from './sources.js?v=20261216r';
-import { mountWorkspace } from './workspace.js?v=20261216r';
-import { showTools } from './tools.js?v=20261216r';
-import { showAgent, showTask } from './agent.js?v=20261216r';
-import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek, renderGuide, renderSignals, renderBackendData } from './views.js?v=20261216r';
-import { tracks, trackOf } from './setup.js?v=20261216r';
+import { showImport } from './import.js?v=20261216s';
+import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216s';
+import { mark } from './marks.js?v=20261216s';
+import { connectorPanel } from './sources.js?v=20261216s';
+import { mountWorkspace } from './workspace.js?v=20261216s';
+import { showTools } from './tools.js?v=20261216s';
+import { showAgent, showTask } from './agent.js?v=20261216s';
+import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek, renderGuide, renderSignals, renderBackendData, renderOutreach } from './views.js?v=20261216s';
+import { tracks, trackOf } from './setup.js?v=20261216s';
 let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
@@ -367,7 +367,7 @@ async function start() {
     connectAgent: () => openAgent().catch(e => toast(e.message)),
     agentTask: id => openTask(id).catch(e => toast(e.message)),
     yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
-    view: (page, el, prefs, arg) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek, guide: renderGuide, signals: renderSignals, data: renderBackendData }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page), arg),
+    view: (page, el, prefs, arg) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek, guide: renderGuide, signals: renderSignals, data: renderBackendData, outreachlist: renderOutreach }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page), arg),
     agentCheck: WSID === 'team' ? await api('/api/agent-check').catch(() => null) : null,
     savePrefs: WSID==='team' ? prefs=>saveHome(prefs) : undefined
   });

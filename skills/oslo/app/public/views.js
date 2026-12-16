@@ -33,7 +33,7 @@ export async function renderFollowups(el, ctx) {
   const [f, info] = await Promise.all([api('/api/followups?limit=3'), api('/api/agent'), loadOrder(api)]);
   const sample = await hasSample(api);
   if (!f.items.length) {
-    el.innerHTML = info.counts.contacts ? `${sampleBar(esc, sample)}<div class="os-tile"><h3>You're caught up</h3><p class="muted">Nobody needs a follow-up by these rules right now.</p><p><button class="btn" data-goto="ranking">See who to reach next in Ranking</button></p>${rules(esc, f)}</div>`
+    el.innerHTML = info.counts.contacts ? `${sampleBar(esc, sample)}<div class="os-tile"><h3>You're caught up</h3><p class="muted">Nobody needs a follow-up by these rules right now.</p><p><button class="btn" data-goto="outreachlist">See who to reach next</button></p>${rules(esc, f)}</div>`
       : startHere(esc, 'Follow-ups appear when you have contacts or customers: who to reach out to, why, and what to say.');
     return bind(el, ctx);
   }
@@ -182,6 +182,32 @@ export async function renderRanking(el, ctx, list = 'customers', by = 'value', c
   bindOpen(el, ctx); bind(el, ctx);
 }
 
+// Outreach, like Oslo Mori: segment chips, a stage strip, then one table (name, fit, value, stage). Best fit first.
+// Click a person for their card and next steps. Stage pills show where each person is; users are marked.
+export async function renderOutreach(el, ctx, segment = 'everyone', stage = null) {
+  const { api, esc } = ctx;
+  const q = new URLSearchParams({ segment, ...(stage ? { stage } : {}) });
+  const [r, sample] = await Promise.all([api('/api/outreach?' + q), hasSample(api), loadOrder(api)]);
+  const chips = `<div class="os-chips">${r.segments.filter(x => x.count || x.id === r.segment || ['everyone', 'users', 'notyet'].includes(x.id)).map(x => `<button class="os-chip ${x.id === r.segment ? 'on' : ''}" data-seg="${esc(x.id)}">${esc(x.name)} <small>${x.count}</small></button>`).join('')}</div>`;
+  const order = [...ORDER.filter(s => r.stages[s]), ...Object.keys(r.stages).filter(s => !ORDER.includes(s))];
+  const strip = order.length > 1 ? `<div class="os-stagestrip">${order.map(s => `<button class="pill ${stage === s ? 'on' : ''}" style="background:${stageBg(s)}" data-stage="${esc(s)}">${esc(label(s))} <b>${r.stages[s]}</b></button>`).join('')}${stage ? '<button class="os-link" data-stage="">All stages</button>' : ''}</div>` : '';
+  if (!r.total && segment === 'everyone' && !stage) { el.innerHTML = startHere(esc, `Everyone you could reach, best fit first, with what they're worth and the stage they're at.`); return bind(el, ctx); }
+  el.innerHTML = `${sampleBar(esc, sample)}${chips}${strip}
+    <p class="os-hint">${r.total} ${r.total === 1 ? 'person' : 'people'}${stage ? ' at ' + esc(label(stage)) : ''}, best fit first.${r.total > r.rows.length ? ` Showing ${r.rows.length}.` : ''} Click a person for their card and next steps.</p>
+    ${r.rows.length ? `<div class="os-otable" role="table"><div class="os-orow os-ohead" role="row"><span>Name</span><span>Fit</span><span>Value</span><span>Stage</span></div>
+    ${r.rows.map(m => `<button class="os-orow" role="row" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">
+      <span class="os-oname">${face(esc, m)}<span><b>${esc(m.name)}</b><small>${[m.handle && m.name !== '@' + m.handle ? '@' + esc(m.handle) : '', m.company ? esc(m.company) : '', m.wallet && !m.wallet.startsWith('email:') ? esc(m.wallet.split(':').pop().replace(/^(.{6}).*(.{4})$/, '$1…$2')) : '', m.followup ? `<em>${esc(m.followup)}</em>` : ''].filter(Boolean).join(' · ') || (m.user ? esc(m.detail || '') : '')}</small></span></span>
+      <span title="${esc(m.why)}"><i class="os-fit ${m.fit >= 70 ? 'hi' : m.fit >= 40 ? 'mid' : ''}">${m.fit}/100</i></span>
+      <span title="${esc(m.valueKind)}">${usd(m.value)}${m.value ? `<small>${esc(m.valueKind)}</small>` : ''}</span>
+      <span><span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span>${m.user ? `<small class="os-user">${esc(r.people.replace(/s$/, '').toLowerCase())}</small>` : ''}</span></button>`).join('')}</div>`
+    : '<p class="os-empty">Nobody here right now.</p>'}
+    <details class="os-how"><summary class="muted">How fit and value work</summary><p class="muted">${esc(r.how)}</p></details>
+    <p><button class="btn" data-goto="leads">Find new people like your best ${esc(r.people.toLowerCase())}</button></p>`;
+  el.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => renderOutreach(el, ctx, b.dataset.seg, null));
+  el.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => renderOutreach(el, ctx, r.segment, b.dataset.stage || null));
+  bindOpen(el, ctx); bind(el, ctx);
+}
+
 export async function renderWeek(el, ctx) {
   const { api, esc } = ctx;
   const [w, cfg, sample] = await Promise.all([api('/api/week'), api('/api/config'), hasSample(api)]);
@@ -217,7 +243,7 @@ export async function renderGuide(el, ctx, open = null) {
   el.querySelectorAll('[data-factor]').forEach(b => b.onchange = () => { const on = el.querySelectorAll('[data-factor]:checked'); if (on.length > 3) b.checked = false; });
   el.querySelector('[data-save-priority]')?.addEventListener('click', async e => {
     const factors = [...el.querySelectorAll('[data-factor]:checked')].map(x => x.value), source = el.querySelector('[data-psource]')?.value || null;
-    try { await api('/api/organize', { action: 'priority', factors, source: factors.includes('source') ? source : null }); ctx.toast('Saved. Your ranking now has a Priority view.'); await ctx.changed(); } catch (err) { ctx.toast(err.message); }
+    try { await api('/api/organize', { action: 'priority', factors, source: factors.includes('source') ? source : null }); ctx.toast('Saved. Outreach now sorts by what matters to you.'); await ctx.changed(); } catch (err) { ctx.toast(err.message); }
   });
   el.querySelectorAll('[data-addgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'addGroup', group: JSON.parse(b.dataset.addgroup) }); ctx.toast('Group saved in Contacts'); await ctx.changed(); });
   el.querySelectorAll('[data-rmgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'removeGroup', id: b.dataset.rmgroup }); again(); });
@@ -252,10 +278,10 @@ async function chapterBody(id, ctx, info) {
   }
   if (id === 'connectors') {
     const sector = (await api('/api/sectors')).find(x => x.name === info.workspace.sector);
-    return `<p>Connect where people <b>buy or book</b> (Square, Stripe, Shopify, Calendly…) so Oslo knows who your customers are, and where your <b>signals</b> come from.</p>
-      <p>${btn('data-go="tools"', "Where's your data?", true)}</p>
+    return `<p>Your agent connects to where people <b>buy, book or sign up</b> (your API, database, checkout or a tool like Stripe) and sends the data in, so Oslo knows who your users are. Signals from elsewhere come in the same way. Oslo only shows what arrives.</p>
+      <p>${btn('data-agent-task="tool"', 'Have my agent connect a source', true)} ${btn('data-go="tools"', 'See your sources')}</p>
       ${sector?.signals?.length ? `<p class="muted">Signals worth connecting for ${esc(sector.name.toLowerCase())}:</p><ul class="os-siglist">${sector.signals.map(([, n, a]) => `<li><b>${esc(n)}</b> <span class="muted">· ${esc(a)}</span></li>`).join('')}</ul>
-      <p>${btn('data-agent-task="tool"', 'Have my agent connect a signal')}</p>` : ''}`;
+` : ''}`;
   }
   if (id === 'triggers') {
     const a = await api('/api/alerts');
@@ -298,7 +324,7 @@ export async function renderBackendData(el, ctx) {
   const [info, check, g] = await Promise.all([api('/api/agent'), api('/api/agent-check'), api('/api/guide').catch(() => null)]);
   const tile = (go, title, about, note = '') => `<button class="os-tile os-group" data-bk="${go}"><b>${esc(title)}</b><small>${esc(about)}</small>${note ? `<span class="os-tag">${esc(note)}</span>` : ''}</button>`;
   el.innerHTML = `<div class="os-groups">
-    ${tile('tools', "Where's your data?", 'Connectors your agent built, and the tools to connect next.', '')}
+    ${tile('tools', 'Sources', 'What feeds this workspace and whether it works. Your agent connects new ones.', '')}
     ${tile('agent', 'Your agent', 'The remote control: tasks to import, connect and change settings.', check ? 'Connected' : 'Not connected')}
     ${tile('yours', 'Your data', 'Where it lives, what an agent can see, backup and restore.', `${info.counts.contacts} contacts · ${info.counts.events} events`)}
     ${tile('inbox', info.firstEvent ? `New ${label(info.firstEvent.event).replace(/^first /, '')}s` : 'First events', 'Each first order, booking or signup as it arrives, with who it belongs to.', '')}

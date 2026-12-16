@@ -16,7 +16,7 @@ import { matchesAsset } from './lib/connectors/hyperliquid.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
 import { connectorService } from './lib/connectors/service.mjs';
 import { authorizeProtocolEvents, firstUseStatus, ingestProtocolEvents, recentUsers, saveFirstUseRule } from './lib/first-use.mjs';
-import { followUps, working, exportWorkspace, restoreWorkspace, loadSample, removeSample, customerGroups, ranking, weekReport } from './lib/workspace-views.mjs';
+import { followUps, working, exportWorkspace, restoreWorkspace, loadSample, removeSample, customerGroups, ranking, weekReport, outreach } from './lib/workspace-views.mjs';
 import { SECTORS, sectorOf } from './public/sectors.js';
 import { guideStatus, suggestGroups, alertsFeed, signalsFeed, ALERTS } from './lib/guide.mjs';
 import { FACTORS } from './lib/workspace-views.mjs';
@@ -239,6 +239,9 @@ const routes = {
     if (!['value','recent','risk'].includes(by) || !['customers','prospects','priority'].includes(list)) throw err(400, 'Rank customers by value, recent or risk, or list prospects or priority.');
     const pr = (await getSettings(w))['guide:priority'] || {};
     return ranking(w.db, { by, list, factors: pr.factors || [], source: pr.source }, await sectorFor(w)); },
+  'GET /api/outreach': async (w, _, u) => { const st = await getSettings(w), pr = st['guide:priority'] || {};
+    const segment = String(u.searchParams.get('segment') || 'everyone').slice(0, 80), stage = u.searchParams.get('stage') ? String(u.searchParams.get('stage')).slice(0, 40) : null;
+    return outreach(w.db, { segment, stage, factors: pr.factors || [], source: pr.source, saved: st['guide:groups'] || [] }, await sectorFor(w)); },
   'GET /api/week': async w => weekReport(w.db, await sectorFor(w)),
   'GET /api/followups': async (w, _, u) => followUps(w.db, { limit: Math.min(50, Math.max(1, Number(u.searchParams.get('limit')) || 3)) }),
   'GET /api/working': async (w, _, u) => { const v = u.searchParams.get('window') || '90';
@@ -321,6 +324,8 @@ const routes = {
 
   // Connectors: same operations for the agent and the page.
   'GET /api/connectors': w => w.connectors.describe(),
+  // Sources, read-only: every source that has sent records into this workspace, with a count and the latest.
+  'GET /api/sources': async w => ({ sources: (await w.db.query("select coalesce(source,'api') as source, count(*)::int as records, max(at) as latest from oslo.events group by 1 order by 3 desc nulls last")).rows }),
   'GET /api/protocols': async w => (await w.db.query("select value from oslo.settings where workspace_id = $1 and key = 'catalogue:protocols'", [WS])).rows[0]?.value || null,
   'POST /api/connector': (w, b) => w.connectors.execute(b),
   'POST /api/connect/hyperliquid': async (w, b) => {

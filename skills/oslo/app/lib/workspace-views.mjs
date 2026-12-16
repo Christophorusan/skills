@@ -192,6 +192,49 @@ export async function ranking(db, { by = 'value', list = 'customers', limit = 10
       : { value: 'Value: total spent with you, then number of purchases.', recent: 'Recent: most recent purchase first.', risk: 'At risk: people who bought more than once and have gone quiet the longest, weighted by what they spend.' }[by] };
 }
 
+// Outreach, laid out like Oslo Mori: one list of everyone you could reach, best fit first, with value and stage.
+// Segments across the top (everyone, users, not users yet, contacted, needs a follow-up, saved groups, top tags)
+// and a stage strip, because the stage says where each person is. A user has bought, booked or signed up with
+// you, or sits in a customer stage; activity elsewhere never makes someone a user.
+export async function outreach(db, { segment = 'everyone', stage = null, limit = 200, factors = [], source = null, saved = [] } = {}, sector) {
+  const all = (await people(db)).filter(p => !p.c.opted_out && p.c.stage !== 'excluded');
+  const d90 = Date.now() - 90 * DAY;
+  const isUser = p => p.own.length > 0 || CUSTOMER.includes(p.c.stage);
+  const fit = new Map();
+  if (factors.length) for (const r of priorityOf(all, factors, source)) fit.set(r.key, r);
+  else {
+    const users = all.filter(isUser), others = all.filter(p => !isUser(p));
+    for (const r of priorityOf(users, ['spent', 'recent', 'often'], null)) fit.set(r.key, r);
+    for (const r of priorityOf(others, ['elsewhere', 'recent', 'reach'], null)) fit.set(r.key, r);
+  }
+  const due = new Map((await followUps(db, { limit: 100000 })).items.map(f => [f.key, f.reason]));
+  const tags = new Map();
+  for (const p of all) for (const t of p.c.tags || []) if (!['sample', 'research'].includes(t)) tags.set(t, (tags.get(t) || 0) + 1);
+  const word = sector?.users || sector?.people || 'Customers';
+  const segs = [
+    ['everyone', 'Everyone', () => true],
+    ['users', word, isUser],
+    ['notyet', `Not ${word.toLowerCase()} yet`, p => !isUser(p)],
+    ['contacted', 'Contacted', p => TALKING.includes(p.c.stage)],
+    ['followup', 'Needs a follow-up', p => due.has(p.c.id)],
+    ...saved.map(r => ['g:' + r.id, r.name, groupTest(r)]),
+    ...[...tags].filter(([, n]) => n >= 2 && n < all.length).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t]) => ['t:' + t, label(t).replace(/^./, c => c.toUpperCase()), p => (p.c.tags || []).includes(t)])
+  ];
+  const cur = segs.find(x => x[0] === segment) || segs[0];
+  const inSeg = all.filter(cur[2]);
+  const stages = {};
+  for (const p of inSeg) stages[p.c.stage] = (stages[p.c.stage] || 0) + 1;
+  const rows = inSeg.filter(p => !stage || p.c.stage === stage).map(p => {
+    const user = isUser(p), f = fit.get(p.c.id) || { score: 0, why: '' };
+    const value = user ? spentOf(p.own) : p.ev.filter(e => !p.own.includes(e) && new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
+    return { ...brief(p), user, fit: f.score, why: f.why, value, valueKind: user ? 'with you' : 'elsewhere, 90 days', followup: due.get(p.c.id) || null };
+  }).sort((a, b) => b.fit - a.fit || b.value - a.value);
+  return { segment: cur[0], stage, people: word, segments: segs.map(([id, name, test]) => ({ id, name, count: all.filter(test).length })),
+    stages, total: rows.length, rows: rows.slice(0, limit),
+    how: factors.length ? `Fit = what you said matters most (${factors.map(f => FACTORS[f]).join(', ')}), 0-100. Change it in Setup, Organize.`
+      : `Fit, 0-100: for ${word.toLowerCase()}, spent with you, recent and how often; for everyone else, activity elsewhere, recent and whether you can reach them. Value is spent with you for ${word.toLowerCase()}, activity elsewhere in 90 days for everyone else (a signal, never a purchase).` };
+}
+
 // This week vs last week, in the sector's words. Nothing here is estimated.
 export async function weekReport(db, sector) {
   const all = await people(db), now = Date.now(), w1 = now - 7 * DAY, w2 = now - 14 * DAY;

@@ -205,3 +205,15 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f2ee;
 .os-chip small{opacity:.7;margin-left:3px}
 .os-hash{font-style:normal;color:var(--p-yellow,#c79a00)}
 .os-cbar[hidden]{display:none}
+/* Outreach list, like Oslo Mori: name, fit, value, stage */
+.os-otable{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0 12px}
+.os-orow{display:grid;grid-template-columns:minmax(0,1fr) 90px 120px 150px;gap:12px;align-items:center;width:100%;padding:10px 16px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.os-orow:last-child{border-bottom:0}.os-orow:hover{background:var(--soft)}.os-orow>span:nth-child(n+2){text-align:right}
+.os-ohead{cursor:default;font-size:12px;color:var(--muted);padding:8px 16px}.os-ohead:hover{background:transparent}
+.os-oname{display:flex;gap:10px;align-items:center;min-width:0}.os-oname>span{display:grid;min-width:0}.os-oname b,.os-oname small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-oname small,.os-orow small{color:var(--muted);font-size:12px}.os-orow>span>small{display:block}.os-oname em{font-style:normal;color:#e05a2b}
+.os-fit{font-style:normal;font-size:12px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--soft)}.os-fit.hi{background:#d9f5e6;color:#0b6b40}.os-fit.mid{background:#fff3c4;color:#5a4600}
+.os-orow .pill{text-transform:capitalize;color:#000}.os-user{display:block;font-size:11px;margin-top:2px}
+.os-stagestrip{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.os-stagestrip .pill{border:0;cursor:pointer;text-transform:capitalize;color:#000;opacity:.75;font:inherit;font-size:12px}
+.os-stagestrip .pill.on,.os-stagestrip .pill:hover{opacity:1;outline:2px solid currentColor}.os-stagestrip .pill b{margin-left:3px}
+@media (max-width:700px){.os-orow{grid-template-columns:minmax(0,1fr) 64px 90px}.os-orow>span:nth-child(3){display:none}}

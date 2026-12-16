@@ -1,5 +1,5 @@
-import { mark } from './marks.js?v=20261216r';
-import { SECTORS, sectorOf } from './sectors.js?v=20261216r';
+import { mark } from './marks.js?v=20261216s';
+import { SECTORS, sectorOf } from './sectors.js?v=20261216s';
 
 // Home layouts by focus. Wallet activity keeps the protocol layout; everything else starts with people.
 const goals = {
@@ -70,8 +70,7 @@ export function openSetup({ initial, name, preview, save, example, skip }) {
       ${sec().kinds.length?`<div class="os-tracks">${sec().kinds.map(([id,t])=>chip('kind',t,plan.kind===t,t)).join('')}</div>`:''}
       <label class="os-name">${sec().kinds.length?'Or in your words':'In your words'} <span class="muted">· optional</span><input maxlength="40" name="kindText" value="${esc(sec().kinds.some(k=>k[1]===plan.kind)?'':plan.kind||'')}" placeholder="${sec().kinds.length?'Something else':'What you do'}"></label>`,
     name: () => `<h2 id="os-question">Name your workspace</h2><p>Usually your business name. Teammates see it at the top.</p>
-      <label class="os-name">Workspace name<input maxlength="48" name="name" required value="${esc(plan.name)}" autocomplete="organization" placeholder="Your business"></label>
-      <label class="os-name">Website <span class="muted">· optional</span><input maxlength="200" name="website" value="${esc(plan.website)}" inputmode="url" autocomplete="url" placeholder="yourbusiness.com"></label>`,
+      <label class="os-name">Workspace name<input maxlength="48" name="name" required value="${esc(plan.name)}" autocomplete="organization" placeholder="Your business"></label>`,
     moment: () => `<h2 id="os-question">When does someone become one of your ${esc(sec().people.toLowerCase())}?</h2><p>Oslo watches for this moment and shows each new one with who it belongs to. For ${esc(sec().name.toLowerCase())} it's usually: <b>${esc(sec().moment.toLowerCase())}</b>.</p>
       <div class="os-tracks">${Object.entries(tracks).map(([id,[t]])=>chip('track',id,id===plan.track,t+(id===sec().track?' (usual)':''))).join('')}</div>
       <label class="os-name">In your words <span class="muted">· optional</span><input maxlength="140" name="about" value="${esc(plan.about)}" placeholder="${esc(sec().moment)}"></label>`,
@@ -101,7 +100,7 @@ export function openSetup({ initial, name, preview, save, example, skip }) {
     const data = new FormData(form), error = dlg.querySelector('[role=alert]'), id = steps[step];
     if (id==='sector') { const v = data.get('sector'); if (v && v !== plan.sector) { plan.sector = v; plan.kind = null; plan.track = sec().track; } if (check && !plan.sector) { error.textContent = 'Choose the closest sector, or Something else.'; return false; } }
     if (id==='kind') plan.kind = String(data.get('kindText')||'').trim() || data.get('kind') || null;
-    if (id==='name') { plan.name = String(data.get('name')||'').trim(); plan.website = String(data.get('website')||'').trim();
+    if (id==='name') { plan.name = String(data.get('name')||'').trim(); 
       if (check && !plan.name) { error.textContent = 'Enter a workspace name.'; form.elements.name.focus(); return false; } }
     if (id==='moment') { plan.track = data.get('track') || plan.track; plan.about = String(data.get('about')||'').trim(); }
     if (id==='first' && data.get('first')) plan.first = data.get('first');
@@ -133,12 +132,12 @@ export function setupStrip(plan, state, preview) {
     const status = !s?.available?'Key needed':s.run?.error?'Check source':s.run?.last_success?'Imported':'Preview';
     return `<button data-os="source:${id}">${mark(id,18)}${esc(providers[id][0])} <small>${status}</small></button>`;
   });
-  const pins = chips.length ? `<div class="os-pins">${chips.join('')}<button data-os="connectTool">Edit sources</button></div>` : '';
+  const pins = chips.length ? `<div class="os-pins">${chips.join('')}<button data-os="connectTool">Sources</button></div>` : '';
   if (plan.hidden) return pins;
   const tool = !!state.trigger?.lastWebhook || state.sources.some(c=>c.id!=='example-lend' && c.run?.last_success);
   const tasks = [
     ['agentTask:contacts','Bring in contacts', state.contacts.length ? `${state.contacts.length}` : '', state.contacts.length>0],
-    ['connectTool','Connect a tool', tool ? 'Receiving' : '', tool],
+    ['connectTool','Sources', tool ? 'Receiving' : '', tool],
     ['connectAgent','Connect your agent', state.agent ? 'Checked' : '', !!state.agent]
   ];
   if (tasks.every(t=>t[3])) return pins;

@@ -1,7 +1,7 @@
-import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216r';
-import { sectorOf } from './sectors.js?v=20261216r';
-import { mountExample, profiles } from './profiles.js?v=20261216r';
-import { mark } from './marks.js?v=20261216r';
+import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216s';
+import { sectorOf } from './sectors.js?v=20261216s';
+import { mountExample, profiles } from './profiles.js?v=20261216s';
+import { mark } from './marks.js?v=20261216s';
 
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -37,8 +37,7 @@ export function mountWorkspace(root, actions = {}) {
   const person = sector ? sector.person : track === 'wallets' ? 'wallet' : 'customer';
   // Laid out like Oslo Mori: Explore up top, Audiences (Contacts, Outreach, Reports), and a Backend page for the
   // plumbing (what's working, data, agent, activity). Sections with tabs keep each page short.
-  const rankTitle = 'Ranking';
-  const SECTIONS = { outreach:[['followups','Follow-ups'],['ranking',rankTitle],['leads','Find new leads']], reports:[['week','This week']],
+  const SECTIONS = { outreach:[['outreachlist','People'],['followups','Follow-ups'],['leads','Find new leads']], reports:[['week','This week']],
     backend:[['working',"What's working"],['data','Data & agent']], explore:[['signals','Feed']], guide:[['guide','Setup']] };
   const PAGES = Object.keys(SECTIONS);
   const sectionOf = id => PAGES.find(k => SECTIONS[k].some(([t]) => t === id));
@@ -116,7 +115,7 @@ export function mountWorkspace(root, actions = {}) {
     if (!sample && loaded && !records.length && !group && crypto && !rule)
       return `<p>Import past deposits, trades or connections to see returning wallets.</p>${jump('source:events-csv','Preview activity CSV →','os-link')}`;
     if (!sample && loaded && !records.length && !group && !crypto)
-      return `<p>${escape(peopleLabel)} appear here when a tool or your agent sends ${escape(firstLabel.toLowerCase())}.</p>${jump('connectTool','Connect a tool →','os-link')}`;
+      return `<p>${escape(peopleLabel)} appear here when your agent connects a source that sends ${escape(firstLabel.toLowerCase())}.</p>${jump('connectTool','Have my agent connect it →','os-link')}`;
     if (!records.length) return empty(!loaded ? 'Loading recent activity…' : !sample && !rule ? 'Set up alerts to start seeing users here.' : 'Nothing here yet.');
     return `<div class="os-list">${records.map(p => {
       if (!sample) return actions.personRow(p.person,p.activity,group==='contacts' ? null : {wallet:p.id,amount:p.amount});
@@ -136,7 +135,7 @@ export function mountWorkspace(root, actions = {}) {
     if (!sample && !rule) return `<h3>Review your contacts</h3><p>Choose a stage and an owner for each contact.</p>${jump('contacts','Open contacts →','os-link')}`;
     if (!sample && !rows.length && !state.trigger?.lastWebhook && rule?.active)
       return crypto ? `<h3>Waiting for your first event</h3><p>Give your agent the connection instructions for ${escape(rule.venue)}. We’ll show the first matching wallet here.</p>${jump('triggers','View connection instructions →','os-link')}`
-        : `<h3>Waiting for your first ${escape(firstLabel.toLowerCase().replace(/^(first|new) /,'').replace(/s$/,''))}</h3><p>Connect the tool you get paid or booked through, or send a test event. It shows up here with the customer it belongs to.</p>${jump('connectTool','Connect a tool →','os-link')}`;
+        : `<h3>Waiting for your first ${escape(firstLabel.toLowerCase().replace(/^(first|new) /,'').replace(/s$/,''))}</h3><p>Ask your agent to connect where you get paid or booked (your API, checkout or tool), or send a test event. It shows up here with the customer it belongs to.</p>${jump('connectTool','Have my agent connect it →','os-link')}`;
     if (sample && connection && !reviewed.has('connection'))
       return `<h3>Review a new wallet</h3><p>0x71c4…a93e connected in the simulation. Check its activity and assign a teammate.</p>${jump('arrivals','Open wallet →','os-link')} ${jump('done:connection','Done','os-sub')}`;
     const candidates = sample ? ['kirby','nmtd','bizyugo'].map(id=>rows.find(p=>p.id===id)) : rows.filter(p=>!p.owner);
@@ -150,7 +149,7 @@ export function mountWorkspace(root, actions = {}) {
       `<p>See what happens when someone connects for the first time.</p>${jump('arrivals','Try a wallet connection →','os-primary')}`;
     if (rule && state.trigger?.latest) return `<h3>${escape(actions.count())} saved</h3><p>Latest · ${escape(state.trigger.latest.kind.replaceAll('_',' '))}${crypto?' on '+escape(state.trigger.latest.venue):''} · ${escape(new Date(state.trigger.latest.at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}</p>${jump('arrivals','Review '+escape(firstLabel.toLowerCase())+' →','os-link')}`;
     return `<p>${rule ? (crypto ? escape(rule.venue) : 'Watching for '+escape(rule.kind.replaceAll('_',' ')+'s')) + (rule.active ? ' · On' : ' · Paused') : crypto ? 'Choose which event should add a wallet.' : 'Choose what counts as a first event.'}</p>
-      ${jump(rule ? (crypto ? 'arrivals' : 'connectTool') : 'triggers',rule ? (crypto ? 'Open new users →' : 'Connect a tool →') : 'Set up alerts →','os-primary')}`;
+      ${jump(rule ? (crypto ? 'arrivals' : 'connectTool') : 'triggers',rule ? (crypto ? 'Open new users →' : 'Have my agent connect it →') : 'Set up alerts →','os-primary')}`;
   }
   function widget(id) {
     const c = channel(id);
@@ -305,6 +304,7 @@ export function mountWorkspace(root, actions = {}) {
   function go(to) {
     toggle(false);
     // Old page names (followups, working, signals…) open their section on the right tab.
+    if (to === 'ranking') to = 'outreachlist';
     const sec = !PAGES.includes(to) && sectionOf(to);
     if (sec) { sectionTab[sec] = to; to = sec; }
     page = to;

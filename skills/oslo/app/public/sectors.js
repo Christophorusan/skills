@@ -59,7 +59,7 @@ export const SECTORS = [
     money: 'Revenue', signals: [['funding', 'Funding rounds', 'Companies that fit and just raised'], ['hiring', 'Hiring posts', 'Teams hiring for roles that use you'], ['competitor', 'Competitor users', 'People using a competitor, from public sources']], ideal: 'Teams of 10–50 engineers using a competitor' },
   { id: 'crypto', name: 'Crypto & web3', examples: 'Protocol, exchange, wallet, DAO',
     kinds: [['defi', 'DeFi protocol'], ['exchange', 'Exchange or perps'], ['options', 'Options'], ['wallet', 'Wallet'], ['l1', 'L1 or L2'], ['dao', 'DAO or community']],
-    person: 'wallet', people: 'Wallets', track: 'wallets', moment: 'First trade or deposit',
+    person: 'wallet', people: 'Wallets', users: 'Users', track: 'wallets', moment: 'First trade or deposit',
     stages: ['found', 'contacted', 'replied', 'in_talks', 'first_trade', 'recurring', 'excluded'],
     groups: G({ regularMin: 20, regularDays: 90, atRiskDays: 30, names: { new: 'New traders', regulars: 'Power users', big: 'Whales', atrisk: 'Slowing down', never: 'Never traded with us' } }),
     money: 'Volume', signals: [['trades', 'Trades elsewhere', 'Volume on other venues, like Rysk or Hyperliquid'], ['whales', 'New whales', 'Large new wallets in your market'], ['expiring', 'Expiring positions', 'Options or loans ending soon']], ideal: 'Wallets trading options elsewhere with $100k+ in volume' },

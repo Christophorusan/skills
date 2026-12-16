@@ -2,7 +2,7 @@
 // that uses Oslo's own API. Each task is a walkthrough the agent runs with the person, one question at a time.
 export const TASKS = [
   ['contacts', 'Bring in your contacts', 'From a spreadsheet, Google Sheets, a CRM export or your phone. Your agent maps the columns, shows you the first rows and imports with your OK.'],
-  ['tool', 'Connect a tool', 'Stripe, Square, Shopify, Calendly, Gmail, ads or anything else. Your agent builds the connection with you and tests it on one real record.'],
+  ['tool', 'Connect a source', 'Your own API or database, a query, or a tool like Stripe or Calendly. Your agent connects to it, sends the data into Oslo and tests it on one real record.'],
   ['stages', 'Change your stages', 'Rename, add or reorder the steps people move through, for example lead, tasting booked, regular.'],
   ['channel', 'Add a channel or change Home', 'A list for a group you care about, such as first orders this week or VIPs, or a different Home layout.'],
   ['leads', 'Find new leads', 'Your agent researches public businesses that match your ideal customer and adds them as unverified prospects, with a source for each.'],
@@ -26,7 +26,7 @@ ${origin} only works on this computer. If you can't run commands here, tell me t
 1. Ask where they are now (a spreadsheet, Google Sheets, a CRM such as HubSpot, my phone, an email list) and help me export them to a CSV file.
 2. Preview: POST ${origin}/api/contacts/import ${H} with {"action":"preview","csv":"<file contents>"}. Show me the matched columns, the first rows, duplicates, people marked do-not-contact, owners that match nobody, and any problems. Useful columns: name, email, phone, company, source (how they found us), stage, owner, tags, notes, last activity, do not contact.
 3. Fix problems with me (a do-not-contact value that isn't yes or no stops the import). Then import with {"action":"import",...} and read back how many were added.`,
-    tool: `Task: connect a tool I use to Oslo. Ask which one, then follow the task Oslo gives in Connect a tool ("Where's your data?") for it: copy ${dir}/app/lib/connectors/_tool-template into ${dir}/app/lib/connectors/custom/<tool-id>/, follow its README, restart with node scripts/launch.mjs --restart, preview, then import with my OK. It only counts as connected when GET ${origin}/api/connectors shows "verified": true for it.`,
+    tool: `Task: connect a tool I use to Oslo. Ask which one, then connect to it yourself (an API, database, query or tool; I add any key to ${dir}/app/.env, never in chat): copy ${dir}/app/lib/connectors/_tool-template into ${dir}/app/lib/connectors/custom/<tool-id>/, follow its README, restart with node scripts/launch.mjs --restart, preview, then import with my OK. It only counts as connected when GET ${origin}/api/connectors shows "verified": true for it.`,
     stages: `Task: change the stages people move through.
 1. Show me the current stages: GET ${origin}/api/config ${H} (field "stages").
 2. Ask what I want instead. Stage ids are lowercase_with_underscores. Keep "customer" if I sell anything, and keep every stage that contacts already use (GET ${origin}/api/contacts ${H}), or move those contacts first with POST ${origin}/api/person {"key":"<contact id>","action":"stage","value":"<new stage>"}.
