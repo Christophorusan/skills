@@ -268,7 +268,6 @@ function showView(view) {
   $('#workspace-content').hidden = home || walkthrough;
   $('#growth').hidden = inbox;
   $('#add').hidden = walkthrough;
-  if (!home && desk) { desk.destroy(); desk = null; }
   $('#demo-tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   const url = new URL(location.href);
   url.searchParams.set('ws', WSID);
@@ -313,7 +312,7 @@ async function start() {
   if (WSID === 'team') {
     api('/api/users').then(users => {
       if (WSID !== 'team' || !desk) return;
-      desk.update(users.map(u => ({id:u.wallet_id,name:u.person.name || u.person.label || u.wallet_id.slice(0,10),avatar:u.person.pic,kind:u.kind,venue:u.venue,asset:u.asset,at:u.at,activity:[u.kind,u.asset,u.venue].filter(Boolean).join(' · '),group:u.venue})), firstUse?.rule);
+      desk.update(users.map(u => ({id:u.wallet_id,name:u.person.name || u.person.x || u.wallet_id.slice(0,10),avatar:u.person.pic,owner:u.person.pic,kind:u.kind,venue:u.venue,asset:u.asset,at:u.at,activity:[u.kind,u.asset,u.venue].filter(Boolean).join(' · '),group:u.venue})), firstUse?.rule);
     }).catch(e => toast(e.message));
   }
   $('#to-team').onclick = async () => { if (WSID !== 'team') await switchTo('team'); showSources(); };
@@ -632,7 +631,7 @@ async function refreshUsers() {
     if (revision !== seq) return;
     if (desk && !$('#desk').hidden) {
       const users = await api('/api/users');
-      if (revision === seq && WSID === 'team' && desk) desk.update(users.map(u => ({id:u.wallet_id,name:u.person.name || u.person.label || u.wallet_id.slice(0,10),avatar:u.person.pic,kind:u.kind,venue:u.venue,asset:u.asset,at:u.at,activity:[u.kind,u.asset,u.venue].filter(Boolean).join(' · '),group:u.venue})), firstUse?.rule);
+      if (revision === seq && WSID === 'team' && desk) desk.update(users.map(u => ({id:u.wallet_id,name:u.person.name || u.person.x || u.wallet_id.slice(0,10),avatar:u.person.pic,owner:u.person.pic,kind:u.kind,venue:u.venue,asset:u.asset,at:u.at,activity:[u.kind,u.asset,u.venue].filter(Boolean).join(' · '),group:u.venue})), firstUse?.rule);
     }
 
     const count = $('[data-new-users-count]');
