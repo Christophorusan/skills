@@ -1,12 +1,12 @@
-import { showImport } from './import.js?v=20261216g';
-import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216g';
-import { mark } from './marks.js?v=20261216g';
-import { connectorPanel } from './sources.js?v=20261216g';
-import { mountWorkspace } from './workspace.js?v=20261216g';
-import { showTools } from './tools.js?v=20261216g';
-import { showAgent, showTask } from './agent.js?v=20261216g';
-import { renderFollowups, renderWorking, renderLeads, showYourData } from './views.js?v=20261216g';
-import { tracks, trackOf } from './setup.js?v=20261216g';
+import { showImport } from './import.js?v=20261216h';
+import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216h';
+import { mark } from './marks.js?v=20261216h';
+import { connectorPanel } from './sources.js?v=20261216h';
+import { mountWorkspace } from './workspace.js?v=20261216h';
+import { showTools } from './tools.js?v=20261216h';
+import { showAgent, showTask } from './agent.js?v=20261216h';
+import { renderFollowups, renderWorking, renderLeads, showYourData } from './views.js?v=20261216h';
+import { tracks, trackOf } from './setup.js?v=20261216h';
 let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);

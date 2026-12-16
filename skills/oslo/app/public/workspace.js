@@ -1,6 +1,6 @@
-import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216g';
-import { mountExample, profiles } from './profiles.js?v=20261216g';
-import { mark } from './marks.js?v=20261216g';
+import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216h';
+import { mountExample, profiles } from './profiles.js?v=20261216h';
+import { mark } from './marks.js?v=20261216h';
 
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -75,7 +75,7 @@ export function mountWorkspace(root, actions = {}) {
     const heading = `<span><strong>${escape(name)}</strong><small>${sample ? 'Example workspace' : 'Oslo workspace'}</small></span>`;
     rail.innerHTML = `${actions.switcher ? jump('switch',heading+'<span>⌄</span>','os-brand','aria-label="Switch workspace"') : `<div class="os-brand">${heading}</div>`}
       ${nav('home','Home')}${nav('people', sample ? 'Profiles' : peopleLabel,rows.length)}
-      ${!sample ? nav('contacts','Contacts',state.contacts.length) : ''}
+      ${!sample ? nav('contacts','Contacts',state.contacts.length>=200?'200+':state.contacts.length) : ''}
       ${nav('arrivals',sample ? 'New users' : firstLabel,sample ? Number(!!connection) : actions.count?.() ?? 0)}
       ${actions.rankings && crypto ? nav('rankings','Wallet rankings ↗') : ''}
       ${!sample ? nav('followups','Follow-ups')+nav('working',"What's working")+nav('leads','Find new leads') : ''}

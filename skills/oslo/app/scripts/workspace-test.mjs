@@ -24,7 +24,7 @@ async function server(name) {
   if (!up) throw new Error(`server ${name} did not start`);
   const get = p => fetch(base + p, { headers: H }).then(r => r.json());
   const post = (p, body) => fetch(base + p, { method: 'POST', headers: H, body: JSON.stringify(body) }).then(async r => ({ status: r.status, body: await r.json() }));
-  return { get, post, stop: () => proc.exitCode != null ? Promise.resolve() : new Promise(r => { proc.once('exit', r); proc.kill(); }) };
+  return { base, get, post, stop: () => proc.exitCode != null ? Promise.resolve() : new Promise(r => { proc.once('exit', r); proc.kill(); }) };
 }
 
 const a = await server('a');
@@ -74,6 +74,13 @@ try {
   const gone = await a.post('/api/sample', { action: 'remove' });
   const left = await a.get('/api/agent');
   ok(gone.body.contacts === 4 && gone.body.events === 2 && left.counts.events === 0 && (await a.get('/api/export')).counts.contacts === 2, 'removing the sample leaves only your own contacts');
+  // Activity elsewhere (a trade on another venue) is a signal, never a purchase: no "say thanks", no customer.
+  await a.post('/api/contacts/import', { action: 'import', csv: 'name,email,source\nSample Cara Lee,cara@example.com,hl whale\n' });
+  await fetch(a.base + '/api/protocol-events', { method: 'POST', headers: { ...H, authorization: 'Bearer ' + 'k'.repeat(30) },
+    body: JSON.stringify({ events: [{ id: 'hl-cara', email: 'cara@example.com', kind: 'perps_trade', amount: 5000000, at: new Date().toISOString(), source: 'hyperliquid' }] }) });
+  const cara = (await a.get('/api/working?window=90')).rows.find(r => r.source === 'hl whale');
+  ok(cara && cara.leads === 1 && cara.customers === 0 && cara.revenue === 0, 'a trade on another venue does not make someone a customer');
+  ok(!(await a.get('/api/followups?limit=50')).items.some(i => i.email === 'cara@example.com'), 'outside activity does not trigger a thank-you follow-up');
 } catch (e) { console.error(e); failed++; }
 finally { await a.stop(); await b.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
 if (failed) { console.error(`${failed} pilot check(s) failed.`); process.exit(1); }

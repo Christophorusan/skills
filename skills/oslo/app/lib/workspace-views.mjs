@@ -6,14 +6,24 @@
 import fs from 'node:fs';
 import { WS } from './env.mjs';
 
-const TALKING = ['contacted', 'replied', 'in_conversation', 'in_talks', 'warmed'];
+const TALKING = ['contacted', 'replied', 'in_conversation', 'in_talks', 'warmed', 'integrating', 'tasting_booked'];
+// Stages that mean someone already uses or buys your product.
+const CUSTOMER = ['customer', 'first_trade', 'recurring', 'onboarded', 'regular'];
+// Only events for your own product count as buying. Activity on other venues (a trade on another exchange,
+// a balance) is a signal about the person, never a purchase from you.
+const OWN = /^(first_)?(order|booking|purchase|payment|sale|signup|subscription|deposit_to_us)/;
+const ownOf = (ev, kind) => ev.filter(e => e.kind === kind || OWN.test(e.kind));
+const nameOf = c => c.name || (c.x_handle ? '@' + c.x_handle : null) || (c.wallets?.[0] ? c.wallets[0].split(':').pop().replace(/^(.{6}).*(.{4})$/, '$1…$2') : 'Unnamed');
 const DAY = 86400000;
 const days = (a, b = Date.now()) => Math.max(0, Math.floor((b - new Date(a).getTime()) / DAY));
 const label = s => String(s || '').replaceAll('_', ' ');
 const since = n => n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+const money = v => { v = Number(v || 0); return !v ? '' : ' · ' + (v >= 1e9 ? '$' + (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? '$' + Math.round(v / 1e3) + 'k' : '$' + v.toFixed(2)); };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+async function ruleKind(db) { return (await db.query('select kind from oslo.first_use_rules where workspace_id = $1', [WS])).rows[0]?.kind || null; }
 async function people(db) {
+  const kind = await ruleKind(db);
   const { rows: contacts } = await db.query('select * from oslo.contacts where workspace_id = $1', [WS]);
   const ids = [...new Set(contacts.flatMap(c => c.wallets || []))];
   const { rows: events } = ids.length ? await db.query(
@@ -27,38 +37,38 @@ async function people(db) {
     const ev = (c.wallets || []).flatMap(w => byWallet.get(w) || []).sort((a, b) => new Date(b.at) - new Date(a.at));
     const st = (byContact.get(c.id) || []).filter(s => s.by !== 'import');
     const touches = [
-      ev[0] && { at: ev[0].at, what: `${cap(label(ev[0].kind))}${ev[0].asset ? ' · ' + ev[0].asset : ''}${ev[0].usd != null ? ' · $' + Number(ev[0].usd).toFixed(2) : ''}`, source: ev[0].source },
+      ev[0] && { at: ev[0].at, what: `${cap(label(ev[0].kind))}${ev[0].asset ? ' · ' + ev[0].asset : ''}${money(ev[0].usd)}`, source: ev[0].source },
       st[0] && { at: st[0].at, what: `Moved to ${label(st[0].to_stage)}${st[0].by ? ' by ' + st[0].by : ''}`, source: 'Oslo' },
       c.last_activity_at && { at: c.last_activity_at, what: 'Last activity in your import', source: 'your import' }
     ].filter(Boolean).sort((a, b) => new Date(b.at) - new Date(a.at));
-    return { c, ev, st, last: touches[0] || null };
+    return { c, ev, own: ownOf(ev, kind), st, last: touches[0] || null };
   });
 }
 
 export async function followUps(db, { limit = 3 } = {}) {
   const items = [];
-  for (const { c, ev, st, last } of await people(db)) {
+  for (const { c, ev, own, st, last } of await people(db)) {
     if (c.opted_out || c.stage === 'excluded') continue;
-    const base = { key: c.id, contactId: c.id, name: c.name, company: c.company, owner: c.pic, stage: c.stage, source: c.source || ev[ev.length - 1]?.source || null,
-      email: c.email, lastAction: last, evidence: [...ev.slice(0, 4).map(e => ({ at: e.at, what: `${cap(label(e.kind))}${e.asset ? ' · ' + e.asset : ''}${e.usd != null ? ' · $' + Number(e.usd).toFixed(2) : ''}`, source: e.source })),
+    const base = { key: c.id, contactId: c.id, name: nameOf(c), company: c.company, owner: c.pic, stage: c.stage, source: c.source || ev[ev.length - 1]?.source || null,
+      email: c.email, lastAction: last, evidence: [...ev.slice(0, 4).map(e => ({ at: e.at, what: `${cap(label(e.kind))}${e.asset ? ' · ' + e.asset : ''}${money(e.usd)}`, source: e.source })),
         ...st.slice(0, 3).map(s => ({ at: s.at, what: `Stage ${label(s.from_stage || 'new')} → ${label(s.to_stage)}`, source: s.by || 'Oslo' }))]
         .sort((a, b) => new Date(b.at) - new Date(a.at)) };
     const quiet = last ? days(last.at) : null;
-    if (ev.length && !c.pic && days(ev[0].at) <= 14)
-      items.push({ ...base, priority: 1, age: days(ev[0].at), reason: `New activity ${since(days(ev[0].at))} and nobody owns this customer yet`, next: 'Assign an owner and say thanks', draft: 'thanks' });
+    if (own.length && !c.pic && days(own[0].at) <= 14)
+      items.push({ ...base, priority: 1, age: days(own[0].at), reason: `New ${label(own[0].kind)} ${since(days(own[0].at))} and nobody owns this customer yet`, next: 'Assign an owner and say thanks', draft: 'thanks' });
     else if (TALKING.includes(c.stage) && quiet != null && quiet >= 7)
       items.push({ ...base, priority: 2, age: quiet, reason: `${cap(label(c.stage))}, nothing for ${quiet} days`, next: 'Send a short follow-up', draft: 'nudge' });
-    else if (c.stage === 'customer' && ev.length && days(ev[0].at) >= 30)
-      items.push({ ...base, priority: 3, age: days(ev[0].at), reason: `Customer, last order ${days(ev[0].at)} days ago`, next: 'Invite them back', draft: 'back' });
-    else if (c.stage === 'prospect' && ev.length)
-      items.push({ ...base, priority: 4, age: days(ev[0].at), reason: `Bought or signed up but still marked prospect`, next: 'Move to customer and say thanks', draft: 'thanks' });
+    else if (CUSTOMER.includes(c.stage) && own.length && days(own[0].at) >= 30)
+      items.push({ ...base, priority: 3, age: days(own[0].at), reason: `${cap(label(c.stage))}, last ${label(own[0].kind)} ${days(own[0].at)} days ago`, next: 'Invite them back', draft: 'back' });
+    else if (!CUSTOMER.includes(c.stage) && !TALKING.includes(c.stage) && c.stage !== 'excluded' && own.length)
+      items.push({ ...base, priority: 4, age: days(own[0].at), reason: `Bought or signed up but still marked ${label(c.stage)}`, next: 'Move to customer and say thanks', draft: 'thanks' });
   }
   items.sort((a, b) => a.priority - b.priority || a.age - b.age);
   return { total: items.length, items: items.slice(0, limit), rules: [
     'New activity in the last 14 days with no owner',
     'In conversation (contacted, replied, in talks) with nothing for 7+ days',
     'Customer whose last order was 30+ days ago',
-    'Prospect who already bought or signed up'], note: 'People who opted out are never listed.' };
+    'Prospect who already bought or signed up'], note: 'Only orders, bookings, payments, signups or the event you watch count, never activity elsewhere. People who opted out are never listed.' };
 }
 
 // Funnel by source. Leads are people added in the window (prospects, not people who were already customers).
@@ -69,19 +79,19 @@ export async function working(db, { window = 90 } = {}) {
   const groups = new Map();
   const g = k => groups.get(k) || groups.set(k, { source: k, leads: 0, conversations: 0, customers: 0, revenue: 0 }).get(k);
   let returning = 0, existing = 0;
-  for (const { c, ev, st } of all) {
+  for (const { c, ev, own, st } of all) {
     const inWindow = new Date(c.created_at) >= since;
-    const spent = ev.filter(e => new Date(e.at) >= since).reduce((s, e) => s + Number(e.usd || 0), 0);
+    const spent = own.filter(e => new Date(e.at) >= since).reduce((s, e) => s + Number(e.usd || 0), 0);
     const startedCustomer = st.length ? st[st.length - 1].from_stage === 'customer' : false;
-    const wasCustomerAtImport = c.added_from === 'import' && c.stage === 'customer' && !st.some(s => s.to_stage === 'customer');
+    const wasCustomerAtImport = c.added_from === 'import' && CUSTOMER.includes(c.stage) && !st.some(s => CUSTOMER.includes(s.to_stage) && s.by !== 'import');
     if (!inWindow || wasCustomerAtImport || startedCustomer) {
-      if (c.stage === 'customer' || ev.length) { existing++; if (ev.some(e => new Date(e.at) >= since)) returning++; }
+      if (CUSTOMER.includes(c.stage) || own.length) { existing++; if (own.some(e => new Date(e.at) >= since)) returning++; }
       continue;
     }
     const row = g(c.source || ev[ev.length - 1]?.source?.replace('protocol webhook', 'sent to Oslo') || 'unknown');
     row.leads++;
-    const talked = TALKING.includes(c.stage) || c.stage === 'customer' || st.some(s => TALKING.includes(s.to_stage) || s.to_stage === 'customer');
-    const bought = c.stage === 'customer' || ev.some(e => e.usd != null || /order|booking|purchase|payment|signup/.test(e.kind));
+    const bought = CUSTOMER.includes(c.stage) || own.length > 0;
+    const talked = bought || TALKING.includes(c.stage) || st.some(s => TALKING.includes(s.to_stage));
     if (talked || bought) row.conversations++;
     if (bought) { row.customers++; row.revenue += spent; }
   }
@@ -89,7 +99,8 @@ export async function working(db, { window = 90 } = {}) {
   const total = rows.reduce((t, r) => ({ leads: t.leads + r.leads, conversations: t.conversations + r.conversations, customers: t.customers + r.customers, revenue: t.revenue + r.revenue }), { leads: 0, conversations: 0, customers: 0, revenue: 0 });
   return { window, since: since.toISOString(), until: new Date().toISOString(), rows, total, existing: { customers: existing, activeInWindow: returning },
     definitions: { leads: 'people added in this period who were not already customers',
-      conversations: 'of those leads, people you contacted or who bought', customers: 'of those leads, people who bought or were marked customer' } };
+      conversations: 'of those leads, people you contacted or who bought', customers: 'of those leads, people who bought from you or reached a customer stage (activity elsewhere does not count)',
+      spent: 'orders and payments for your own product in this period' } };
 }
 
 // --- Own your data ---------------------------------------------------------------------------------------------

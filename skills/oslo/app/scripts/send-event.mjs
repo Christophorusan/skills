@@ -30,7 +30,12 @@ if (!status.firstEvent) { console.error('This workspace has no first event yet. 
 
 const body = JSON.parse(fs.readFileSync(file, 'utf8'));
 const events = body.events.map(e => ({ venue: status.firstEvent.source, at: new Date().toISOString(), ...e }));
-const r = await fetch(base + '/api/protocol-events', { method: 'POST', headers: { ...headers, authorization: 'Bearer ' + key }, body: JSON.stringify({ events }) });
-const out = await r.json();
-if (!r.ok) { console.error('Oslo refused the events: ' + out.error); process.exit(1); }
+// Oslo accepts up to 100 events per request: send larger files in batches. Repeats are skipped, so a rerun is safe.
+const out = { received: 0, written: 0, matchedUsers: 0 };
+for (let n = 0; n < events.length; n += 100) {
+  const r = await fetch(base + '/api/protocol-events', { method: 'POST', headers: { ...headers, authorization: 'Bearer ' + key }, body: JSON.stringify({ events: events.slice(n, n + 100) }) });
+  const part = await r.json();
+  if (!r.ok) { console.error(`Oslo refused events ${n + 1}-${Math.min(n + 100, events.length)}: ${part.error}${n ? ` (the first ${n} were sent)` : ''}`); process.exit(1); }
+  for (const k of Object.keys(out)) out[k] += part[k];
+}
 console.log(`Sent ${out.received} event(s) to ${status.workspace.name || 'your workspace'}: ${out.written} new, ${out.received - out.written} already saved, ${out.matchedUsers} counted as someone's ${status.firstEvent.event.replaceAll('_', ' ')}.`);
