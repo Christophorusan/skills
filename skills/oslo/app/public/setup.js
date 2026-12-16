@@ -1,5 +1,5 @@
-import { mark } from './marks.js?v=20261216m';
-import { SECTORS, sectorOf } from './sectors.js?v=20261216m';
+import { mark } from './marks.js?v=20261216o';
+import { SECTORS, sectorOf } from './sectors.js?v=20261216o';
 
 // Home layouts by focus. Wallet activity keeps the protocol layout; everything else starts with people.
 const goals = {

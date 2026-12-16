@@ -112,7 +112,7 @@ export async function working(db, { window = 90 } = {}) {
 // orders, bookings, payments or signups as buying. Activity elsewhere is a signal, shown as such.
 const spentOf = (own, from = 0) => own.filter(e => new Date(e.at).getTime() >= from).reduce((s, e) => s + Number(e.usd || 0), 0);
 const reachable = c => !!(c.email || c.phone || c.x_handle || c.telegram);
-const brief = ({ c, own }) => ({ key: c.id, name: nameOf(c), stage: c.stage, owner: c.pic, company: c.company,
+const brief = ({ c, own }) => ({ key: c.id, name: nameOf(c), handle: c.x_handle || null, stage: c.stage, owner: c.pic, company: c.company,
   wallet: c.email ? 'email:' + c.email : c.wallets?.[0] || null,
   detail: own.length ? `${own.length} ${own.length === 1 ? 'purchase' : 'purchases'} · last ${since(days(own[0].at))}${money(spentOf(own))}` : (c.company || label(c.stage)) });
 

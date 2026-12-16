@@ -1,7 +1,7 @@
-import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216m';
-import { sectorOf } from './sectors.js?v=20261216m';
-import { mountExample, profiles } from './profiles.js?v=20261216m';
-import { mark } from './marks.js?v=20261216m';
+import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216o';
+import { sectorOf } from './sectors.js?v=20261216o';
+import { mountExample, profiles } from './profiles.js?v=20261216o';
+import { mark } from './marks.js?v=20261216o';
 
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -22,6 +22,7 @@ const choose = (value, title, current) => `<option value="${escape(value)}" ${va
 // always come from the active Oslo workspace, or the separate public example.
 // Which Contacts tab is open survives a refresh of the workspace (after a delete, for example).
 let contactsTab = 'groups';
+const sectionTab = {};
 export function mountWorkspace(root, actions = {}) {
   const sample = !actions.live;
   const preview = !actions.id;
@@ -34,9 +35,15 @@ export function mountWorkspace(root, actions = {}) {
   const [, firstLabel, trackPeople] = tracks[track];
   const peopleLabel = sector ? (track === 'wallets' ? 'Recent wallets' : sector.people) : trackPeople;
   const person = sector ? sector.person : track === 'wallets' ? 'wallet' : 'customer';
-  const PAGES = ['guide','week','followups','signals','ranking','working','leads'];
+  // Laid out like Oslo Mori: Explore up top, Audiences (Contacts, Outreach, Reports), and a Backend page for the
+  // plumbing (what's working, data, agent, activity). Sections with tabs keep each page short.
+  const rankTitle = 'Ranking';
+  const SECTIONS = { outreach:[['followups','Follow-ups'],['ranking',rankTitle],['leads','Find new leads']], reports:[['week','This week']],
+    backend:[['working',"What's working"],['data','Data & agent']], explore:[['signals','Feed']], guide:[['guide','Setup']] };
+  const PAGES = Object.keys(SECTIONS);
+  const sectionOf = id => PAGES.find(k => SECTIONS[k].some(([t]) => t === id));
   const guide = actions.guide, guiding = !!guide && guide.done < guide.total && !guide.chapters?.find(c=>c.id==='yours')?.done;
-  const titles = {guide:'Setup guide',signals:'Signals',week:'This week',followups:'Follow-ups',groups:'Groups',ranking:person.charAt(0).toUpperCase()+person.slice(1)+' ranking',working:"What's working",leads:'Find new leads'};
+  const titles = {guide:'Setup guide',explore:'Explore',outreach:'Outreach',reports:'Reports',backend:'Backend'};
   const crypto = sample || track === 'wallets';
   const builtins = sample ? sampleChannels : crypto ? liveChannels : [['unassigned', 'Needs an owner']];
   const key = 'oslo.desk.v1.' + (actions.id || 'article');
@@ -85,20 +92,16 @@ export function mountWorkspace(root, actions = {}) {
     rail.innerHTML = `${actions.switcher ? jump('switch',heading+'<span>⌄</span>','os-brand','aria-label="Switch workspace"') : `<div class="os-brand">${heading}</div>`}
       ${nav('home','Home')}
       ${!sample && guiding ? nav('guide',`Set up Oslo`,`${guide.done}/${guide.total}`) : ''}
-      ${!sample ? PAGES.filter(id=>id!=='guide').map(id=>nav(id,titles[id])).join('') : ''}
-      ${!sample ? `<div class="os-section">${escape(sector && sector.people !== 'Contacts' ? sector.people : 'People')}</div>` : ''}
-      ${!sample ? nav('contacts','Contacts',state.contacts.length>=200?'200+':state.contacts.length) : ''}
-      ${nav('people', sample ? 'Profiles' : 'Recent activity',rows.length)}
-      ${nav('arrivals',sample ? 'New users' : firstLabel,sample ? Number(!!connection) : actions.count?.() ?? 0)}
-      ${actions.rankings && crypto ? nav('rankings',sample ? 'Wallet rankings ↗' : 'Explore wallets ↗') : ''}
+      ${!sample ? nav('explore','Explore') : ''}
+      ${sample ? nav('people','Profiles',rows.length)+nav('arrivals','New users',Number(!!connection)) : ''}
+      ${actions.rankings && crypto && sample ? nav('rankings','Wallet rankings ↗') : ''}
       <div class="os-section">Channels ${plus()}</div>
       <div class="os-channels">${channels().map(c => nav(c.id,`<i>#</i> ${escape(c.name)}`,members(c).length)).join('')}</div>
       ${jump('create','＋ Add channel','os-add')}
+      ${!sample ? `<div class="os-section">Audiences</div>${nav('contacts','Contacts',state.contacts.length>=200?'200+':state.contacts.length)}${nav('outreach','Outreach')}${nav('reports','Reports')}` : ''}
       <div class="os-end">${actions.dashboard && crypto ? nav('tools','Dashboard ↗') : ''}
       ${!sample ? jump('connectAgent','<span>Your agent</span>','os-navitem os-agent-nav') : ''}
-      ${sample ? nav('sources','Connectors') : jump('connectTool',"<span>Where's your data?</span>",'os-navitem')}
-      ${!sample ? jump('yourData','<span>Your data</span>','os-navitem') : ''}
-      ${!sample && crypto ? nav('triggers','Triggers') : ''}
+      ${sample ? nav('sources','Connectors') : nav('backend','Backend')}
       ${!sample && !guiding && guide ? nav('guide','Setup guide') : ''}
       ${jump('setup',sample ? 'Set up my protocol →' : 'Workspace setup','os-link')}
       ${actions.theme ? jump('theme',document.documentElement.dataset.theme==='pop' ? 'Light theme' : 'Black theme','os-navitem') : ''}</div>`;
@@ -267,8 +270,10 @@ export function mountWorkspace(root, actions = {}) {
     } else if (page === 'library') main.innerHTML = library();
     else if (page === 'sources') main.innerHTML = sources();
     else if (!sample && PAGES.includes(page)) {
-      main.innerHTML = header(titles[page])+`<div class="os-content"><div data-view>${empty('Loading…')}</div>${back()}</div>`;
-      Promise.resolve(actions.view?.(page, main.querySelector('[data-view]'), prefs)).catch(e => { main.querySelector('[data-view]').innerHTML = empty(e.message); });
+      const tabsOf = SECTIONS[page], cur = tabsOf.some(([t]) => t === sectionTab[page]) ? sectionTab[page] : tabsOf[0][0];
+      const bar = tabsOf.length > 1 ? `<div class="os-tabs">${tabsOf.map(([id,t])=>jump('stab:'+page+'/'+id,escape(t),'os-tab'+(cur===id?' on':''),cur===id?'aria-current="true"':'')).join('')}</div>` : '';
+      main.innerHTML = header(titles[page])+`<div class="os-content">${bar}<div data-view>${empty('Loading…')}</div></div>`;
+      Promise.resolve(actions.view?.(cur, main.querySelector('[data-view]'), prefs)).catch(e => { main.querySelector('[data-view]').innerHTML = empty(e.message); });
     }
     else if (c || page === 'people') {
       const set = c ? members(c) : rows;
@@ -294,6 +299,9 @@ export function mountWorkspace(root, actions = {}) {
   }
   function go(to) {
     toggle(false);
+    // Old page names (followups, working, signals…) open their section on the right tab.
+    const sec = !PAGES.includes(to) && sectionOf(to);
+    if (sec) { sectionTab[sec] = to; to = sec; }
     page = to;
     paint();
     if (page !== 'form') open().focus({preventScroll:true});
@@ -361,6 +369,7 @@ export function mountWorkspace(root, actions = {}) {
     if (action==='triggers') return actions.triggers();
     if (action==='rankings') return actions.rankings();
     if (action==='ctab') { contactsTab = id; return paint(); }
+    if (action==='stab') { const [sec, tab] = id.split('/'); sectionTab[sec] = tab; return paint(); }
     if (action==='tools') return actions.dashboard();
     if (action==='arrivals') {
       if (!sample) return actions.inbox();

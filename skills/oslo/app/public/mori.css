@@ -195,3 +195,11 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f2ee;
 .os-saved,.os-suggest{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.os-x{background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:15px}
 .os-siglist{margin:6px 0 10px;padding-left:18px}
 .os-guide li.os-tile{min-height:0;padding:0}
+/* Explore feed, like X */
+.os-feed{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.os-post{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
+.os-post:last-child{border-bottom:0}.os-post:hover{background:var(--soft)}.os-post .os-face{width:36px;height:36px;font-size:12px}
+.os-post-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:14px}.os-post p{margin:3px 0 0;font-size:15px}
+.os-post-tag{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--muted);text-transform:capitalize}
+.os-post-tag.alert{background:#fff3c4;color:#5a4600}.os-post .pill{text-transform:capitalize;color:#000}
+.os-chip small{opacity:.7;margin-left:3px}

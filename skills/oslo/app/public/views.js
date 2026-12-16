@@ -33,7 +33,7 @@ export async function renderFollowups(el, ctx) {
   const [f, info] = await Promise.all([api('/api/followups?limit=3'), api('/api/agent'), loadOrder(api)]);
   const sample = await hasSample(api);
   if (!f.items.length) {
-    el.innerHTML = info.counts.contacts ? `${sampleBar(esc, sample)}<div class="os-tile"><h3>You're caught up</h3><p class="muted">Nobody needs a follow-up by these rules right now.</p>${rules(esc, f)}</div>`
+    el.innerHTML = info.counts.contacts ? `${sampleBar(esc, sample)}<div class="os-tile"><h3>You're caught up</h3><p class="muted">Nobody needs a follow-up by these rules right now.</p><p><button class="btn" data-goto="ranking">See who to reach next in Ranking</button></p>${rules(esc, f)}</div>`
       : startHere(esc, 'Follow-ups appear when you have contacts or customers: who to reach out to, why, and what to say.');
     return bind(el, ctx);
   }
@@ -97,7 +97,7 @@ const initials = n => String(n || '?').replace(/^Sample /, '').split(/\s+/).map(
 const face = (esc, m) => `<span class="os-face" style="background:${stageBg(m.key)}" title="${esc(m.name)}">${esc(initials(m.name))}</span>`;
 const row = (esc, m, extra = '') => `<button class="os-mrow" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">${face(esc, m)}
   <span><b>${esc(m.name)}</b><small>${esc(m.company && !m.detail.includes(m.company) ? m.company + ' · ' : '')}${esc(m.why || m.detail)}</small></span>${extra}<span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span></button>`;
-const bindOpen = (el, ctx) => el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => ctx.openPerson(b.dataset.wallet || null, b.dataset.open));
+const bindOpen = (el, ctx) => el.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => ctx.openPerson(b.dataset.wallet || null, b.dataset.open); if (b.tagName === 'ARTICLE') b.onkeydown = e => { if (e.key === 'Enter') b.onclick(); }; });
 
 // A contact table like Clay: tick rows (or all), then delete them. Deleting asks once more and says it can't be undone.
 function contactTable(esc, rows) {
@@ -212,7 +212,7 @@ export async function renderGuide(el, ctx, open = null) {
   });
   el.querySelectorAll('[data-addgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'addGroup', group: JSON.parse(b.dataset.addgroup) }); ctx.toast('Group saved in Contacts'); await ctx.changed(); });
   el.querySelectorAll('[data-rmgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'removeGroup', id: b.dataset.rmgroup }); again(); });
-  el.querySelector('[data-save-alerts]')?.addEventListener('click', async () => { await api('/api/alerts', { on: [...el.querySelectorAll('[data-alert]:checked')].map(x => x.value) }); ctx.toast('Saved. Alerts show on the Signals page.'); await ctx.changed(); });
+  el.querySelector('[data-save-alerts]')?.addEventListener('click', async () => { await api('/api/alerts', { on: [...el.querySelectorAll('[data-alert]:checked')].map(x => x.value) }); ctx.toast('Saved. Alerts show in Explore.'); await ctx.changed(); });
   el.querySelector('[data-finish]')?.addEventListener('click', async () => { await api('/api/guide', { action: 'finish' }); ctx.toast('Setup finished. Change anything any time.'); await ctx.changed(); });
   bindOpen(el, ctx); bind(el, ctx);
 }
@@ -250,7 +250,7 @@ async function chapterBody(id, ctx, info) {
   }
   if (id === 'triggers') {
     const a = await api('/api/alerts');
-    return `<p>Choose what Oslo should flag. Alerts appear on the Signals page; Oslo never contacts anyone.</p>
+    return `<p>Choose what Oslo should flag. Alerts show in Explore, your feed. Oslo never contacts anyone.</p>
       <div class="os-tracks">${Object.entries(a.names).map(([k, t]) => `<label><input type="checkbox" data-alert value="${k}" ${a.on.includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div>
       <p>${btn('data-save-alerts', 'Save alerts', true)}</p>`;
   }
@@ -259,21 +259,44 @@ async function chapterBody(id, ctx, info) {
     <p>${btn('data-finish', 'Finish setup', true)}</p><p class="muted">You can reopen this guide from Workspace setup.</p>`;
 }
 
-// Signals (Explore): activity elsewhere, plus what the chosen triggers caught this week.
-export async function renderSignals(el, ctx) {
+// Explore: one feed, like X. Alerts the person switched on and signals from elsewhere, newest first, with chips
+// to filter by kind. Each post is a person and what just happened; click to open them.
+export async function renderSignals(el, ctx, filter = 'all') {
   const { api, esc } = ctx;
   const [sg, al] = await Promise.all([api('/api/signals'), api('/api/alerts'), loadOrder(api)]);
-  el.innerHTML = `<div class="os-tile"><h3>Alerts this week <small class="muted">· ${al.total}</small></h3>
-      ${!al.on.length ? `<p class="muted">No alerts on yet. Choose them in Setup, Triggers.</p><p><button class="btn" data-guide>Choose alerts</button></p>`
-        : al.items.length ? `<div class="os-mlist">${al.items.slice(0, 12).map(m => row(esc, { ...m, why: `${al.names[m.kind]}: ${m.what}` })).join('')}</div>` : '<p class="muted">Nothing caught in the last 7 days.</p>'}</div>
-    <div class="os-tile"><h3>Signals <small class="muted">· ${sg.total}</small></h3>
-      ${sg.kinds.length ? `<div class="os-groups">${sg.kinds.map(k => `<div class="os-tile os-group"><span class="os-count">${k.count}</span><b>${esc(label(k.kind))}</b><small>${esc(k.sources.map(label).join(', '))}${k.usd ? ' · ' + usd(k.usd) : ''} · latest ${esc(ago(k.latest))}</small></div>`).join('')}</div>
-        <div class="os-mlist">${sg.items.slice(0, 20).map(m => row(esc, { ...m, why: m.what })).join('')}</div>`
-        : `<p class="muted">No signals yet.</p>`}
-      ${sg.suggested.length ? `<p class="muted">Worth watching: ${sg.suggested.map(([, n]) => esc(n)).join(', ')}.</p><p><button class="btn" data-agent-task="tool">Connect a signal with my agent</button></p>` : ''}
-      <p class="muted">${esc(sg.note)}</p></div>`;
+  const posts = [...al.items.map(m => ({ ...m, tag: al.names[m.kind], group: 'alerts' })), ...sg.items.map(m => ({ ...m, tag: label(m.kind), group: m.kind }))]
+    .sort((a, b) => new Date(b.at) - new Date(a.at));
+  const chips = [['all', 'All', al.total + sg.total], ['alerts', 'Alerts', al.items.length], ...sg.kinds.map(k => [k.kind, label(k.kind), k.count])];
+  const shown = posts.filter(p => filter === 'all' || p.group === filter).slice(0, 80);
+  const text = p => p.group === 'alerts' ? p.what : p.usd ? usd(p.usd) : 'New activity';
+  el.innerHTML = `<div class="os-chips">${chips.map(([id, t, n]) => `<button class="os-chip ${id === filter ? 'on' : ''}" data-f="${esc(id)}">${esc(t.replace(/^./, c => c.toUpperCase()))} <small>${n}</small></button>`).join('')}</div>
+    ${shown.length ? `<div class="os-feed">${shown.map(p => `<article class="os-post" data-open="${esc(p.key)}" data-wallet="${esc(p.wallet || '')}" tabindex="0">
+      ${face(esc, p)}<div><div class="os-post-head"><b>${esc(p.name)}</b>${p.handle && p.name !== '@' + p.handle ? `<span class="muted">@${esc(p.handle)}</span>` : ''}<span class="muted">· ${esc(ago(p.at))}</span>
+        <span class="os-post-tag ${p.group === 'alerts' ? 'alert' : ''}">${esc(p.tag)}</span></div>
+      <p>${esc(text(p))}${p.source && p.group !== 'alerts' ? ` <span class="muted">on ${esc(label(p.source))}</span>` : ''}</p></div>
+      <span class="pill" style="background:${stageBg(p.stage)}">${esc(label(p.stage))}</span></article>`).join('')}</div>`
+      : `<div class="os-tile"><h3>Your feed is quiet</h3><p class="muted">${!al.on.length ? 'Switch on alerts in the setup guide, and ' : ''}connect a signal so activity from elsewhere shows up here${sg.suggested.length ? ': ' + sg.suggested.map(([, n]) => esc(n.toLowerCase())).join(', ') : ''}.</p>
+        <p>${!al.on.length ? '<button class="btn" data-guide>Choose alerts</button> ' : ''}<button class="btn" data-agent-task="tool">Connect a signal with my agent</button></p></div>`}
+    <p class="muted">${esc(sg.note)}</p>`;
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => renderSignals(el, ctx, b.dataset.f));
   el.querySelector('[data-guide]')?.addEventListener('click', () => ctx.go?.('guide'));
   bindOpen(el, ctx); bind(el, ctx);
+}
+
+// Backend, Data & agent: the plumbing in one place, out of the way of daily work.
+export async function renderBackendData(el, ctx) {
+  const { api, esc } = ctx;
+  const [info, check, g] = await Promise.all([api('/api/agent'), api('/api/agent-check'), api('/api/guide').catch(() => null)]);
+  const tile = (go, title, about, note = '') => `<button class="os-tile os-group" data-bk="${go}"><b>${esc(title)}</b><small>${esc(about)}</small>${note ? `<span class="os-tag">${esc(note)}</span>` : ''}</button>`;
+  el.innerHTML = `<div class="os-groups">
+    ${tile('tools', "Where's your data?", 'Connectors your agent built, and the tools to connect next.', '')}
+    ${tile('agent', 'Your agent', 'The remote control: tasks to import, connect and change settings.', check ? 'Connected' : 'Not connected')}
+    ${tile('yours', 'Your data', 'Where it lives, what an agent can see, backup and restore.', `${info.counts.contacts} contacts · ${info.counts.events} events`)}
+    ${tile('inbox', info.firstEvent ? `New ${label(info.firstEvent.event).replace(/^first /, '')}s` : 'First events', 'Each first order, booking or signup as it arrives, with who it belongs to.', '')}
+    ${tile('guide', 'Setup guide', 'The six setup steps, any time.', g ? `${g.done}/${g.total}` : '')}
+    ${ctx.crypto ? tile('rankings', 'Wallet explorer', 'Rank wallets by goals and on-chain activity.', '') : ''}
+  </div>`;
+  el.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => ({ tools: ctx.openTools, agent: ctx.openAgent, yours: ctx.yourData, inbox: ctx.inbox, guide: () => ctx.go('guide'), rankings: ctx.rankings })[b.dataset.bk]?.());
 }
 
 // Where data lives, what an agent can see, how to disconnect, and a backup file.
@@ -306,6 +329,7 @@ export async function showYourData({ panel, api, esc, toast }) {
 
 async function hasSample(api) { return (await api('/api/contacts')).some(c => (c.tags || []).includes('sample')); }
 function bind(el, ctx) {
+  el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => ctx.go?.(b.dataset.goto));
   el.querySelectorAll('[data-sample]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try { const r = await ctx.api('/api/sample', { action: b.dataset.sample }); ctx.toast(b.dataset.sample === 'load' ? `Sample loaded: ${r.contacts} people, ${r.events} orders` : `Sample removed`); await ctx.changed(); }
