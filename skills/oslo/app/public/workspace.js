@@ -1,0 +1,338 @@
+import { mountExample, profiles } from './profiles.js?v=20261215c';
+import { mark } from './marks.js?v=20261215c';
+
+const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[c]);
+const zones = ['UTC', 'America/Los_Angeles', 'America/New_York', 'Europe/London', 'Europe/Paris', 'Asia/Dubai', 'Asia/Singapore', 'Asia/Tokyo'];
+const city = z => z.split('/').at(-1).replaceAll('_',' ');
+const sampleChannels = [
+  ['active', 'Active traders'], ['exposure', 'HYPE exposure'], ['crossover', 'Solana research']
+];
+const liveChannels = [
+  ['unassigned', 'Needs an owner'], ['trades', 'Recent trades'], ['deposits', 'Recent deposits']
+];
+const widgetNames = { next:'Next steps', people:'Profiles', arrivals:'New users', clock:'World clock' };
+const widgetHelp = { next:'Review one suggestion at a time.', people:'Open profiles and check their activity.', arrivals:'See wallets as they arrive.', clock:'Check local time for your team.' };
+const choose = (value, title, current) => `<option value="${escape(value)}" ${value === current ? 'selected' : ''}>${escape(title)}</option>`;
+
+// Only dashboard choices live in browser storage. Wallet activity and assignments
+// always come from the active Oslo workspace, or the separate public example.
+export function mountWorkspace(root, actions = {}) {
+  const sample = !actions.live;
+  const builtins = sample ? sampleChannels : liveChannels;
+  const key = 'oslo.desk.v1.' + (actions.id || 'article');
+  const defaults = { widgets:['next','people','arrivals'], channels:[], zone:'Asia/Singapore' };
+  let prefs;
+  try { prefs = actions.initialPrefs || JSON.parse(localStorage.getItem(key)); } catch {}
+  if (!Array.isArray(prefs?.channels) || !Array.isArray(prefs?.widgets)) prefs = { ...defaults, channels:[], widgets:[...defaults.widgets] };
+  if (!zones.includes(prefs.zone)) prefs.zone = defaults.zone;
+  const save = () => {
+    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch { storageWarning = true; }
+    if (actions.savePrefs) Promise.resolve(actions.savePrefs(prefs)).catch(() => { storageWarning = true; });
+  };
+  let rows = sample ? profiles : [], rule, page = 'home', editor, connection, clock, previous, last;
+  let loaded = sample, storageWarning = false;
+  const reviewed = new Set();
+  const channels = () => [...builtins.map(([id,name]) => ({id,name,filter:id})), ...prefs.channels];
+  const channel = id => channels().find(c => c.id === id);
+  const widgetTitle = id => Object.hasOwn(widgetNames,id) ? widgetNames[id] : '# ' + (channel(id)?.name || '');
+  const match = (p, filter) => {
+    if (filter === 'all') return true;
+    if (filter === 'unassigned') return !p.owner;
+    if (filter === 'assigned') return !!p.owner;
+    if (filter === 'trades') return ['trade','fill','swap'].includes(p.kind);
+    if (filter === 'deposits') return p.kind === 'deposit';
+    return ['Matches','Review'].includes(p.results?.[filter]?.[0]);
+  };
+  const members = c => rows.filter(p => c.filter === 'manual' ? c.ids.includes(p.id) : match(p,c.filter));
+  const jump = (id, text, cls = '', attr = '') => `<button type="button" class="${cls}" data-os="${escape(id)}" ${attr}>${text}</button>`;
+  const nav = (id,text,n) => jump(id,`<span>${text}</span>${n == null ? '' : `<small>${n}</small>`}`,'os-navitem', page === id ? 'aria-current="page"' : '');
+  const plus = () => jump('create','+','os-plus','aria-label="Create channel" title="Create channel"');
+  const name = actions.name || 'Hyperliquid';
+  const open = () => root.querySelector('.os-main');
+  root.classList.add('os-desk');
+  root.innerHTML = `<div class="os-frame"><div class="os-mobile">${jump('toggle','☰ &nbsp; Channels','os-link','aria-expanded="false"')}<b>${escape(name)}</b></div>
+    <nav class="os-rail" aria-label="Channels"></nav><div class="os-main" tabindex="-1"></div></div>`;
+  const rail = root.querySelector('.os-rail');
+  const menu = root.querySelector('[data-os="toggle"]');
+  function toggle(show) {
+    menu.setAttribute('aria-expanded',String(show));
+    rail.classList.toggle('os-expanded',show);
+  }
+  function sidebar() {
+    const heading = `<span><strong>${escape(name)}</strong><small>${sample ? 'Example workspace' : 'Oslo workspace'}</small></span>`;
+    rail.innerHTML = `${actions.switcher ? jump('switch',heading+'<span>⌄</span>','os-brand','aria-label="Switch workspace"') : `<div class="os-brand">${heading}</div>`}
+      ${nav('home','Home')}${nav('people', sample ? 'Profiles' : 'Recent users',rows.length)}
+      ${nav('arrivals','New users',sample ? Number(!!connection) : actions.count?.() ?? 0)}
+      ${actions.rankings ? nav('rankings','Wallet rankings ↗') : ''}
+      <div class="os-section">Channels ${plus()}</div>
+      <div class="os-channels">${channels().map(c => nav(c.id,`<i>#</i> ${escape(c.name)}`,members(c).length)).join('')}</div>
+      ${jump('create','＋ Add channel','os-add')}
+      <div class="os-end">${actions.dashboard ? nav('tools','Dashboard ↗') : ''}
+      ${nav('sources','Connectors')}${!sample ? nav('triggers','Triggers') : ''}
+      ${jump('setup',sample ? 'Set up my protocol ↗' : 'Import data ↗','os-link')}</div>`;
+  }
+  const header = (title, controls='') => `<div class="os-head"><h2>${escape(title)}</h2><div>${controls}</div></div>`;
+  const empty = text => `<p class="os-empty">${escape(text)}</p>`;
+  const photo = p => p.avatar ? `<img loading="eager" width="30" height="30" src="profiles/${escape(p.avatar)}" alt="">` :
+    `<span class="os-face">${escape(p.initials || p.name.slice(0,2).toUpperCase())}</span>`;
+  function list(records, group, compact = false) {
+    if (!records.length) return empty(!loaded ? 'Loading recent activity…' : !sample && !rule ? 'Set up alerts to start seeing users here.' : 'No matching profiles yet.');
+    return `<div class="os-list">${records.map(p => {
+      const meta = compact ? p.group : p.activity;
+      return jump('person:'+p.id,`${photo(p)}<span><b>${escape(p.name)}</b><small>${escape(meta)}</small></span>
+      <span class="os-arrow" aria-hidden="true">›</span>`,'os-person',`data-goal="${escape(group || '')}"`);
+    }).join('')}</div>`;
+  }
+  function next() {
+    if (!loaded) return empty('Loading your workspace…');
+    if (!sample && !rule) return `<h3>Know when a wallet arrives</h3><p>Choose the first event your team wants to see.</p>${jump('triggers','Set up alerts →','os-link')}`;
+    if (sample && connection && !reviewed.has('connection'))
+      return `<h3>Review a new wallet</h3><p>0x71c4…a93e connected in the simulation. Check its activity and assign a teammate.</p>${jump('arrivals','Open wallet →','os-link')} ${jump('done:connection','Done','os-sub')}`;
+    const candidates = sample ? ['kirby','nmtd','bizyugo'].map(id=>rows.find(p=>p.id===id)) : rows.filter(p=>!p.owner);
+    const p = candidates.find(p=>p && !reviewed.has(p.id));
+    if (!p) return `<h3>You're caught up</h3><p>${sample ? 'Try a new wallet connection to see what changes.' : 'No more unassigned users to review right now.'}</p>${reviewed.size ? jump('again','Review again','os-link') : ''}`;
+    return `<h3>${sample ? 'Review ' : 'Assign an owner to '}${escape(p.name)}</h3><p>${escape(p.activity)}</p>
+      <div class="os-actions">${jump('person:'+p.id,'View activity →','os-link',p.id==='nmtd'?'data-goal="active"':'')}${jump('done:'+p.id,'Done','os-sub')}</div>`;
+  }
+  function arrivals() {
+    if (sample) return connection ? `<h3>0x71c4…a93e</h3><p>One wallet saved in this simulation.</p>${jump('arrivals','View wallet →','os-link')}` :
+      `<p>See what happens when someone connects for the first time.</p>${jump('arrivals','Try a wallet connection →','os-primary')}`;
+    return `<p>${rule ? escape(rule.venue) + (rule.active ? ' · Alerts on' : ' · Alerts paused') : 'Choose which event should add a wallet.'}</p>
+      ${jump(rule ? 'arrivals' : 'triggers',rule ? 'Open new users →' : 'Set up alerts →','os-primary')}`;
+  }
+  function widget(id) {
+    const c = channel(id);
+    let body;
+    if (id === 'next') body = next();
+    else if (id === 'arrivals') body = arrivals();
+    else if (id === 'clock') body = `<time class="os-time"></time><select aria-label="Time zone" data-zone>${zones.map(z=>choose(z,city(z),prefs.zone)).join('')}</select>`;
+    else body = list((c ? members(c) : rows).slice(0,6),c?.filter,true);
+    const count = id==='people' ? rows.length : c ? members(c).length : null;
+    const title = !sample && id === 'people' ? 'Recent users' : widgetTitle(id);
+    return `<section class="os-tile os-${id==='people' ? 'tall' : id==='next' ? 'next' : 'normal'}">
+      <div class="os-tit">${count!=null ? jump(id,escape(title)+' <span>'+count+'</span>','os-title-link') : escape(title)}
+      ${id==='next' ? '<span class="os-logic" title="Based on matching activity and unassigned users">Rule-based</span>' : ''}
+      ${jump('edit:'+id,'···','os-more',`aria-label="Manage ${escape(title)}"`)}</div>
+      ${body}${count>6 ? jump(id,'View all →','os-link') : ''}</section>`;
+  }
+  function home() {
+    return header('Home',jump('library','＋ Add widget','os-secondary'))+
+      `<div class="os-content"><div class="os-grid">${prefs.widgets.map(widget).join('')}</div>
+      ${!prefs.widgets.length ? empty('Add a widget to get started.') : ''}
+      <div class="os-caption">${sample ? 'Public profiles · Dec 15, 2026 · Simulated connections' : 'Based on the last 50 active wallets for your trigger'} </div></div>`;
+  }
+
+
+  const back = () => jump('home','← Home','os-link');
+  const pin = id => jump('pin:'+id,prefs.widgets.includes(id) ? 'Remove from Home' : '+ Add to Home','os-secondary');
+  function library() {
+    const all = [...Object.keys(widgetNames), ...channels().map(c=>c.id)];
+    const ordered = [...prefs.widgets,...all.filter(id=>!prefs.widgets.includes(id))];
+    return header('Widgets',back())+`<div class="os-content"><p class="os-hint">Add a widget or channel to Home. Use the arrows to change the order.</p>
+      <div class="os-options">${ordered.map(id=>{
+        const pos = prefs.widgets.indexOf(id);
+        const title = escape(widgetTitle(id));
+        return `<div class="os-option"><span><b>${title}</b><small>${widgetHelp[id] || 'Saved channel'}</small></span>
+          ${pos === -1 ? '' : jump('up:'+id,'↑','os-move',`aria-label="Move ${title} up" ${pos===0?'disabled':''}`)+jump('down:'+id,'↓','os-move',`aria-label="Move ${title} down" ${pos===prefs.widgets.length-1?'disabled':''}`)}
+          ${jump('pin:'+id,pos===-1?'＋ Add':'Remove','os-secondary',`aria-label="${pos===-1?'Add':'Remove'} ${title}"`)}</div>`;
+      }).join('')}</div><div class="os-caption">Your layout and channels are saved in this browser.</div></div>`;
+  }
+  function channelEditor(c) {
+    const filters = [['all',sample?'All profiles':'All recent users'],...builtins,...(sample?[]:[['assigned','Has an owner']]),['manual','Choose profiles myself']];
+    const manual = c?.filter === 'manual';
+    return header(c ? 'Edit channel' : 'Create channel',jump('cancel','Cancel','os-link'))+`<div class="os-content">
+      <form class="os-form">
+        <label>Channel name<input name="title" autocomplete="off" maxlength="40" placeholder="${sample?'HYPE watchlist':'Follow up'}" required value="${escape(c?.name)}"></label>
+        <label>Who belongs here?<select name="filter">${filters.map(([id,text])=>choose(id,text,c?.filter)).join('')}</select></label>
+        <div class="os-checks" ${manual?'':'hidden'}>${rows.map(p=>`<label><input name="ids" type="checkbox" value="${escape(p.id)}" ${c?.ids?.includes(p.id)?'checked':''}>${photo(p)}${escape(p.name)}</label>`).join('') || empty('No recent profiles yet.')}</div>
+        <p class="os-hint" data-size></p>
+        <label class="os-inline"><input type="checkbox" name="pin" ${!c || prefs.widgets.includes(c.id)?'checked':''}> Show this channel on Home</label>
+        <p role="alert" class="os-err"></p>
+        <div class="os-actions"><button type="submit" class="os-primary">${c?'Save changes':'Create channel'}</button>
+        ${c ? jump('delete','Remove channel','os-sub') : ''}</div>
+      </form></div>`;
+  }
+  function bindForm() {
+    const form = root.querySelector('.os-form');
+    const hiddenIds = (editor?.ids || []).filter(id=>!rows.some(p=>p.id === id));
+    function draft() {
+      const values = new FormData(form);
+      const filter = values.get('filter');
+      return { name:String(values.get('title')).trim().replace(/^#+\s*/,''),filter,
+        ids:filter==='manual' ? [...hiddenIds,...values.getAll('ids')] : [] };
+    }
+    const preview = () => {
+      const c = draft();
+      form.querySelector('.os-checks').hidden = c.filter!=='manual';
+      const size = members(c).length;
+      form.querySelector('[data-size]').textContent = size+' '+(size===1?'profile':'profiles')+' in '+(sample?'this example.':'the latest 50 wallets.')+
+        (c.filter === 'manual' ? '' : ' Oslo updates this list as activity changes.');
+    };
+    preview();
+    form.onchange = preview;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const c = draft();
+      const err = form.querySelector('.os-err');
+      if (!c.name) return err.textContent = 'Give your channel a name.';
+      if (channels().some(x=>x.id!==editor?.id && x.name.toLowerCase()===c.name.toLowerCase()))
+        return err.textContent = 'That channel already exists. Choose another name.';
+      c.id = editor?.id || 'ch-'+Date.now().toString(36);
+      if (editor) prefs.channels = prefs.channels.map(t=>t.id===c.id ? c : t);
+      else prefs.channels.push(c);
+      if (form.elements.pin.checked !== prefs.widgets.includes(c.id)) changePin(c.id);
+      save();
+      go(c.id);
+    };
+    form.elements.title.focus({preventScroll:true});
+  }
+  function sources() {
+    const available = [['hyperliquid','Hyperliquid','Spot and perpetual fills'],['eth','Ethereum','Balances and ENS'],['sol','Solana','Balances and program accounts'],['btc','Bitcoin','Wallet balances'],['defillama','DefiLlama','Protocol TVL'],['arkham','Arkham','Wallet labels · API key'],['nansen','Nansen','Wallet labels · API key']];
+    return header('Connectors',back())+`<div class="os-content"><p class="os-hint">Connect data in your own workspace. This example uses a fixed snapshot.</p>
+      <div class="os-options">${available.map(([id,title,detail])=>`<div class="os-option">${mark(id,28)}<span><b>${title}</b><small>${detail}</small></span></div>`).join('')}</div>
+      ${jump('setup','Set up my protocol →','os-primary')}</div>`;
+  }
+  function tick() {
+    const t = root.querySelector('[data-zone]')?.previousElementSibling;
+    if (t) t.textContent = new Intl.DateTimeFormat('en-GB',{timeZone:prefs.zone,hour:'2-digit',minute:'2-digit'}).format(new Date());
+  }
+  function paint() {
+    sidebar();
+    const main = open();
+    clearInterval(clock);
+    const c = channel(page);
+    if (page === 'arrivals' || page === 'profile') {
+      const detail = page==='arrivals' ? connection : previous.detail;
+      main.replaceChildren(detail);
+    } else if (page === 'form') {
+      main.innerHTML = channelEditor(editor);
+      bindForm();
+    } else if (page === 'library') main.innerHTML = library();
+    else if (page === 'sources') main.innerHTML = sources();
+    else if (c || page === 'people') {
+      const set = c ? members(c) : rows;
+      const custom = prefs.channels.includes(c);
+      const title = c ? '# '+c.name : sample ? 'Profiles' : 'Recent users';
+      const ruleName = c && (builtins.find(([id])=>id===c.filter)?.[1] || ({manual:'Selected profiles',assigned:'Has an owner',all:'All profiles'})[c.filter]);
+      main.innerHTML = header(title,(custom ? jump('rename','Edit','os-link') : '')+pin(page))+
+        `<div class="os-content"><p class="os-hint">${ruleName ? escape(ruleName)+' · ' : ''}${set.length} ${set.length===1?'profile':'profiles'}${sample?' · Dec 15, 2026':' · Latest 50 wallets for this protocol'}</p>
+        <div class="os-options">${list(set,c?.filter)}</div>${back()}</div>`;
+    } else {
+      main.innerHTML = home();
+      if (prefs.widgets.includes('clock')) {
+        tick();
+        clock = setInterval(tick,10000);
+        root.querySelector('[data-zone]').onchange = e => { prefs.zone=e.target.value; save(); tick(); };
+      }
+    }
+    if (storageWarning) main.insertAdjacentHTML('beforeend',empty('Browser storage unavailable. Changes will last until you reload.'));
+  }
+  function changePin(id) {
+    if (prefs.widgets.includes(id)) prefs.widgets = prefs.widgets.filter(v=>v!==id);
+    else prefs.widgets.push(id);
+  }
+  function go(to) {
+    toggle(false);
+    page = to;
+    paint();
+    if (page !== 'form') open().focus({preventScroll:true});
+    if (root.getBoundingClientRect().top < -60) root.scrollIntoView({block:'start'});
+  }
+  function detailPage(id,goal) {
+    const origin = page;
+    const detail = document.createElement('div');
+    detail.className = 'profile-tour';
+    const onBack = () => go(origin);
+    mountExample(detail,{profile:id,initialGoal:sampleChannels.some(([k])=>k===goal) ? goal : 'exposure',connection:!id,onBack});
+    if (id) previous = {detail};
+    else connection = detail;
+    go(id ? 'profile' : 'arrivals');
+  }
+  root.onclick = e => {
+    const button = e.target.closest('[data-os]');
+    if (!button) return;
+    const [action,...rest] = button.dataset.os.split(':');
+    const id = rest.join(':');
+    if (action==='toggle') return toggle(menu.getAttribute('aria-expanded')!=='true');
+    if (action==='switch') return actions.switcher(button.getBoundingClientRect());
+    toggle(false);
+    if (action==='setup') return actions.setup ? actions.setup() : document.getElementById('start')?.scrollIntoView();
+    if (action==='sources' && actions.sources) return actions.sources();
+    if (action==='triggers') return actions.triggers();
+    if (action==='rankings') return actions.rankings();
+    if (action==='tools') return actions.dashboard();
+    if (action==='arrivals') {
+      if (!sample) return actions.inbox();
+      if (!connection) return detailPage();
+      connection.querySelector('[data-try]').onclick = () => go('home');
+    }
+    if (action==='person') return sample ? detailPage(id,button.dataset.goal) : actions.wallet(id);
+    if (action==='done' || action==='again') {
+      if (action==='again') reviewed.clear(); else reviewed.add(id);
+      return paint();
+    }
+    if (action==='create' || action==='rename') {
+      editor = action==='rename' ? channel(page) : undefined;
+      previous = {page:page==='form'||page==='profile'?'home':page};
+      return go('form');
+    }
+    if (action==='cancel') return go(previous.page);
+    if (action==='delete') {
+      if (!button.dataset.sure) {
+        button.dataset.sure = 'yes'; button.textContent = 'Confirm removal';
+        return;
+      }
+      prefs.channels = prefs.channels.filter(c=>c.id!==editor.id);
+      prefs.widgets = prefs.widgets.filter(w=>w!==editor.id);
+      save();
+      return go('home');
+    }
+    if (action==='up' || action==='down') {
+      const i = prefs.widgets.indexOf(id), j = i+(action==='up' ? -1 : 1);
+      if (i<0 || j<0 || j>=prefs.widgets.length) return;
+      [prefs.widgets[i],prefs.widgets[j]] = [prefs.widgets[j],prefs.widgets[i]];
+      save();
+      paint();
+      root.querySelector(`[data-os="${action}:${id}"]`)?.focus({preventScroll:true});
+      return;
+    }
+    if (action==='pin') {
+      changePin(id); save();
+      if (page==='library') {
+        paint(); root.querySelector(`[data-os="pin:${id}"]`)?.focus({preventScroll:true});
+        return;
+      }
+      return go('home');
+    }
+    if (action==='edit') {
+      go('library');
+      root.querySelector(`[data-os="pin:${id}"]`)?.focus({preventScroll:true});
+      return;
+    }
+    go(action);
+  };
+  root.onkeydown = e => {
+    if (e.key!=='Escape') return;
+    if (menu.getAttribute('aria-expanded')==='true') { toggle(false); menu.focus(); }
+    else if (page==='form') go(previous.page);
+    else if (page!=='home') go('home');
+  };
+  paint();
+  return {
+    update(items, trigger) {
+      if (sample) return;
+      const changed = !loaded || JSON.stringify([items,trigger,actions.count()]) !== last;
+      if (!changed) return;
+      loaded = true;
+      last = JSON.stringify([items,trigger,actions.count()]);
+      rows = items;
+      rule = trigger;
+      // Never interrupt channel editing, keyboard navigation or a clock selection.
+      if (page==='form' || page==='library' || open().querySelector('select:focus')) sidebar();
+      else paint();
+    },
+    destroy() { clearInterval(clock); root.replaceChildren(); root.onkeydown = root.onclick = null; }
+  };
+}

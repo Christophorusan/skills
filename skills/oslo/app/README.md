@@ -28,6 +28,8 @@ is off until you pick an interval and can be paused. Missing keys show as unavai
 
 `npm test` runs the starter checks, the showcase checks and the connector checks.
 
+The Home screen starts with a Slack-style channel rail. Add, rename or remove channels, choose profiles or an activity rule for each channel, then add, remove and reorder cards on Home. The team layout is stored with the workspace in Postgres so coworkers see the same setup. The Hyperliquid article example stores its custom layout in the browser.
+
 A home screen of widgets on your own Postgres. Every person, in every widget, shows the same
 four things: **name, value, fit, stage**. Click for the card; right-click for stage, PIC, add or archive.
 

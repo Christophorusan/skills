@@ -120,6 +120,20 @@ const routes = {
   'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name : (w.config.product?.name || 'My workspace'),
     label: w.demo ? w.config.product.label : null, wallets: (await w.db.query('select count(*)::int as n from oslo.wallets')).rows[0].n }))),
   'GET /api/config': async (w) => ({ product: w.config.product, stages: w.config.stages, team: w.config.team, workspace: w.id, demo: w.demo, db: w.db.kind, venue: w.config.venue }),
+  'GET /api/home': async (w) => (await w.db.query("select value from oslo.settings where workspace_id = $1 and key = 'home:layout'", [WS])).rows[0]?.value || null,
+  'POST /api/home': async (w, b) => {
+    const p = b.prefs;
+    if (!p || !Array.isArray(p.widgets) || p.widgets.length > 24 || !Array.isArray(p.channels) || p.channels.length > 40 || typeof p.zone !== 'string' || p.zone.length > 64) throw err(400, 'invalid home layout');
+    const widget = /^(next|people|arrivals|clock|active|exposure|crossover|unassigned|assigned|trades|deposits|ch-[a-z0-9]+)$/;
+    if (!p.widgets.every(x => typeof x === 'string' && widget.test(x)) || new Set(p.widgets).size !== p.widgets.length) throw err(400, 'invalid home widgets');
+    const ids = new Set();
+    for (const c of p.channels) {
+      if (!c || typeof c.id !== 'string' || !/^ch-[a-z0-9]+$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name.trim() || c.name.length > 40 || !['all','active','exposure','crossover','unassigned','assigned','trades','deposits','manual'].includes(c.filter) || !Array.isArray(c.ids) || c.ids.length > 100 || !c.ids.every(x => typeof x === 'string')) throw err(400, 'invalid home channel');
+      ids.add(c.id);
+    }
+    await w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,'home:layout',$2) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, JSON.stringify(p)]);
+    return { saved: true };
+  },
   'GET /api/catalogue': () => catalogue(),
   'GET /api/layout': (w) => getLayout(w.db),
   'POST /api/layout': (w, b) => saveLayout(w.db, b.widgets || []),

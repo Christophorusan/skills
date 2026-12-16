@@ -1,8 +1,10 @@
 import { mountExample, renderActivity, renderNotice } from './profiles.js';
 import { mark } from './marks.js';
 import { connectorPanel } from './sources.js';
+import { mountWorkspace } from './workspace.js';
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
+let desk;
 // The workspace this tab is in (Slack-style): 'demo' (Hyperliquid example) or 'team' (your own data).
 let WSID = (() => {
   const requested = new URLSearchParams(location.search).get('ws');
@@ -248,6 +250,9 @@ function showView(view) {
   views[WSID] = view;
   const walkthrough = WSID === 'demo' && view === 'users';
   const inbox = WSID === 'team' && view === 'users';
+  const home = view === 'users' && (WSID === 'demo' || WSID === 'team');
+  document.body.classList.toggle('os-home-open', home);
+  $('#desk').hidden = !home;
   if (WSID === 'demo') {
     const cur = allWorkspaces.find(w => w.id === 'demo');
     $('#banner span').textContent = walkthrough
@@ -259,11 +264,11 @@ function showView(view) {
   $('#demo-tabs [data-view=users]').textContent = WSID === 'team' ? 'Protocol activity' : 'Find and manage users';
   $('#user-inbox').hidden = !inbox;
   if (inbox) loadInbox().catch(e => toast(e.message));
-  $('#user-example').hidden = !walkthrough;
-  if (walkthrough && !$('#user-example').childElementCount) mountExample($('#user-example'));
-  $('#workspace-content').hidden = walkthrough;
+  $('#user-example').hidden = true;
+  $('#workspace-content').hidden = home || walkthrough;
   $('#growth').hidden = inbox;
   $('#add').hidden = walkthrough;
+  if (!home && desk) { desk.destroy(); desk = null; }
   $('#demo-tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   const url = new URL(location.href);
   url.searchParams.set('ws', WSID);
@@ -279,9 +284,10 @@ async function start() {
   const wss = await api('/api/workspaces');
   if (seq !== revision) return;
   if (!wss.some(w => w.id === WSID)) WSID = 'demo';
-  const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary')]);
+  const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary'), WSID === 'team' ? api('/api/home') : Promise.resolve(null)]);
   if (seq !== revision) return;
   [CFG, CAT, LAYOUT, spotlight, sources, firstUse] = data;
+  const homePrefs = data[6];
   if (WSID === 'team') updateAlert(firstUse);
   $('#first-use-mobile').hidden = WSID !== 'team';
   allWorkspaces = wss;
@@ -292,6 +298,24 @@ async function start() {
   $('#banner').innerHTML = cur.label ? `<span><b>${esc(cur.label)}</b> · ${cur.wallets} wallets${WSID === 'demo' ? ' · Independent example, unaffiliated with Hyperliquid.' : ''}</span><button class="link" id="to-team">Connect my protocol →</button>`
     : `<span><b>${esc(cur.name)}</b> · <span id="team-wallets">${cur.wallets} ${cur.wallets === 1 ? 'wallet' : 'wallets'}</span> · ${CFG.db === 'local' ? 'Local database' : 'Postgres'}</span><button class="link" id="to-team">Import data →</button>`;
   showView(views[WSID]);
+  desk?.destroy();
+  desk = mountWorkspace($('#desk'), {
+    live: WSID === 'team', id: WSID, name: WSID === 'demo' ? 'Hyperliquid' : cur.name,
+    count: () => firstUse?.count || 0,
+    switcher: rect => openMenu(rect.left + 8, rect.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === WSID, run: () => switchTo(w.id) }))]),
+    setup: () => { if (WSID !== 'team') switchTo('team').then(() => showSources()); else showSources(); },
+    sources: () => showSources(), triggers: () => showFirstUse(true).catch(e => toast(e.message)),
+    rankings: () => { showView('rankings'); G.goal = 'active'; return renderGrowth(); },
+    dashboard: () => showView('rankings'), inbox: () => showFirstUse().catch(e => toast(e.message)),
+    wallet: id => openWallet(id), initialPrefs: WSID === 'team' ? homePrefs : null,
+    savePrefs: prefs => api('/api/home', { prefs })
+  });
+  if (WSID === 'team') {
+    api('/api/users').then(users => {
+      if (WSID !== 'team' || !desk) return;
+      desk.update(users.map(u => ({id:u.wallet_id,name:u.person.name || u.person.label || u.wallet_id.slice(0,10),avatar:u.person.pic,kind:u.kind,venue:u.venue,asset:u.asset,at:u.at,activity:[u.kind,u.asset,u.venue].filter(Boolean).join(' · '),group:u.venue})), firstUse?.rule);
+    }).catch(e => toast(e.message));
+  }
   $('#to-team').onclick = async () => { if (WSID !== 'team') await switchTo('team'); showSources(); };
   $('#connect').innerHTML = mark('plugs',17)+' Connectors';
   document.title = `Oslo · ${cur.name}`;
@@ -606,6 +630,11 @@ async function refreshUsers() {
     }
     await loadInbox();
     if (revision !== seq) return;
+    if (desk && !$('#desk').hidden) {
+      const users = await api('/api/users');
+      if (revision === seq && WSID === 'team' && desk) desk.update(users.map(u => ({id:u.wallet_id,name:u.person.name || u.person.label || u.wallet_id.slice(0,10),avatar:u.person.pic,kind:u.kind,venue:u.venue,asset:u.asset,at:u.at,activity:[u.kind,u.asset,u.venue].filter(Boolean).join(' · '),group:u.venue})), firstUse?.rule);
+    }
+
     const count = $('[data-new-users-count]');
     if (count) count.textContent = snapshot.count;
     if (feed?.isConnected && !$('#panel').hidden && !feed.contains(document.activeElement)) {

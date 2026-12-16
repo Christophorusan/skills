@@ -3,12 +3,12 @@ const sources = {
   top_hype: 'hyperliquid', eth_holders: 'eth', sol_holders: 'sol', btc_holders: 'btc', fills: 'hyperliquid',
   'binance staked eth': 'beth', 'ssv.network': 'ssv', 'ssv network': 'ssv'
 };
-const icons = new Set('aave uniswap lido gmx ethena pendle raydium jupiter kamino drift hyperliquid defillama arkham morpho layerzero ssv wbtc beth sky eth btc sol'.split(' '));
+const icons = new Set('aave uniswap lido gmx ethena pendle raydium jupiter kamino drift hyperliquid defillama arkham nansen morpho layerzero ssv wbtc beth sky eth btc sol'.split(' '));
 export function mark(name, size = 24) {
   const key = String(name || '').toLowerCase();
   const id = Object.hasOwn(sources,key) ? sources[key] : key.split(/[\s-]/)[0];
   if (icons.has(id)) {
-    const ext = ['eth','btc','sol'].includes(id) ? 'png' : 'webp';
+    const ext = ['eth','btc','sol','nansen'].includes(id) ? 'png' : 'webp';
     return `<img class="mark ${id}" width="${size}" height="${size}" src="logos/${id}.${ext}" alt="">`;
   }
   const paths = {
