@@ -4,8 +4,10 @@
 //   node <skill>/scripts/launch.mjs --restart    restart the server (code updated, data kept)
 //   node <skill>/scripts/launch.mjs --stop       stop it
 //   --dir <path>                                 where the working copy lives (default: ~/oslo, or OSLO_HOME)
+//   --open                                       open the dashboard in the browser when it's ready (the Mac launcher uses this)
 // Safe to run again: your workspace data (.oslo-data, .oslo-demo, .env, oslo.config.yaml) is never overwritten.
 import fs from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
 import os from 'node:os';
 import net from 'node:net';
 import path from 'node:path';
@@ -22,6 +24,15 @@ const PIDFILE = path.join(HOME, '.oslo.pid'), LOG = path.join(HOME, 'oslo.log');
 const KEEP = new Set(['node_modules', '.oslo-data', '.oslo-demo', '.env', 'oslo.config.yaml']);
 const say = (m) => console.log(m);
 const die = (m) => { console.error('Oslo: ' + m); process.exit(1); };
+function links(port) {
+  const base = 'http://127.0.0.1:' + port;
+  say('Your workspace: ' + base + '/?ws=team&view=users');
+  say('Hyperliquid example (separate, synthetic): ' + base + '/?ws=demo&view=users');
+  if (flag('--open')) {
+    const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
+    spawnSync(opener, [base + '/?ws=team&view=users'], { stdio: 'ignore' });
+  }
+}
 
 // 1. Node and npm
 const major = Number(process.versions.node.split('.')[0]);
@@ -44,12 +55,25 @@ function copy(src, dst) {
 }
 fs.mkdirSync(HOME, { recursive: true });
 const fresh = !fs.existsSync(path.join(APP, 'server.mjs'));
-copy(SKILL, HOME);
-say(`${fresh ? 'Created' : 'Updated'} Oslo in ${HOME}`);
+// The Mac launcher inside the working copy runs this script from HOME itself: nothing to copy then.
+if (path.resolve(SKILL) !== HOME) { copy(SKILL, HOME); say(`${fresh ? 'Created' : 'Updated'} Oslo in ${HOME}`); }
+else say(`Opening Oslo in ${HOME}`);
+
+// A local secret for POST /api/protocol-events, so a script, a payment tool relay or your agent can send events.
+// Written once to app/.env (kept on every update) and never printed.
+const envFile = path.join(APP, '.env');
+const envText = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
+let newKey = false;
+if (!/^\s*OSLO_PROTOCOL_EVENTS_KEY\s*=\s*\S{24,}/m.test(envText)) {
+  fs.writeFileSync(envFile, envText + (envText && !envText.endsWith('\n') ? '\n' : '') + `OSLO_PROTOCOL_EVENTS_KEY=${randomBytes(24).toString('hex')}\n`, { mode: 0o600 });
+  newKey = true;
+  say('Created a local event key in app/.env (kept private, never printed).');
+}
 
 // 3. Locked dependencies (only when missing or the lockfile changed)
 const lock = path.join(APP, 'package-lock.json'), stamp = path.join(APP, 'node_modules', '.oslo-lock');
-const lockHash = fs.existsSync(lock) ? String(fs.statSync(lock).size) + ':' + fs.readFileSync(lock, 'utf8').length : '';
+if (!fs.existsSync(lock)) die('The skill is missing app/package-lock.json. Reinstall Oslo before starting the workspace.');
+const lockHash = createHash('sha256').update(fs.readFileSync(lock)).digest('hex');
 if (!fs.existsSync(stamp) || fs.readFileSync(stamp, 'utf8') !== lockHash) {
   say('Installing dependencies (npm ci)…');
   const r = spawnSync(npm, ['ci', '--no-audit', '--no-fund'], { cwd: APP, stdio: 'inherit' });
@@ -59,8 +83,8 @@ if (!fs.existsSync(stamp) || fs.readFileSync(stamp, 'utf8') !== lockHash) {
 
 // 4. Reuse a running server, unless asked to restart
 const cur = running();
-if (cur && !flag('--restart')) {
-  if (await healthy(cur.port)) { say(`Oslo is already running: http://127.0.0.1:${cur.port}`); process.exit(0); }
+if (cur && !flag('--restart') && !newKey) {
+  if (await healthy(cur.port)) { links(cur.port); say('After upgrading the skill, run the launcher with --restart to load server changes.'); process.exit(0); }
 }
 stop();
 
@@ -68,7 +92,11 @@ stop();
 async function free(port) {
   return new Promise((res) => { const s = net.createServer(); s.once('error', () => res(false)); s.listen(port, '127.0.0.1', () => s.close(() => res(true))); });
 }
-let port = Number(opt('--port') || process.env.PORT || 3000);
+let port = Number(opt('--port') || process.env.PORT || cur?.port || 3000);
+// Give the previous process time to release its socket so webhooks keep the same URL.
+if (cur && cur.port === port) {
+  for (let i = 0; i < 30 && !(await free(port)); i++) await new Promise(r => setTimeout(r, 100));
+}
 for (let i = 0; i < 50 && !(await free(port)); i++) port++;
 
 // 6. Start detached; the demo database is created and loaded on first start (no signup, no keys, no real wallets)
@@ -84,7 +112,8 @@ for (let i = 0; i < 120; i++) {
   if (await healthy(port)) {
     const ws = await (await fetch(`http://127.0.0.1:${port}/api/workspaces`)).json();
     say(`\nOslo is running: http://127.0.0.1:${port}`);
-    say(`  ${ws.map((w) => `${w.name}: ${w.wallets} wallets`).join(' · ')}`);
+    links(port);
+    say(`  ${ws.map((w) => `${w.name}: ${w.wallets} ${w.label ? 'wallets' : 'people and wallets'}`).join(' · ')}`);
     say(`  Logs: ${LOG}\n  Stop: node "${path.join(SKILL, 'scripts', 'launch.mjs')}" --stop${opt('--dir') ? ` --dir "${HOME}"` : ''}`);
     process.exit(0);
   }

@@ -1,7 +1,7 @@
 # The initial team workspace uses Hyperliquid goals until a team chooses its venue and conversion.
 product: { name: "My protocol", trades: [], chains: [] }
 venue: hyperliquid
-stages: [prospect, contacted, in_conversation, community]
+stages: [prospect, contacted, in_conversation, customer, community]
 team: [You]
 groups:
   - { id: all, name: All wallets, rule: All imported addresses, by: all }

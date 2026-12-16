@@ -7,3 +7,4 @@ oslo.config.yaml
 .oslo-demo/
 
 .oslo-lending/
+!fixtures/coffee-shop/*.csv

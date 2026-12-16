@@ -12,6 +12,17 @@ const API = 'https://api.hyperliquid.xyz/info';
 const DAY = 864e5, PAGE = 2000, MAX_PAGES = 5;
 export const isAddress = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a || '').trim());
 
+// Mainnet HYPE spot has a documented ID. This also handles previously imported fills.
+export function spotPair(asset) {
+  return asset === '@107' ? 'HYPE/USDC' : asset;
+}
+
+export function matchesAsset(fill, asset) {
+  if (!asset) return true;
+  const symbol = fill.venue === 'hyperliquid' && fill.kind === 'fill' ? spotPair(fill.asset) : fill.asset;
+  return symbol === asset || (fill.venue === 'hyperliquid' && fill.kind === 'fill' && symbol?.split('/')[0] === asset);
+}
+
 async function page(address, startTime, endTime, fetchImpl = fetch, type = 'userFillsByTime') {
   for (let attempt = 0; attempt < 3; attempt++) {                     // bounded retries on rate limits
     const body = type === 'userFills' ? { type, user: address } : { type, user: address, startTime, endTime, aggregateByTime: false };
@@ -36,19 +47,40 @@ async function allFills(address, start, now, fetchImpl) {
   }
   return { fills: out.filter(x => x.time >= start && x.time <= now), complete };
 }
-const normalize = (address, f) => ({
+const normalize = (address, f, asset) => ({
   event_id: `hyperliquid:${f.hash}:${f.tid}`, wallet_id: `evm:${address.toLowerCase()}`, venue: 'hyperliquid', kind: 'fill',
-  asset: f.coin, usd: Math.round(Number(f.px) * Number(f.sz)), at: new Date(f.time), source: 'hyperliquid-api',
-  detail: `${f.dir || (f.side === 'B' ? 'Buy' : 'Sell')} ${f.sz} ${f.coin} @ ${f.px}` });
+  asset, usd: Math.round(Number(f.px) * Number(f.sz)), at: new Date(f.time), source: 'hyperliquid-api',
+  detail: `${f.dir || (f.side === 'B' ? 'Buy' : 'Sell')} ${f.sz} ${asset} @ ${f.px}` });
+
+async function readSpotPairs(fetchImpl = fetch) {
+  const response = await fetchImpl(API, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'spotMeta' }), signal: AbortSignal.timeout(5000)
+  });
+  if (!response.ok) return new Map();
+  const { tokens, universe } = await response.json();
+  const tokenNames = new Map(tokens.map(token => [token.index, token.name]));
+  const pairs = new Map();
+  for (const market of universe) {
+    const names = market.tokens.map(id => tokenNames.get(id));
+    if (names.length === 2 && names.every(Boolean)) pairs.set('@' + market.index, names.join('/'));
+  }
+  return pairs;
+}
 
 async function read(addresses, { days = 180, now = Date.now(), fetchImpl } = {}) {
   const start = now - days * DAY, out = [];
+  let spotPairs;
   for (const raw of addresses.slice(0, 20)) {
     const a = String(raw).trim();
     if (!isAddress(a)) { out.push({ address: a, error: 'not an EVM address (Hyperliquid accounts are 0x addresses)' }); continue; }
     try {
       const { fills, complete } = await allFills(a, start, now, fetchImpl);
-      const ev = [...new Map(fills.map((x) => normalize(a, x)).map((e) => [e.event_id, e])).values()].sort((x, y) => y.at - x.at);
+      if (!spotPairs && fills.some(f => /^@\d+$/.test(f.coin) && f.coin !== '@107')) {
+        spotPairs = await readSpotPairs(fetchImpl).catch(() => new Map());
+      }
+      const events = fills.map(fill => normalize(a, fill, spotPairs?.get(fill.coin) || spotPair(fill.coin)));
+      const ev = [...new Map(events.map(e => [e.event_id, e])).values()].sort((x, y) => y.at - x.at);
       const v30 = ev.filter((x) => now - x.at <= 30 * DAY).reduce((s, x) => s + x.usd, 0);
       out.push({ address: a, fills: ev.length, complete, window: { from: new Date(start), to: new Date(now) },
         first: ev.at(-1)?.at || null, last: ev[0]?.at || null, volume30: v30, sample: ev.slice(0, 5), _events: ev });
@@ -72,7 +104,7 @@ export async function importFills(db, addresses, opts = {}) {
     if (r.error) { failed++; continue; }
     const id = `evm:${r.address.toLowerCase()}`;
     await db.query(`insert into oslo.wallets (id, chain, address, label) values ($1,'evm',$2,$3) on conflict (id) do nothing`, [id, r.address.toLowerCase(), opts.label || null]);
-    for (const e of r._events) {
+    for (const e of r._events.toReversed()) {
       const res = await db.query(`insert into oslo.events (event_id, wallet_id, venue, kind, asset, usd, at, source) values ($1,$2,$3,$4,$5,$6,$7,$8)
         on conflict (event_id) do nothing returning event_id`, [e.event_id, e.wallet_id, e.venue, e.kind, e.asset, e.usd, e.at, e.source]);
       written += res.rows.length;

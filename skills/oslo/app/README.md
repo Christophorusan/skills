@@ -1,8 +1,27 @@
 # Oslo starter app
 
-**Fastest start:** `node ../scripts/launch.mjs` (or `npm run demo` from this folder) starts Oslo with two workspaces:
-the **Hyperliquid** example (synthetic data: 70 made-up wallets, three goals, five groups) and
-**My protocol** (your own data, empty). Switch between them at the top of the page.
+Run `node ../scripts/launch.mjs --open` from this folder with Node 20+ and npm. On a Mac, double-click
+**Open Oslo.command** in `~/oslo` instead: it starts Oslo (or reuses the running one) and opens your saved
+workspace. Name it, add your website if you like, and say what to keep track of (orders, bookings, signups,
+campaign leads, wallet activity or something else). You can change it later in **Workspace setup**.
+
+- **Bring in contacts** from a spreadsheet: names, emails, phones, handles, wallets, tags, stages, owners, notes.
+- **Connect a tool** shows what works now (send events, CSV files, crypto connectors) and which payment,
+  booking and ad tools have no built integration yet.
+- **Connect your agent** copies instructions for this exact Oslo. When your agent checks in, the panel shows it.
+- Try it with a fictional coffee shop: import `fixtures/coffee-shop/contacts.csv`, then
+  `node scripts/send-event.mjs fixtures/coffee-shop/first-order.json`. The order appears on Sample Leo Brandt.
+  Sending it again adds nothing.
+
+- **Add a connector** to preview a source. Pinning it only adds a shortcut. Import and refresh are separate choices.
+- **Import data** accepts contacts or protocol activity. Contacts can include names, emails, phones, X or Telegram handles,
+  wallets, tags, stages, owners and notes. Preview the first five new rows. The browser skips matches
+  on X, Telegram or any wallet, and uses a name for name-only contacts. Existing records stay unchanged.
+- **Connect your protocol** sets the event your team wants to watch. Your agent can help wire the
+  backend using the instructions in the panel. Check for a matching event before relying on alerts.
+
+The second link opens an independent Hyperliquid example. Try a simulated wallet connection
+or choose Wallet rankings. Use the workspace menu to compare Lending or return to your team.
 
 ## The Hyperliquid example
 
@@ -21,21 +40,33 @@ Wallets Oslo can't check on the venue (Solana, Bitcoin) are **Unknown**, never "
 (yours, empty). Each has its own local database.
 
 **Connectors** (Connectors button, or `POST /api/connector`): Hyperliquid fills, Ethereum (Blockscout), Solana (RPC),
-Bitcoin (mempool.space), DefiLlama catalogue, Arkham (needs `ARKHAM_API_KEY`), event CSV, and the lending connector
+Bitcoin (mempool.space), DefiLlama catalogue, Arkham and Nansen labels, event CSV, and the lending connector
 template. Each shows coverage, required access, cost, last success, errors and its schedule. Preview five rows before
 importing; repeat syncs add nothing (stable ids and checkpoints); failures keep the last good data. Recurring refresh
 is off until you pick an interval and can be paused. Missing keys show as unavailable, never as sample data.
 
 `npm test` runs the starter checks, the showcase checks and the connector checks.
 
+The Home screen starts with a Slack-style channel rail. Add, rename or remove channels, choose profiles or an activity rule for each channel, then add, remove and reorder cards on Home. The team layout is stored with the workspace in Postgres so coworkers see the same setup. The Hyperliquid article example stores its custom layout in the browser.
+
 A home screen of widgets on your own Postgres. Every person, in every widget, shows the same
 four things: **name, value, fit, stage**. Click for the card; right-click for stage, PIC, add or archive.
 
-## Run it
+## Track new users
+
+In your workspace, open **Triggers**. Set the protocol ID and the action that counts as first use.
+Use `wallet_connected` for a successful connection reported by your app backend. The open workspace checks every
+15 seconds. The alert opens the wallet’s recorded activity, with controls for stage and teammate. Each saved
+wallet appears once per protocol in **New users**. Later visits add to its history. **Recent users**
+shows the latest event, stage, owner and connection count for the 50 most recently active wallets on the
+selected protocol. To change teammate names, set `team` in your working copy of `app/oslo.config.yaml`
+and restart the launcher.
+See [the first-use trigger guide](../references/triggers.md#first-use) for the live endpoint and event format.
+
+## Run from the source folder for development
 
 ```
-npm install
-npm run setup && npm run sample && npm run score
+npm ci
 npm start                       # http://localhost:3000
 ```
 
@@ -43,7 +74,9 @@ No account needed: with `DATABASE_URL` empty, Oslo runs a real Postgres locally 
 For a team, create a free Supabase project, copy `.env.example` to `.env` and paste the
 connection string into `DATABASE_URL`, then `npm run setup` again.
 
-## Bring your contacts
+## Merge contacts from the terminal
+
+Use the browser preview for an additive import. The CLI below can also update existing records.
 
 ```
 npm run import -- my-contacts.csv           # preview: columns matched, 5 sample rows, problems

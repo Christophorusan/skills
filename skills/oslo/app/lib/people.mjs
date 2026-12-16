@@ -18,6 +18,16 @@ export function walletId(raw) {
   return null;
 }
 
+// A customer who isn't a wallet: an email, a phone number or a tool's own customer id ('square:C123').
+// The result is stored where wallet ids go, so one person can have both.
+export function customerId({ email, phone, id } = {}) {
+  if (email) { const e = String(email).trim().toLowerCase(); return /^[^\s@:]+@[^\s@:]+\.[^\s@:]+$/.test(e) ? 'email:' + e : null; }
+  if (phone) { const d = String(phone).replace(/[^\d+]/g, ''); return /^\+?\d{7,15}$/.test(d) ? 'phone:' + d : null; }
+  if (id) { const m = String(id).trim().match(/^([a-z][a-z0-9_-]{1,31}):([A-Za-z0-9_.@+-]{1,120})$/); return m && !/^0x/i.test(m[2]) ? `${m[1]}:${m[2]}` : null; }
+  return null;
+}
+export const isCustomerId = id => /^(email|phone):/.test(id || '');
+
 export async function resolvePeople(db, refs) {
   const { rows: contacts } = await db.query(
     'select * from oslo.contacts where workspace_id = $1', [WS]);
@@ -31,7 +41,7 @@ export async function resolvePeople(db, refs) {
     const x = handleOf(r.x);
     const c = (r.contact && byId.get(r.contact)) || (x && byX.get(x)) || (r.wallet && byWallet.get(r.wallet)) || null;
     return c
-      ? { key: c.id, contactId: c.id, name: c.name, x: c.x_handle, telegram: c.telegram, wallets: c.wallets || [],
+      ? { key: c.id, contactId: c.id, name: c.name, x: c.x_handle, telegram: c.telegram, email: c.email || null, phone: c.phone || null, wallets: c.wallets || [],
           stage: c.stage, pic: c.pic, tags: c.tags || [], optedOut: c.opted_out }
       : { key: x ? `x:${x}` : `w:${r.wallet}`, contactId: null, name: r.name || null, x, telegram: null,
           wallets: r.wallet ? [r.wallet] : [], stage: null, pic: null, tags: [] };

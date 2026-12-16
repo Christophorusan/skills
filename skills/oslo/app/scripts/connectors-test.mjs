@@ -41,6 +41,14 @@ const fetchImpl = async(url,opts)=>{
   ]);
   if(url.includes('arkm.com')){
     assert.equal(opts.headers['API-Key'],'local-test-only');
+    if (url.includes('/hypercore/trades?')) {
+      assert.equal(new URL(url).searchParams.get('limit'), '5');
+      const trader = { arkhamEntity: { name: 'Example trader', type: 'individual' } };
+      return response({ trades: [
+        { userAddress: A, coin: '@107', value: 7500, time: new Date(clock).toISOString(), trader },
+        { userAddress: A, coin: 'BTC', value: 1000, time: new Date(clock).toISOString(), trader }
+      ] });
+    }
     return response({arkhamEntity:{name:'An Exchange',type:'cex'}});
   }
   if(url.includes('hyperliquid'))return response([{time:Date.now()-3600000,coin:'HYPE',px:'12',sz:'20',tid:12,hash:'h'}]);
@@ -118,6 +126,13 @@ try {
   const n=calls;
   check((await go('arkham',A)).warnings[0].includes('ARKHAM_API_KEY') && calls===n,'missing key does not issue a request');
   process.env.ARKHAM_API_KEY='local-test-only';
+  const discovery = await go('arkham', '', 'discover');
+  check(discovery.items.length === 1 && discovery.items[0].title === 'Example trader'
+    && discovery.items[0].lines[0].includes('HYPE/USDC'), 'Arkham discovery bounds results and keeps the largest fill per address');
+  check(!(await one("select value from oslo.routes where value='arkham:Example trader'")), 'Arkham discovery preview leaves labels untouched');
+  await go('arkham', '__discover__', 'import');
+  check((await one("select status from oslo.routes where value='arkham:Example trader'")).status === 'unverified',
+    'Arkham discovery imports wallet labels as attribution evidence');
   const ar=await go('arkham',A);
   check(ar.items[0].flags[0]==='exchange' && !JSON.stringify(ar).includes('local-test-only'),'Arkham uses a server-side key and flags exchanges');
   await go('arkham',A,'import');

@@ -7,12 +7,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { openDb } from './lib/db.mjs';
 import { WS } from './lib/env.mjs';
+import { importContacts } from './lib/contacts-import.mjs';
 import { loadConfig } from './lib/config.mjs';
 import { resolvePeople, personCard, addContact } from './lib/people.mjs';
 import { catalogue, loadWidget, getLayout, saveLayout, DEFAULT_LAYOUT } from './lib/widgets.mjs';
 import { loadFacts, evaluate, groupRows, protocolOf } from './lib/goals.mjs';
+import { matchesAsset } from './lib/connectors/hyperliquid.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
 import { connectorService } from './lib/connectors/service.mjs';
+import { authorizeProtocolEvents, firstUseStatus, ingestProtocolEvents, recentUsers, saveFirstUseRule } from './lib/first-use.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
@@ -51,6 +54,11 @@ setInterval(async () => {
 const PUB = path.join(ROOT, 'public') + path.sep;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 const err = (status, message) => Object.assign(new Error(message), { status });
+// What a workspace keeps track of, in plain words, and the event that counts as someone's first.
+const TRACKS = { orders: ['Orders', 'first_order'], bookings: ['Bookings', 'first_booking'], signups: ['Signups', 'signup'],
+  leads: ['Campaign leads', 'lead'], wallets: ['Wallet activity', 'wallet_connected'], other: ['Something else', 'first_event'] };
+const slug = v => String(v || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'workspace';
+const TEAM_DIR = path.resolve(process.env.OSLO_DATA_DIR || path.join(ROOT, '.oslo-data'));
 
 // ---- settings an agent or a person can change without code
 async function getSettings(w) {
@@ -114,10 +122,65 @@ async function walletEvidence(w, walletId) {
   return { ...card, events: (facts.events.get(walletId) || []).slice(0, 50), coverage: facts.coverage.get(walletId) || [], standing, protocol: protocolOf(walletId, facts) };
 }
 
+async function protocolStatus(db, includeUsers) {
+  const status = await firstUseStatus(db, { includeUsers });
+  const rule = status.rule;
+  if (rule) {
+    const { rows } = await db.query(`select max(at) as latest from oslo.events
+      where venue = $1 and kind = $2 and source = 'protocol webhook'`, [rule.venue, rule.kind]);
+    status.lastWebhook = rows[0].latest;
+  }
+  return status;
+}
+const getHome = async w => (await w.db.query("select value from oslo.settings where workspace_id = $1 and key = 'home:layout'", [WS])).rows[0]?.value || null;
 const routes = {
-  'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name : (w.config.product?.name || 'My workspace'),
+  'POST /api/contacts/import': async (w,b) => {
+    if (w.demo) throw err(400, 'Use your own workspace to import contacts.');
+    if (!['preview','import'].includes(b.action) || typeof b.csv !== 'string') throw err(400, 'Choose a CSV and preview or import it.');
+    return importContacts(w.db, w.config, b.csv, b.action === 'import');
+  },
+  'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name : ((await getHome(w))?.setup?.name || w.config.product?.name || 'My workspace'),
     label: w.demo ? w.config.product.label : null, wallets: (await w.db.query('select count(*)::int as n from oslo.wallets')).rows[0].n }))),
   'GET /api/config': async (w) => ({ product: w.config.product, stages: w.config.stages, team: w.config.team, workspace: w.id, demo: w.demo, db: w.db.kind, venue: w.config.venue }),
+  'GET /api/home': getHome,
+  'POST /api/home': async (w, b) => {
+    const p = b.prefs;
+    if (!p || !Array.isArray(p.widgets) || p.widgets.length > 24 || !Array.isArray(p.channels) || p.channels.length > 40 || typeof p.zone !== 'string' || p.zone.length > 64) throw err(400, 'invalid home layout');
+    let firstRule = null;
+    if (p.setup !== undefined) {
+      const x = p.setup, sources = x?.sources ?? [];
+      const track = x?.track ?? (x?.goal ? 'wallets' : null);
+      let website = typeof x?.website === 'string' ? x.website.trim() : '';
+      if (website && !/^https?:\/\//i.test(website)) website = 'https://' + website;
+      if (website) { try { const u = new URL(website); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw 0; website = u.href.replace(/\/$/, ''); } catch { throw err(400, 'Check the website address, or leave it empty.'); } }
+      if (w.demo || !x || typeof x.name !== 'string' || !x.name.trim() || x.name.length > 48 || website.length > 200 ||
+        !Object.hasOwn(TRACKS, track) || (x.goal !== undefined && !['arrivals','prospects','contacts'].includes(x.goal)) ||
+        (x.about !== undefined && (typeof x.about !== 'string' || x.about.length > 140)) ||
+        !Array.isArray(sources) || sources.length > 20 || !sources.every(id => typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)))
+        throw err(400, 'Check your workspace name, website and what you want to keep track of.');
+      const known = new Set((await w.connectors.describe()).map(c=>c.id));
+      p.setup = { name: x.name.trim(), website: website || null, track, about: (x.about || '').trim() || null,
+        goal: x.goal || (track === 'wallets' ? 'arrivals' : 'contacts'),
+        sources: [...new Set(sources.filter(id=>known.has(id)))], hidden: !!x.hidden };
+      // The first time a workspace says what it tracks, Oslo starts listening for that first event.
+      // An existing trigger (for example a protocol's wallet connections) is never replaced here.
+      const existing = await w.db.query('select 1 from oslo.first_use_rules where workspace_id = $1', [WS]);
+      if (!existing.rows.length) firstRule = { venue: slug(p.setup.name), kind: TRACKS[track][1] };
+    }
+    const widget = /^(next|contacts|people|arrivals|clock|active|exposure|crossover|unassigned|assigned|trades|deposits|ch-[a-z0-9]+)$/;
+    if (!p.widgets.every(x => typeof x === 'string' && widget.test(x)) || new Set(p.widgets).size !== p.widgets.length) throw err(400, 'invalid home widgets');
+    const ids = new Set();
+    for (const c of p.channels) {
+      if (!c || typeof c.id !== 'string' || !/^ch-[a-z0-9]+$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name.trim() || c.name.length > 40 || !['all','first','active','exposure','crossover','unassigned','assigned','trades','deposits','manual'].includes(c.filter) || !Array.isArray(c.ids) || c.ids.length > 100 || !c.ids.every(x => typeof x === 'string')) throw err(400, 'invalid home channel');
+      ids.add(c.id);
+    }
+    await w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,'home:layout',$2) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, JSON.stringify(p)]);
+    if (firstRule) await saveFirstUseRule(w.db, firstRule);
+    return { saved: true };
+  },
+  // One call for a coding agent on this computer: is this the real workspace, is it saved, and what's in it.
+  'GET /api/agent': async (w, _, u, req) => agentReport(w, req),
+  'GET /api/agent-check': async w => w.demo ? null : (await w.db.query("select value from oslo.settings where workspace_id = $1 and key = 'agent:last_check'", [WS])).rows[0]?.value || null,
   'GET /api/catalogue': () => catalogue(),
   'GET /api/layout': (w) => getLayout(w.db),
   'POST /api/layout': (w, b) => saveLayout(w.db, b.widgets || []),
@@ -157,7 +220,7 @@ const routes = {
     let list = rows.filter(r => members.has(r.wallet) && (!proto || protocolOf(r.wallet, facts) === proto));
     if (g.asset && g.by !== 'event') list.sort((a, b) => held(facts, b.wallet, g.asset) - held(facts, a.wallet, g.asset));
     if (g.id === 'top_hype') {
-      const volume = id => (facts.events.get(id) || []).filter(x => x.venue === 'hyperliquid' && x.kind === 'fill' && x.asset === 'HYPE' && Date.now() - x.at < 30 * 864e5).reduce((a,x) => a+x.usd,0);
+      const volume = id => (facts.events.get(id) || []).filter(x => x.venue === 'hyperliquid' && x.kind === 'fill' && matchesAsset(x, 'HYPE') && Date.now() - x.at < 30 * 864e5).reduce((a,x) => a+x.usd,0);
       list = list.map(x => ({ ...x, volume: volume(x.wallet) })).sort((a,b) => b.volume - a.volume);
     }
     if (g.asset && g.by !== 'event') list = list.map(x => ({ ...x, balance: held(facts, x.wallet, g.asset) }));
@@ -182,7 +245,47 @@ const routes = {
     return b.action === 'import' ? result : result.results;
   },
   'POST /api/events': (w, b) => w.connectors.execute({ ...b, id: 'events-csv' }),
+  'GET /api/users': (w) => w.demo ? [] : recentUsers(w.db),
+  'GET /api/triggers/first-use': (w, _, u) => w.demo
+    ? { rule: null, count: 0, users: [], webhookReady: false }
+    : protocolStatus(w.db, !u.searchParams.has('summary')),
+  'POST /api/triggers/first-use': (w, b) => {
+    if (w.demo) throw err(400, 'Set up triggers in your protocol workspace.');
+    return saveFirstUseRule(w.db, b);
+  },
+  'POST /api/protocol-events': (_, b) => ingestProtocolEvents(W.team.db, b),
 };
+async function agentReport(w, req) {
+  if (w.demo) throw err(400, 'Ask about the team workspace: add the header x-oslo-workspace: team.');
+  const q = (sql, params = [WS]) => w.db.query(sql, params).then(r => r.rows);
+  const home = await getHome(w), setup = home?.setup || null;
+  const [[counts], rule, contacts, events] = await Promise.all([
+    q(`select (select count(*)::int from oslo.contacts where workspace_id = $1 and not opted_out) as contacts,
+      (select count(*)::int from oslo.events where source <> 'fixture') as events,
+      (select count(*)::int from oslo.new_users where workspace_id = $1) as first_events`),
+    q('select venue, kind, active, enabled_at from oslo.first_use_rules where workspace_id = $1'),
+    q(`select id, name, email, phone, x_handle as x, stage, pic, tags, created_at from oslo.contacts
+       where workspace_id = $1 and not opted_out order by created_at desc limit 5`),
+    q(`select event_id, wallet_id as customer, venue, kind, asset as item, usd as amount, at, source from oslo.events
+       where source <> 'fixture' order by at desc limit 5`, []),
+  ]);
+  const people = events.length ? await resolvePeople(w.db, events.map(e => ({ wallet: e.customer }))) : [];
+  const origin = 'http://' + (req.headers.host || `127.0.0.1:${PORT}`);
+  const agent = req.headers['x-oslo-agent'];
+  if (agent) await w.db.query(`insert into oslo.settings (workspace_id, key, value) values ($1,'agent:last_check',$2)
+    on conflict (workspace_id, key) do update set value = excluded.value, updated_at = now()`,
+    [WS, JSON.stringify({ at: new Date().toISOString(), agent: String(agent).slice(0, 60), contacts: counts.contacts, events: counts.events })]);
+  return {
+    oslo: true, url: origin + '/?ws=team&view=users',
+    workspace: { id: w.id, name: setup?.name || null, website: setup?.website || null, tracking: setup ? TRACKS[setup.track]?.[0] : null,
+      saved: !!setup, storage: w.db.kind === 'local' ? { kind: 'local', dir: TEAM_DIR } : { kind: 'postgres' } },
+    firstEvent: rule[0] ? { source: rule[0].venue, event: rule[0].kind, active: rule[0].active, since: rule[0].enabled_at } : null,
+    counts, contacts, recentEvents: events.map((e, i) => ({ ...e, person: people[i]?.name || null, contactId: people[i]?.contactId || null })),
+    send: { endpoint: origin + '/api/protocol-events', auth: 'Bearer OSLO_PROTOCOL_EVENTS_KEY from app/.env (never paste it in chat)', ready: (process.env.OSLO_PROTOCOL_EVENTS_KEY || '').length >= 24,
+      example: rule[0] ? { events: [{ id: 'order-1001', email: 'customer@example.com', venue: rule[0].venue, kind: rule[0].kind, item: 'Flat white', amount: 4.5, at: new Date().toISOString() }] } : null },
+    verified: !!setup && counts.contacts + counts.events > 0 ? 'Workspace saved and holds records.' : setup ? 'Workspace saved. No records yet.' : 'No workspace saved yet. Open the URL and finish setup.',
+  };
+}
 const held = (facts, id, asset) => (facts.holdings.get(id) || []).filter(h => h.asset === asset).reduce((s, h) => s + h.amount, 0);
 
 http.createServer(async (req, res) => {
@@ -193,11 +296,12 @@ http.createServer(async (req, res) => {
       // Writes only from this page: a browser on another site can't post here.
       const origin = req.headers.origin;
       if (req.method === 'POST' && origin && new URL(origin).host !== req.headers.host) throw err(403, 'cross-origin request refused');
+      if (u.pathname === '/api/protocol-events') authorizeProtocolEvents(req.headers.authorization);
       const w = W[req.headers['x-oslo-workspace'] || u.searchParams.get('ws') || 'demo'];
       if (!w || !Object.hasOwn(W, w.id)) throw err(400, 'unknown workspace');
       let body = {};
       if (req.method === 'POST') { let s = ''; for await (const c of req) { s += c; if (s.length > 2e6) throw err(413, 'too large'); } body = s ? JSON.parse(s) : {}; }
-      const out = await route(w, body, u);
+      const out = await route(w, body, u, req);
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(out));
     }
     const file = path.join(PUB, path.normalize(u.pathname === '/' ? 'index.html' : u.pathname).replace(/^(\.\.[/\\])+/, ''));

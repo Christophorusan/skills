@@ -6,45 +6,17 @@ import fs from 'node:fs';
 import { openDb } from '../lib/db.mjs';
 import { WS } from '../lib/env.mjs';
 import { loadConfig } from '../lib/config.mjs';
-import { parseCsv } from '../lib/csv.mjs';
-import { handleOf, walletId } from '../lib/people.mjs';
-
-const ALIASES = {
-  name: ['name', 'full name', 'display name', 'contact'],
-  x: ['x', 'twitter', 'x handle', 'x_handle', 'handle', 'twitter handle'],
-  telegram: ['telegram', 'tg', 'telegram handle'],
-  wallets: ['wallets', 'wallet', 'address', 'addresses', 'wallet address'],
-  stage: ['stage', 'status'],
-  pic: ['pic', 'owner', 'assigned to', 'person in charge'],
-  tags: ['tags', 'tag', 'type', 'category', 'channel'],
-  notes: ['notes', 'note', 'comments'],
-};
+import { readContacts } from '../lib/contacts-import.mjs';
 const file = process.argv[2], write = process.argv.includes('--write');
 if (!file || !fs.existsSync(file)) { console.error('Usage: npm run import -- <file.csv> [--write]'); process.exit(1); }
 
 const cfg = loadConfig();
-const raw = parseCsv(fs.readFileSync(file, 'utf8'));
+const { raw, map, unused, rows, problems } = readContacts(fs.readFileSync(file, 'utf8'), cfg);
 if (!raw.length) { console.error('No rows found.'); process.exit(1); }
-const cols = Object.keys(raw[0]);
-const map = Object.fromEntries(Object.entries(ALIASES).map(([k, names]) => [k, cols.find(c => names.includes(c))]));
 console.log('Columns matched:', Object.entries(map).map(([k, v]) => `${k} <- ${v || '(none)'}`).join(', '));
-const unused = cols.filter(c => !Object.values(map).includes(c));
 if (unused.length) console.log('Columns ignored:', unused.join(', '));
 
-const problems = [];
-const rows = raw.map((r, i) => {
-  const get = k => (map[k] ? r[map[k]] : '') || '';
-  const walletsRaw = get('wallets').split(/[;\s|]+/).filter(Boolean);
-  const wallets = walletsRaw.map(walletId);
-  walletsRaw.forEach((w, j) => { if (!wallets[j]) problems.push(`row ${i + 2}: "${w}" is not a wallet address, skipped`); });
-  let stage = get('stage').toLowerCase().replace(/\s+/g, '_') || null;
-  if (stage && !cfg.stages.includes(stage)) { problems.push(`row ${i + 2}: stage "${get('stage')}" is not one of ${cfg.stages.join(', ')}; left as prospect`); stage = null; }
-  const pic = get('pic') || null;
-  if (pic && cfg.team.length && !cfg.team.includes(pic)) problems.push(`row ${i + 2}: PIC "${pic}" is not in the team list (${cfg.team.join(', ')})`);
-  return { name: get('name') || null, x: handleOf(get('x')), telegram: get('telegram').replace(/^@?/, '@').replace(/^@$/, '') || null,
-    wallets: wallets.filter(Boolean), stage, pic, tags: get('tags').split(/[;|]/).map(s => s.trim()).filter(Boolean), notes: get('notes') || null };
-}).filter(r => { if (!r.x && !r.wallets.length && !r.name) return false; return true; });
-
+for (const r of rows) if (!r.name && !r.x && !r.wallets.length) r.name = r.telegram;
 const noKey = rows.filter(r => !r.x && !r.wallets.length);
 noKey.forEach(r => problems.push(`"${r.name}": no X handle or wallet, so Oslo can't match them later; imported by name only`));
 

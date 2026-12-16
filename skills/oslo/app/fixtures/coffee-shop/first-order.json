@@ -1,0 +1,6 @@
+{
+  "_note": "SAMPLE DATA for a fictional coffee shop. Shaped like an order from a payment tool (Square, Stripe, Shopify). No live integration: send it with scripts/send-event.mjs.",
+  "events": [
+    { "id": "sample-order-1001", "email": "leo.brandt@example.com", "kind": "first_order", "item": "Oat flat white", "amount": 5.25 }
+  ]
+}

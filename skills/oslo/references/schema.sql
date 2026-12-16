@@ -58,6 +58,11 @@ create table if not exists oslo.contacts (
   created_at timestamptz not null default now(),
   primary key (workspace_id, id));
 create unique index if not exists contacts_x on oslo.contacts (workspace_id, lower(x_handle)) where x_handle is not null;
+-- Customers who aren't wallets: email and phone, from a payment tool, a booking app or a spreadsheet.
+-- Their stable ids ('email:<address>', 'phone:<digits>', '<tool>:<customer id>') live in wallets[] next to
+-- wallet addresses, so events, new users and the contact card resolve the same way for every kind of business.
+alter table oslo.contacts add column if not exists email text;
+alter table oslo.contacts add column if not exists phone text;
 
 create table if not exists oslo.stage_events (
   workspace_id text not null, contact_id text, from_stage text, to_stage text, by text,
@@ -129,3 +134,61 @@ create policy workspace_only on oslo.settings for all
 -- Sync bookkeeping per connector (checkpoint, last success, last error).
 create table if not exists oslo.connector_runs (
   connector text primary key, checkpoint jsonb, last_success timestamptz, last_error timestamptz, error text, rows int);
+
+-- First-use rules and their saved results. An observed wallet is an activity record.
+create table if not exists oslo.first_use_rules (
+  workspace_id text primary key,
+  venue text not null,
+  kind text not null,
+  enabled_at timestamptz not null,
+  active boolean not null default true
+);
+create table if not exists oslo.new_users (
+  workspace_id text not null,
+  venue text not null,
+  wallet_id text not null references oslo.wallets(id),
+  event_id text not null references oslo.events(event_id) on delete cascade,
+  saved_at timestamptz not null default now(),
+  primary key (workspace_id, venue, wallet_id)
+);
+create index if not exists new_users_latest on oslo.new_users (workspace_id, saved_at desc);
+create index if not exists events_first_use on oslo.events (wallet_id, lower(venue), lower(kind), at);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['first_use_rules','new_users'] loop
+    execute format('alter table oslo.%I enable row level security', t);
+    execute format('drop policy if exists workspace_only on oslo.%I', t);
+    execute format($p$create policy workspace_only on oslo.%I for all
+      using (workspace_id = current_setting('oslo.workspace', true))
+      with check (workspace_id = current_setting('oslo.workspace', true))$p$, t);
+  end loop;
+end $$;
+
+create or replace function oslo.capture_first_use() returns trigger language plpgsql as $$
+declare rule oslo.first_use_rules%rowtype;
+begin
+  if new.source = 'fixture' then return new; end if;
+
+  select * into rule from oslo.first_use_rules
+  where workspace_id = current_setting('oslo.workspace', true)
+    and active and venue = lower(new.venue) and kind = lower(new.kind);
+  if not found or new.at < rule.enabled_at then return new; end if;
+
+  insert into oslo.new_users (workspace_id, venue, wallet_id, event_id)
+    select rule.workspace_id, rule.venue, new.wallet_id, new.event_id
+    where not exists (
+      select 1 from oslo.events prior
+      where prior.wallet_id = new.wallet_id and lower(prior.venue) = rule.venue
+        and (rule.kind = 'wallet_connected' or lower(prior.kind) = rule.kind)
+        and prior.source <> 'fixture'
+        and prior.event_id <> new.event_id and prior.at <= new.at
+    )
+    on conflict (workspace_id, venue, wallet_id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists capture_first_use on oslo.events;
+create trigger capture_first_use after insert on oslo.events
+  for each row execute function oslo.capture_first_use();

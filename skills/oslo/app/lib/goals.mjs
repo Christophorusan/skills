@@ -5,6 +5,8 @@
 // score parts are kept apart: activity (how much they do), recency (how recently), size (what they hold).
 // Contactability and consent are separate fields, never mixed into the score.
 
+import { matchesAsset, spotPair } from './connectors/hyperliquid.mjs';
+
 const DAY = 864e5;
 const fmt = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const usd = (v) => v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}k` : `$${Math.round(v)}`;
@@ -21,7 +23,10 @@ export async function loadFacts(db) {
     q(`select id, wallets, opted_out, stage, pic from oslo.contacts`).catch(() => []),
   ]);
   const by = (rows, k = 'wallet_id') => rows.reduce((m, r) => m.set(r[k], [...(m.get(r[k]) || []), r]), new Map());
-  return { wallets, events: by(events), holdings: by(holdings), coverage: by(coverage), routes: by(routes),
+  const displayEvents = events.map(event => event.venue === 'hyperliquid' && event.kind === 'fill'
+    ? { ...event, asset: spotPair(event.asset) }
+    : event);
+  return { wallets, events: by(displayEvents), holdings: by(holdings), coverage: by(coverage), routes: by(routes),
     contactOf: new Map(people.flatMap((c) => (c.wallets || []).map((w) => [w, c]))) };
 }
 
@@ -39,8 +44,8 @@ export function evaluate(goal, facts, config, weightsOverride, now = Date.now())
   const venueName = config.venue_name || (venue === 'hyperliquid' ? 'Hyperliquid' : cap(venue));
   const rows = facts.wallets.map((wal) => {
     const evs = facts.events.get(wal.id) || [];
-    const here = evs.filter(x => x.venue === venue && x.kind === kind && (!e.asset || x.asset === e.asset));
-    const elsewhere = evs.filter((x) => x.venue !== venue);
+    const here = evs.filter(x => x.venue === venue && x.kind === kind && matchesAsset(x, e.asset));
+    const elsewhere = evs.filter((x) => x.venue !== venue && x.kind !== 'wallet_connected');
     const cov = (facts.coverage.get(wal.id) || []).find((c) => c.venue === venue);
     const lastHere = here[0], lastElse = elsewhere[0];
     const daysHere = lastHere ? (now - new Date(lastHere.at)) / DAY : null;
@@ -89,15 +94,18 @@ export function evaluate(goal, facts, config, weightsOverride, now = Date.now())
       recency: recencyDays == null ? 0 : Math.max(0, 1 - recencyDays / 30),
       size: Math.min(1, Math.log10(1 + held) / 6.5),
     };
-    const score = status === 'eligible' ? Math.round(100 * ((w.activity || 0) * parts.activity + (w.recency || 0) * parts.recency + (w.size || 0) * parts.size) / total) : null;
+    const rawScore = status === 'eligible' ? 100 * ((w.activity || 0) * parts.activity + (w.recency || 0) * parts.recency + (w.size || 0) * parts.size) / total : null;
+    const score = rawScore == null ? null : Math.round(rawScore);
     if (held) reasons.push(`Holds ${usd(held)} (${(facts.holdings.get(wal.id) || []).map((h) => h.asset).join(', ')})`);
     const contact = facts.contactOf.get(wal.id);
     const xr = (facts.routes.get(wal.id) || []).find((r) => r.kind === 'x' && r.status !== 'wrong');
-    return { wallet: wal.id, flags, protocol: protocolOf(wal.id, facts), label: wal.label || wal.address, chain: wal.chain, status, score, parts, reasons,
+    return { wallet: wal.id, flags, protocol: protocolOf(wal.id, facts), label: wal.label || wal.address, chain: wal.chain, status, score, rawScore, parts, reasons,
       contactable: !!xr, consent: contact ? !contact.opted_out : null, groups: groupsOf(facts.routes.get(wal.id)), rule: goal.rule };
   });
   const order = { eligible: 0, unknown: 1, excluded: 2 };
-  rows.sort((a, b) => order[a.status] - order[b.status] || (b.score ?? -1) - (a.score ?? -1) || String(a.label || a.wallet).localeCompare(String(b.label || b.wallet)));
+  rows.sort((a, b) => order[a.status] - order[b.status]
+    || (b.rawScore ?? -1) - (a.rawScore ?? -1)
+    || a.wallet.localeCompare(b.wallet));
   let rank = 0;
   for (const x of rows) x.rank = x.status === 'eligible' ? ++rank : null;
   return rows;
@@ -110,7 +118,7 @@ export function groupRows(group, facts) {
   if (group.by === 'all') return facts.wallets;
   if (group.by === 'balance') return facts.wallets.filter(w => facts.holdings.get(w.id)?.some(h => h.asset === group.asset && h.amount > 0));
   if (group.by === 'event') return facts.wallets.filter(w => facts.events.get(w.id)?.some(x =>
-    (!group.venue || x.venue === group.venue) && (!group.kind || x.kind === group.kind) && (!group.asset || x.asset === group.asset)));
+    (!group.venue || x.venue === group.venue) && (!group.kind || x.kind === group.kind) && matchesAsset(x, group.asset)));
   if (group.by === 'protocol') return facts.wallets.filter((w) => groupsOf(facts.routes.get(w.id)).some((g) => g.startsWith('protocols')));
   return facts.wallets.filter((w) => groupsOf(facts.routes.get(w.id)).includes(group.id));
 }
