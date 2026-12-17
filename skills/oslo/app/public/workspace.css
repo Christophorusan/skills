@@ -56,3 +56,5 @@ body.os-home-open{padding-left:0!important}body.os-home-open #sidenav,body.os-ho
 .os-channels .os-navitem i{font-style:normal;font-weight:700;color:#7c6fd6}.os-channels .os-navitem:nth-child(6n+2) i{color:#2f6fdb}
 .os-channels .os-navitem:nth-child(6n+3) i{color:#119a6a}.os-channels .os-navitem:nth-child(6n+4) i{color:#e05a2b}
 .os-channels .os-navitem:nth-child(6n+5) i{color:#c79a00}.os-channels .os-navitem:nth-child(6n+6) i{color:#d0607a}
+body.os-home-open #user-alert:not([hidden]){width:min(420px,calc(100% - 32px));max-width:none}
+.os-since{font-size:13px;color:var(--soft,#c1c1ca);border-left:2px solid var(--yellow,#ffd23f);padding-left:10px;margin:12px 0}

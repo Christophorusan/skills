@@ -219,11 +219,11 @@ const routes = {
       else if (x.activation && previous?.activation !== x.activation && existing.rows[0].kind !== x.activation)
         firstRule = {venue:existing.rows[0].venue,kind:x.activation};
     }
-    const widget = /^(next|contacts|people|arrivals|clock|active|exposure|crossover|unassigned|assigned|trades|deposits|ch-[a-z0-9]+)$/;
+    const widget = /^(next|contacts|people|arrivals|clock|active|exposure|crossover|unassigned|assigned|trades|deposits|stakes|borrows|ch-[a-z0-9]+)$/;
     if (!p.widgets.every(x => typeof x === 'string' && widget.test(x)) || new Set(p.widgets).size !== p.widgets.length) throw err(400, 'invalid home widgets');
     const ids = new Set();
     for (const c of p.channels) {
-      if (!c || typeof c.id !== 'string' || !/^ch-[a-z0-9]+$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name.trim() || c.name.length > 40 || !['all','first','active','exposure','crossover','unassigned','assigned','trades','deposits','manual','group'].includes(c.filter) || !Array.isArray(c.ids) || c.ids.length > 100 || !c.ids.every(x => typeof x === 'string')) throw err(400, 'invalid home channel');
+      if (!c || typeof c.id !== 'string' || !/^ch-[a-z0-9]+$/.test(c.id) || ids.has(c.id) || typeof c.name !== 'string' || !c.name.trim() || c.name.length > 40 || !['all','first','active','exposure','crossover','unassigned','assigned','trades','deposits','stakes','borrows','manual','group'].includes(c.filter) || !Array.isArray(c.ids) || c.ids.length > 100 || !c.ids.every(x => typeof x === 'string')) throw err(400, 'invalid home channel');
       ids.add(c.id);
     }
     await w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,'home:layout',$2) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, JSON.stringify(p)]);

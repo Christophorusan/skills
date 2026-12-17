@@ -12,9 +12,9 @@ const city = z => z.split('/').at(-1).replaceAll('_',' ');
 const sampleChannels = [
   ['active', 'Active traders'], ['exposure', 'HYPE exposure'], ['crossover', 'Solana research']
 ];
-const liveChannels = [
-  ['unassigned', 'Needs an owner'], ['trades', 'Trades'], ['deposits', 'Deposits']
-];
+// Channel names follow the product: a wallet watches swaps and stakes, a lending market borrows.
+const kindChannels = { wallet:[['trades','Swaps'],['stakes','Stakes']], lend:[['borrows','Borrows'],['deposits','Deposits']] };
+const liveChannelsFor = kind => [['unassigned', 'Needs an owner'], ...(kindChannels[kind] || [['trades', 'Trades'], ['deposits', 'Deposits']])];
 const widgetNames = { contacts:'Contacts', next:'Next steps', people:'Profiles', arrivals:'New users', clock:'World clock' };
 const widgetHelp = { contacts:'See your imported contacts and their stage.', next:'Review one suggestion at a time.', people:'Open profiles and check their activity.', arrivals:'See wallets as they arrive.', clock:'Check local time for your team.' };
 const choose = (value, title, current) => `<option value="${escape(value)}" ${value === current ? 'selected' : ''}>${escape(title)}</option>`;
@@ -47,7 +47,7 @@ export function mountWorkspace(root, actions = {}) {
   const titles = {guide:'Setup guide',explore:'Explore',outreach:'Outreach',reports:'Reports',backend:'Backend'};
   const crypto = sample || track === 'wallets';
   if (!crypto && contactsTab==='discover') contactsTab='groups';
-  const builtins = sample ? sampleChannels : crypto ? liveChannels : [['unassigned', 'Needs an owner']];
+  const builtins = sample ? sampleChannels : crypto ? liveChannelsFor((sector?.kinds || []).find(([,t]) => t === actions.initialPrefs?.setup?.kind)?.[0]) : [['unassigned', 'Needs an owner']];
   const key = 'oslo.desk.v1.' + (actions.id || 'article');
   const defaults = { widgets:['next','people','arrivals'], channels:[], zone:'UTC' };
   let prefs;
@@ -75,6 +75,8 @@ export function mountWorkspace(root, actions = {}) {
     if (filter === 'assigned') return !!p.owner;
     if (filter === 'trades') return ['trade','fill','swap'].includes(p.kind);
     if (filter === 'deposits') return p.kind === 'deposit';
+    if (filter === 'stakes') return p.kind === 'stake';
+    if (filter === 'borrows') return p.kind === 'borrow';
     return ['Matches','Review'].includes(p.results?.[filter]?.[0]);
   };
   const members = c => c.filter === 'group' ? { length: actions.groupCount?.(c.ids[0]) ?? 0 } : rows.filter(p => c.filter === 'manual' ? c.ids.includes(p.id) : match(p,c.filter));
@@ -148,7 +150,7 @@ export function mountWorkspace(root, actions = {}) {
       return `<h3>Find active wallets</h3><p>Rank wallets from the activity you’ve imported.</p>${jump('rankings','Open wallet rankings →','os-link')}`;
     if (!sample && !rule) return `<h3>Review your contacts</h3><p>Choose a stage and an owner for each contact.</p>${jump('contacts','Open contacts →','os-link')}`;
     if (!sample && !rows.length && !state.trigger?.lastWebhook && rule?.active)
-      return crypto ? `<h3>Waiting for your first event</h3><p>Give your agent the connection instructions for ${escape(rule.venue)}. We’ll show the first matching wallet here.</p>${jump('triggers','View connection instructions →','os-link')}`
+      return crypto ? `<h3>Waiting for your first event</h3><p>Give your agent the connection instructions for ${escape(rule.venue)}. We’ll show the first matching wallet here.${rule.enabled_at ? ` Only events after ${escape(new Date(rule.enabled_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))} raise alerts; earlier ones count as history.` : ''}</p>${jump('triggers','View connection instructions →','os-link')}`
         : `<h3>Waiting for your first ${escape(firstLabel.toLowerCase().replace(/^(first|new) /,'').replace(/s$/,''))}</h3><p>Ask your agent to connect where you get paid or booked (your API, checkout or tool), or send a test event. It shows up here with the customer it belongs to.</p>${jump('connectTool','Have my agent connect it →','os-link')}`;
     if (sample && connection && !reviewed.has('connection'))
       return `<h3>Review a new wallet</h3><p>0x71c4…a93e connected in the simulation. Check its activity and assign a teammate.</p>${jump('arrivals','Open wallet →','os-link')} ${jump('done:connection','Done','os-sub')}`;

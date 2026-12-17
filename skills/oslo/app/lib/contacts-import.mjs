@@ -23,6 +23,8 @@ const ALIASES = {
 // Do-not-contact must be unambiguous: anything else stops the import rather than guessing permission.
 const YES = new Set(['yes', 'y', 'true', '1', 'x', 'dnc', 'opted out', 'unsubscribed', 'suppressed']);
 const NO = new Set(['', 'no', 'n', 'false', '0']);
+const OPTOUT_STAGES = new Set(['excluded', 'do_not_contact', 'dnc', 'opted_out', 'opt_out', 'unsubscribed', 'suppressed']);
+const OPTOUT_NOTE = /\b(do not|don'?t|never|not to be|asked not to|no longer wants? to be) (contact|email|message|dm|reach)|\bunsubscribe|\bopt(ed)?[ -]?out\b|\bdo[ -]not[ -]contact\b/i;
 export function readContacts(text, cfg) {
   const raw = parseCsv(text);
   if (!raw.length) return { raw, rows: [], map: {}, unused: [], problems: ['No contact rows found.'] };
@@ -41,9 +43,11 @@ export function readContacts(text, cfg) {
     });
     walletsRaw.forEach((w, j) => { if (!wallets[j]) problems.push(`row ${i + 2}: "${w}" is not a wallet address, skipped`); });
     let stage = get('stage').toLowerCase().replace(/\s+/g, '_') || null;
-    if (stage && !cfg.stages.includes(stage)) { problems.push(`row ${i + 2}: stage "${get('stage')}" is not one of ${cfg.stages.join(', ')}; left as prospect`); stage = null; }
+    const stageOptOut = stage && OPTOUT_STAGES.has(stage);
+    if (stage && !cfg.stages.includes(stage) && !stageOptOut) { problems.push(`row ${i + 2}: stage "${get('stage')}" is not one of ${cfg.stages.join(', ')}; left as prospect`); stage = null; }
+    if (stageOptOut && !cfg.stages.includes(stage)) stage = cfg.stages.includes('excluded') ? 'excluded' : null;
     const pic = get('pic') || null;
-    if (pic && cfg.team.length && !cfg.team.includes(pic)) problems.push(`row ${i + 2}: PIC "${pic}" is not in the team list (${cfg.team.join(', ')})`);
+    if (pic && cfg.team.length && !cfg.team.includes(pic)) problems.push(`row ${i + 2}: owner "${pic}" isn't on the team yet (${cfg.team.join(', ')}). Imported as a label; invite them to assign follow-ups.`);
     // Customers who aren't wallets: email, phone and a tool's customer id become stable ids for events.
     const email = get('email').trim().toLowerCase() || null, phone = get('phone').trim() || null;
     const ids = [];
@@ -59,6 +63,9 @@ export function readContacts(text, cfg) {
     let opted_out = false;
     if (YES.has(dnc)) opted_out = true;
     else if (!NO.has(dnc)) blocking.push(`row ${i + 2}: do-not-contact value "${get('optout')}" isn't yes or no. Fix it before importing.`);
+    // Permission written somewhere else still counts. When in doubt, don't contact.
+    if (!opted_out && stageOptOut) { opted_out = true; problems.push(`row ${i + 2}: stage "${get('stage')}" means do not contact. Marked as opted out.`); }
+    if (!opted_out && OPTOUT_NOTE.test(get('notes'))) { opted_out = true; problems.push(`row ${i + 2}: notes say not to contact them. Marked as opted out.`); }
     const lastRaw = get('last').trim(), last = lastRaw ? new Date(lastRaw) : null;
     if (lastRaw && !Number.isFinite(last.getTime())) problems.push(`row ${i + 2}: last activity "${lastRaw}" isn't a date, skipped`);
     return { company: get('company').trim() || null, source: get('source').trim().toLowerCase() || null,

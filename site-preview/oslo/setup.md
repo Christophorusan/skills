@@ -12,4 +12,4 @@ If the user sent only this link, offer to set up Oslo on their computer and conf
 4. Learn the team’s product, activation event and what repeat behavior creates value before ranking anyone. Check the available fields against that goal. Follow the product examples in SKILL.md.
 5. Guide the user through storage, workspace identity, importing contacts, audiences, protocol events and team access. Use the verified next step after each change. Ask one relevant question at a time. Never request credentials in chat.
 
-SHA-256: 48c525169ab0e50f93341dce72656f647e502bfea157b7c9a4bb1e9db0b4c995
+SHA-256: 6d78cc74ca5ad1e771bc73269c998076ad866a3a0cb18d639993b8728ac6bcee

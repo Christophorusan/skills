@@ -57,10 +57,12 @@ async function main(){
   if(process.argv.includes('--apply')&&apply!==hash)throw Error('Preview changed. Review this file and workspace again.');
   if(task==='contacts'){
     const preview=await api('contacts/import',{action:'preview',csv:raw});
-    if(!apply) return print({...preview,review:hash});
-    if(preview.blocking.length||preview.problems.length||preview.invalid)throw Error('Fix import warnings and preview again.');
-    const {written,duplicates,optOuts}=await api('contacts/import',{action:'import',csv:raw});
-    return print({written,duplicates,optOuts,now:(await api('agent')).counts});
+    if(!apply) return print({...preview,canImport:!preview.blocking.length,warnings:preview.problems,review:hash});
+    // Same rule as the preview: blocking problems stop the import, warnings were shown and reviewed with this hash.
+    if(preview.blocking.length)throw Error('Fix the blocking rows and preview again: '+preview.blocking[0]);
+    const {written,duplicates,optOuts,optedOut}=await api('contacts/import',{action:'import',csv:raw});
+    // optedOut: new contacts saved as do not contact. optOuts: existing contacts this file opted out.
+    return print({written,duplicates,doNotContact:optedOut+optOuts,optedOutNew:optedOut,optedOutExisting:optOuts,now:(await api('agent')).counts});
   }
   const {events}=JSON.parse(raw), rule=status.firstEvent;
   if(!rule?.active || !Array.isArray(events) || !events.length || events.length>100)throw Error('Use an active rule with 1–100 events.');

@@ -40,7 +40,7 @@ export function installPrompt(plan) {
 const moments = {trade:'First trade', deposit:'First deposit', wallet_connected:'Wallet connection', signup:'Account signup',
   swap:'First swap', stake:'First stake', borrow:'First borrow', fill:'Order filled'};
 // These are suggestions for a new workspace. Changing the product never overrides a user's choice.
-const firstMoment = { lend:'borrow', wallet:'wallet_connected', dao:'signup', l1:'wallet_connected', defi:'deposit', options:'deposit' };
+const firstMoment = { lend:'borrow', wallet:'swap', dao:'signup', l1:'wallet_connected', defi:'deposit', options:'deposit' };
 export function openSetup({ initial, name, preview, save, example, skip, stages, agent }) {
   if (document.querySelector('.os-welcome')) return;
   const plan = {name:initial?.name || name || '', website:initial?.website || '', about:initial?.about || '', first:initial?.first || 'followups',

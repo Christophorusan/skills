@@ -328,6 +328,7 @@ async function start() {
   // Older examples stored the two built-in research pages as editable channels.
   if (paper && homePrefs?.channels) homePrefs.channels = homePrefs.channels.filter(c => c.filter !== 'research');
   HOME_PREFS = homePrefs;
+  document.getElementById('boot')?.remove();
   if (WSID === 'team') updateAlert(firstUse);
   $('#first-use-mobile').hidden = WSID !== 'team';
   allWorkspaces = wss;
@@ -604,9 +605,9 @@ $('#first-use-mobile').onclick = () => showFirstUse().catch(e => toast(e.message
 api('/api/session').then(session=>{
   user=session;
   document.documentElement.dataset.role=user.role||'guest';
-  if (!user.role) return signIn(api);
+  if (!user.role) { document.getElementById('boot')?.remove(); return signIn(api); }
   return start();
-}).catch(e=>toast(e.message));
+}).catch(e=>{ document.getElementById('boot')?.remove(); toast(e.message); });
 
 // ================= Sidebar (Slack-style): workspace, goals, groups, sources =================
 function renderRail() {
@@ -676,13 +677,14 @@ async function showFirstUse(edit = false) {
       <form id="first-use-form" class="first-use-form">
         <label>${crypto?'Protocol ID':'Source ID'}<input name="venue" required pattern="[a-zA-Z0-9]([a-zA-Z0-9_]|-)*" maxlength="64" value="${esc(venue)}" placeholder="e.g. mori"></label>
         <label>${crypto?'Save a new user':'Save a person'} when someone
-        <select id="event-type">${Object.entries(events).map(([key,label])=>`<option value="${key}" ${rule?.kind===key?'selected':''}>${label}</option>`).join('')}
+        <select id="event-type">${Object.entries(events).map(([key,label])=>`<option value="${key}" ${(rule?.kind||HOME_PREFS?.setup?.activation)===key?'selected':''}>${label}</option>`).join('')}
           <option value="other" ${custom?'selected':''}>Other event</option>
         </select></label>
         <label id="os-event-field" ${custom?'':'hidden'}>Event name<input name="kind" required pattern="[a-zA-Z0-9]([a-zA-Z0-9_]|-)*" maxlength="64" value="${esc(rule?.kind || 'wallet_connected')}"></label>
         <div class="controls"><button class="btn primary" type="submit">${rule?.active ? 'Save trigger' : 'Enable trigger'}</button>
         ${rule?.active ? '<button class="btn" type="button" id="pause-first-use">Pause</button>' : ''}</div>
       </form>
+      ${rule?.active && rule.enabled_at ? `<p class="os-since">Alerts count from <b>${esc(new Date(rule.enabled_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'medium'}))}</b>. Events from before then are history: they mark returning ${crypto?'wallets':'people'} but never raise an alert.</p>` : ''}
       <p class="muted">Import past activity first to recognize returning wallets. A connection must be reported by your app. Enabling an alert alone doesn’t send Oslo any data.</p>
       ${paper ? '' : `<button class="link" id="first-use-connectors">View sources →</button>
       <button class="link" type="button" id="os-feed-copy">Copy connection instructions for my agent</button><textarea readonly hidden id="os-feed-text" aria-label="Protocol connection instructions"></textarea>
