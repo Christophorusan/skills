@@ -39,7 +39,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #83
 figure{margin:26px auto 0}
 figcaption{font-size:13.5px;text-align:center;color:var(--mute);margin:10px auto 0;max-width:590px;line-height:1.5}
 img{display:block;max-width:100%;height:auto}
-.tour,.shot{background:#191a1d;border-radius:14px;overflow:hidden;border:1px solid #3a3b41;box-shadow:0 12px 38px #0002}
+.tour,.shot{background:#191a1d;border-radius:16px;overflow:hidden;border:1px solid #3a3b41;box-shadow:inset 0 1px 0 #ffffff0f,0 0 0 1px #00000040,0 28px 70px -24px #000c,0 0 90px -30px #cec4ff2e}
 .viewport{overflow:hidden;max-height:clamp(395px,59vh,574px)}
 .scene{position:relative;aspect-ratio:1230/882;transform:translateY(var(--dy,0))}
 .scene img,.shot img{width:100%;display:block}
@@ -80,11 +80,14 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 #public-profiles .tour-person{text-align:left}
 #public-profiles .tour-top{padding:14px 18px}
 #public-profiles .tour-caption{padding:12px 18px}
-#operator .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#operator .controls{display:flex;flex-wrap:wrap;gap:7px;background:none;border:0;padding:0;min-height:0}
+#operator .controls button{background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:7px 15px;transition:background .15s,color .15s,border-color .15s}
+#operator .controls button:hover{color:var(--ink);border-color:#55565f;filter:none}
+#operator .controls button[aria-pressed=true]{background:var(--lav);border-color:var(--lav);color:#1b1826;font-weight:570}
 @media(max-width:690px){
  .shot{max-width:390px;margin-inline:auto}
- #operator .controls{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
- #operator .controls button{padding-inline:4px}
+ #operator .controls{gap:6px}
+ #operator .controls button{padding:7px 12px}
 }
 .aud{margin:26px auto 34px;background:var(--surface);border:1px solid var(--line);border-radius:15px;overflow:hidden;font-size:14px;font-variant-numeric:tabular-nums}
 .aud header,.aud footer,.aud .period{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -133,13 +136,36 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 .lesson h3{font-size:17px;margin:10px 0}
 .lesson label{display:flex;justify-content:space-between}
 .lesson output{color:var(--lav);font-weight:600}
-.lesson input{accent-color:var(--lav);width:100%;margin:16px 0}
+.lesson input{accent-color:var(--lav);width:100%;margin:0}
+.range{position:relative;margin:30px 0 16px}
+.range .tick{position:absolute;bottom:calc(100% + 2px);transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap;pointer-events:none}
+.range .tick::after{content:"";display:block;width:2px;height:7px;margin:2px auto 0;border-radius:2px;background:var(--yellow)}
 .lesson .miniLine{padding:12px 0;flex-wrap:wrap}
-#decision{margin:4px 0 14px;color:var(--mint)}
+#decision{display:inline-flex;align-items:center;gap:8px;margin:6px 0 14px;padding:5px 11px;border-radius:999px;font-size:13px;color:var(--mint);background:#83e8be1a;border:1px solid #83e8be40}
+#decision::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#decision.off{color:var(--soft);background:#ffffff0a;border-color:var(--line)}
+#decision.dup{color:var(--yellow);background:#ffd23f14;border-color:#ffd23f40}
 #priority p{margin:10px 0 15px}
 #priority .miniLine:first-of-type b{color:var(--mint)}
+#priority .miniLine{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:7px}
+#priority .miniLine i{grid-column:1/-1;height:4px;border-radius:4px;background:#ffffff14;overflow:hidden}
+#priority .miniLine i::before{content:"";display:block;height:100%;width:var(--w);border-radius:4px;background:var(--lav);transition:width .35s}
+#priority .miniLine:first-of-type i::before{background:var(--mint)}
+@media(prefers-reduced-motion:reduce){#priority .miniLine i::before{transition:none}}
+.does{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px}
+.does li{margin:0;padding:0;font-size:13.5px;line-height:1.45}
+.does li b{display:block;color:var(--ink);font-size:14px;font-weight:590}
+.does li span{color:var(--mute)}
+.does li:nth-child(3) b{color:var(--mint)}
+.paste{margin-top:16px;font-size:14px}.paste a{color:var(--lav)}
+@media(max-width:560px){.does{grid-template-columns:1fr;gap:10px}}
+.why{margin-top:30px}.why p{font-size:15px}
+.aside{display:block;margin-top:6px;font-size:13px;line-height:1.4;font-style:italic;font-weight:400;color:var(--mute)}
+@media(min-width:1100px){.col{position:relative}.aside{position:absolute;right:-170px;width:150px;margin:0;transform:translateY(-1.4em)}}
 </style>
 <link rel="stylesheet" href="followups.css">
+<link rel="stylesheet" href="demo-live.css">
+<link rel="stylesheet" href="tour.css">
 </head>
 <body>
 <nav class="toc" aria-label="Sections">
@@ -168,8 +194,9 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 <main id="top">
 <header class="brand"><img src="logos/oslo.jpg" width="36" height="36" alt=""><h1>Oslo</h1><a href="#start">Set up Oslo ↓</a></header>
 <section class="col">
- <p class="lead"><b>Oslo is a skill that helps crypto teams find new users and manage the ones they already have.</b></p>
- <p>Your agent uses protocol activity to show who needs a follow-up and why.</p>
+ <p class="lead"><b>Oslo is a skill that helps your agent run growth for a crypto team.</b></p>
+ <p>It helps you find the audience that fits your crypto protocol, and keeps track of your protocol’s growth and live market insights.</p>
+ 
 </section>
 <figure id="demo" role="img" aria-label="Example Hyperliquid workspace. Borsa is the top partner prospect, with Nia assigned to review it. NMTD and Kirby appear below as trader profiles.">
  <div class="rail" aria-hidden="true">
@@ -219,7 +246,10 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
  </div>
 </figure>
 <p class="demo-caption">The team ranking and assignment are simulated. <a href="#operator">See the public traders and vaults ↓</a></p>
+<section class="col why"><p>I’ve done this job by hand for a long time. A spreadsheet of wallets, a dashboard in one tab, Telegram in another, and a list of people I meant to get back to. None of it is hard, but it’s scattered, and the follow-up is what slips. Oslo puts it in one place that your agent sets up and keeps running.</p></section>
+
 <script type="module" src="followups.js"></script>
+<script type="module" src="demo-live.js"></script>
 <details class="col chapters"><summary>In this guide</summary><a href="#start"><span>01</span>Getting started</a>
 <a href="#get"><span>02</span>What you get</a>
 <a href="#data"><span>03</span>Your data</a>
@@ -240,6 +270,7 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 <a href="#product"><span>18</span>Fitting your product</a>
 <a href="#limits"><span>19</span>Limitations</a>
 <a href="#now"><span>20</span>For now</a></details>
+<hr>
 <section class="col" id="start">
 <h2>Getting started</h2>
 <p id="setupIntro">Paste this link into a coding agent like Codex or Claude Code.</p>
@@ -253,7 +284,10 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
   <span id="linkHelp" role="status" aria-live="polite"></span>
  </button>
 </div>
-<p>Confirm setup and your agent opens Oslo in your browser. Tell it what makes someone a user of your product. For an exchange, that might be a first trade. For a lending market, a first borrow.</p>
+<p>Then tell it what counts as a new user for you:</p>
+<div class="snippet"><pre>We're a perps exchange. A new user is someone's first trade. Show me who traded this week and who went quiet.</pre></div>
+<p>The agent downloads Oslo, checks the file and opens it in your browser, with a Hyperliquid demo next to your own empty workspace. It all runs on your computer. You don’t need an account or API keys to start.</p>
+<p>It won’t know your product on the first pass. Expect a few rounds of “no, a deposit counts, not a sign-up” before the lists look right.<span class="aside">fair warning</span></p>
 <details><summary>What happens next?</summary>
  <ol class="route">
   <li><b>Choose where your data lives.</b> Try Oslo locally or use a shared workspace. For a team, your agent walks you through Supabase, email sign-in and a secure web address.</li>
@@ -272,7 +306,7 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 <p>A private workspace with <b>Contacts</b> for grouping wallets, <b>Outreach</b> for assigning follow-ups, <b>Reports</b> for checking activity and <b>Channels</b> for lists your team watches together.</p>
 <p>Open <b>Set up Oslo</b> to see what’s connected and what still needs your attention. Your own workspace starts empty. The Hyperliquid example opens separately.</p>
 </section>
-<figure><picture class="shot"><source media="(max-width:690px)" srcset="shots/phone-guide.png" width="390" height="1248"><img src="shots/guide.png" width="1230" height="882" alt="Setup guide" loading="lazy"></picture><figcaption>Choose what matters to your team.</figcaption></figure>
+<figure><picture class="shot" id="guide-shot"><source media="(max-width:690px)" srcset="shots/phone-guide.png" width="390" height="1248"><img src="shots/guide.png" width="1230" height="882" alt="Setup guide" loading="lazy"></picture><figcaption>Choose what matters to your team.</figcaption></figure>
 <section class="col" style="margin-top:36px" id="operator">
  <h2>A Hyperliquid operator’s workspace</h2>
  <p>Open <b>Contacts → Discover</b> to browse six accounts from the <a href="https://app.hyperliquid.xyz/leaderboard">Hyperliquid leaderboard</a> and five public <a href="https://app.hyperliquid.xyz/vaults">vaults</a>. Switch views below to compare trading volume, see who runs a vault or explore the simulated team’s groups and channels.</p>
@@ -293,6 +327,10 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 <hr>
 <section class="col" id="data">
 <h2>Your data</h2>
+<p>Oslo starts on your computer. Your workspace is a small Postgres database in a folder next to the app, so you can try everything without an account.</p>
+<p>When your team wants in, your agent moves it to Supabase: a shared Postgres database with email sign-in, behind a secure web address. It walks you through each part, one at a time, and checks the shared workspace before anything is imported.</p>
+<p>There are no connect buttons. Tell your agent where your data lives, like your protocol’s API, a Dune query or a spreadsheet, and it builds the connection, tests it on one real record and adds it to <b>Backend</b>. That’s where you see each source and when it last updated.<span class="aside">the job ran isn’t the same as the data is fresh</span></p>
+<p>The skill keeps current state, not daily copies: one row per wallet, with history saved when a number moves more than 20%.</p>
 <p>Contacts tell Oslo who you know. Your protocol tells it what they did. Pick one identifier, like a wallet on a specific chain or an internal account ID, that both sources can use.</p>
 <ol class="route"><li><b>Preview a few contacts.</b> Check the column mapping, owners, duplicates and opt-outs before approving the import.</li><li><b>Connect your protocol.</b> Give your agent access to an approved export, read-only API or backend feed. Start with the history you have. A wallet connection must come from your app.</li><li><b>Verify one event.</b> Find the same trade in the source and in Oslo. Match the account, time, market, size and event ID. Check the next delivery before treating the feed as live.</li></ol>
 <p>For an exchange with private accounts, keep the customer ID internal. A public wallet label alone cannot establish which account traded.</p>
@@ -310,7 +348,8 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 <hr>
 <section class="col" id="teaches">
 <h2>What the skill teaches</h2>
-<p class="lead"><b>Decide what a valuable user does before you rank anyone.</b></p>
+<p>The skill is built around one sentence:</p>
+<p class="lead"><b>Decide what a valuable user does before you rank anyone.</b><span class="aside">the whole skill, really</span></p>
 <p>Lyra made one large trade. Orbit traded repeatedly. A team helping new traders get started might choose Lyra. A team trying to retain regular traders would look at Orbit. Both teams can use the same data.</p>
 <p><a href="#product">Try changing the product ↓</a></p>
 </section>
@@ -365,7 +404,7 @@ mountExample(document.querySelector('#public-profiles'), {hyperliquidOnly:true,p
 
 <div class="lesson" id="threshold"><small>Hyperliquid · Simulated rule</small><h3>Flag large BTC perp trades</h3>
 <label for="minimum">Minimum trade size <output id="limitText" for="minimum"></output></label>
-<input id="minimum" type="range" min="50000" max="500000" step="50000" value="100000">
+<div class="range"><span class="tick" style="left:calc(8px + (100% - 16px) * 0.3333)">Lyra · $200k</span><input id="minimum" type="range" min="50000" max="500000" step="50000" value="100000"></div>
 <div class="miniLine"><span>Lyra Delta · BTC-PERP</span><b>$200,000</b></div>
 <div role="status" id="decision" aria-live="polite"></div>
 <button id="retry" class="copy">Replay the same trade</button></div>
@@ -620,7 +659,8 @@ function testFill(repeated){
  const pass=fill.usd>=threshold;
  const duplicate=alerts.has(fill.id);
  if(pass) alerts.add(fill.id);
- decision.style.color=pass?'var(--mint)':'var(--soft)';
+ decision.classList.toggle('off',!pass);
+ decision.classList.toggle('dup',pass&&duplicate);
  decision.textContent=!pass?'Below the minimum. No alert.':duplicate?'Same event ID. The original alert stays and no duplicate is added.':'Matches · One example alert in # Trades.';
 }
 minimum.oninput=()=>testFill(false);
@@ -637,7 +677,7 @@ function compare(i){
  const [name,event,why,unit]=models[i];
  choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
  const sorted=accounts.slice().sort((a,b)=>b[i+1]-a[i+1]);
- $('#priority').innerHTML=`<h3>${name} · ${event}</h3><p>${why}</p>`+sorted.map((a,j)=>`<div class="miniLine"><b>${j+1}. ${a[0]}</b><span>${a[i+1]} ${a[i+1]===1?unit.slice(0,-1):unit}</span></div>`).join('');
+ $('#priority').innerHTML=`<h3>${name} · ${event}</h3><p>${why}</p>`+sorted.map((a,j)=>`<div class="miniLine"><b>${j+1}. ${a[0]}</b><span>${a[i+1]} ${a[i+1]===1?unit.slice(0,-1):unit}</span><i style="--w:${Math.round(100*a[i+1]/sorted[0][i+1])}%"></i></div>`).join('');
 }
 choices.forEach((b,i)=>b.onclick=()=>compare(i));
 compare(0);
@@ -668,5 +708,6 @@ addEventListener('resize',currentChapter);
 addEventListener('hashchange',currentChapter);
 currentChapter();
 </script>
+<script type="module" src="tours.js"></script>
 </body>
 </html>

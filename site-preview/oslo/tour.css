@@ -1,0 +1,15 @@
+/* Tours over screenshots. */
+.shot.tour-on{position:relative}
+.tour-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.tour-layer[hidden]{display:none}
+.t-cursor{position:absolute;left:60%;top:70%;opacity:0;transition:left .8s cubic-bezier(.3,.1,.2,1),top .8s cubic-bezier(.3,.1,.2,1),opacity .4s;filter:drop-shadow(0 1px 2px #0006)}
+.t-cursor.show{opacity:1}
+.t-cursor svg{display:block;transition:scale .1s}
+.t-cursor.down svg{scale:.82}
+.t-ring{position:absolute;border:2px solid var(--yellow);border-radius:9px;box-shadow:0 0 0 4px #ffd23f22;opacity:0;transition:opacity .35s,left .5s,top .5s,width .5s,height .5s}
+.t-ring.on{opacity:1}
+.t-note{position:absolute;max-width:min(360px,60%);padding:8px 12px;border-radius:10px;background:#2c2d34;border:1px solid #45464e;box-shadow:0 10px 28px #0008;color:var(--ink);font-size:13px;line-height:1.45;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
+.t-note.on{opacity:1;transform:none}
+.shot img{transition:opacity .25s}
+.shot img.swap{opacity:.35}
+@media(prefers-reduced-motion:reduce){.tour-layer{display:none}}
