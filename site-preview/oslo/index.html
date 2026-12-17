@@ -1,790 +1,672 @@
-<!doctype html><html lang="en"><head><link rel="icon" href="logos/oslo.jpg"><meta charset="utf-8"><title>Oslo</title><meta name="description" content="Oslo is a skill: your agent builds a workspace around your business, connects your data, and you run it from there."><meta property="og:title" content="Oslo · A workspace your agent builds around your business"><meta property="og:description" content="Your agent sets up Oslo for your sector, connects your API or tools, and shows who your people are, their stage and who to reach next."><meta property="og:type" content="article"><meta name="twitter:card" content="summary"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oslo · A CRM skill for crypto teams</title>
+<meta name="description" content="Set up Oslo with your agent. Explore public Hyperliquid traders and vaults, then connect your own protocol and manage follow-ups.">
+<link rel="alternate" type="text/markdown" href="setup.md" title="Oslo agent setup">
+<link rel="icon" href="logos/oslo.jpg">
+<link rel="stylesheet" href="profiles.css">
 <style>
-/* Article layout
-   IDEA the essay is the product tour: every demo is the real Oslo interface, rebuilt with its own CSS and run on sample data
-   PICTURE browser windows holding the actual app shell (rail, chips, trigger cards, outreach drawer) with a cursor, markers and notes
-   COLOUR essay: white and near-black; app windows keep Oslo's own palette (#faf9f6 ground, #2563eb, #ff5a1f, #047857)
-   TYPE system sans, as in both the reference and the app
-   LAYOUT one 600px reading column; app windows 760px; section index fixed left on wide screens */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0f);--ink:light-dark(#111,#ededed);--soft:light-dark(#555,#a9a9ad);--mute:light-dark(#8a8a8a,#7c7c82);--line2:light-dark(#ececec,#26262a);--stagebg:light-dark(#f2f2f0,#18181b);--chipbg:light-dark(#f2f2f0,#26262b);--blue:#3b82f6}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#1b1c1f;--ink:#f5f5f8;--soft:#c1c1ca;--mute:#a2a3ae;--line:#36383f;--surface:#232428;--mint:#83e8be;--yellow:#ffd23f;--lav:#cec4ff}
 *{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;margin:0;padding:72px max(5vw,16px,env(safe-area-inset-right,0px)) 120px max(5vw,16px,env(safe-area-inset-left,0px))}
-.col{max-width:600px;margin:0 auto}
-.wide{max-width:760px;margin:28px auto 0}
-h1{font-size:17px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
-.by{color:var(--mute);font-size:14px;margin:0 0 28px}
-h2{font-size:17px;font-weight:600;margin:0 0 10px;letter-spacing:-.01em}
-.col p{margin:0;color:var(--soft)}
-.col p+p{margin-top:14px}
-.col b{color:var(--ink);font-weight:600}
-.col a{color:var(--ink);text-underline-offset:3px;text-decoration-color:var(--mute)}
-hr{border:0;margin:64px auto;max-width:600px;text-align:center;color:var(--mute);letter-spacing:.6em}
+body{margin:0;padding:58px max(5vw,16px) 96px;background:var(--bg);color:var(--ink);font:16px/1.67 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:800px;margin:auto}
+.col,.brand,hr{max-width:600px;margin:0 auto}
+section[id]{scroll-margin-top:32px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.brand img{border-radius:50%}.brand a{margin-left:auto;color:var(--lav);font-size:14px;text-decoration:none}
+h1,h2{font-size:18px;letter-spacing:-.02em;line-height:1.35;font-weight:640;margin:0}
+h2{margin:0 0 12px;font-size:20px}
+p,li{color:var(--soft);margin:0}p+p,ol+p,details+p{margin-top:14px}
+b,strong{color:var(--ink);font-weight:590}
+.lead{font-size:20px;line-height:1.46;letter-spacing:-.018em}
+a{color:var(--ink);text-decoration-color:#858693;text-underline-offset:3px}
+a:hover,summary:hover{color:var(--mint)}
+hr{border:0;margin:46px auto;text-align:center;color:#83858d;letter-spacing:.45em}
 hr::after{content:"* * *";font-size:13px}
-sup a{text-decoration:none!important;color:var(--blue)!important;font-size:11px;padding-left:1px}
-.cap{text-align:center;color:var(--mute);font-size:13.5px;line-height:1.5;margin:12px auto 0;max-width:560px}
-.cap b{color:var(--ink);font-weight:560}
-.aside{display:block;text-align:right;color:var(--mute);font-size:13px;font-style:italic;margin-top:10px}
-.note{border:1px solid var(--line2);background:var(--chipbg);border-radius:12px;padding:14px 16px;margin:0 0 26px;font-size:14.5px;line-height:1.6;color:var(--soft)}
-.note b{color:var(--ink)}
-.glance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;margin:26px 0 0;padding:18px 0 0;border-top:1px solid var(--line2)}
-.glance div{font-size:14px;line-height:1.5;color:var(--soft)}
-.glance small{display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:3px}
-@media(max-width:560px){.glance{grid-template-columns:minmax(0,1fr)}}
-.url em{font-style:normal;flex:none;font-size:10.5px;color:#a8a69f}
-@media(max-width:560px){pre.code,.formula{font-size:11.5px!important;padding:12px 13px!important}.tbl{font-size:13px}.tbl td,.tbl th{padding:7px 5px}h1{font-size:18px}}
-.formula{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chipbg);border-radius:10px;padding:14px 16px;margin:18px 0 0;overflow-x:auto;color:var(--ink)}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:18px;margin-top:22px}
-.nums div{font-size:13px;color:var(--mute);line-height:1.4}
-.nums b{display:block;font-size:24px;letter-spacing:-.02em;margin-bottom:2px}
-.fn{font-size:13.5px;color:var(--mute);padding-left:18px;margin:14px 0 0}
-.fn li+li{margin-top:8px}
-.tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:16px}.tbl th{text-align:left;font-weight:500;color:var(--mute);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line2)}.tbl td{padding:8px;border-bottom:1px solid var(--line2);color:var(--soft);vertical-align:top}.tbl td b{color:var(--ink);font-weight:600}.tbl td:first-child{color:var(--mute);width:1%}
-.col code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chipbg);border-radius:5px;padding:1px 5px;color:var(--ink)}
-pre.code{overflow-wrap:anywhere;font:12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chipbg);border-radius:10px;padding:14px 16px;margin:18px 0 0;overflow-x:auto;color:var(--ink);white-space:pre-wrap}
-pre.code+p{margin-top:14px!important}
-.steps{padding-left:20px;margin:16px 0 0;color:var(--soft)}.steps li+li{margin-top:8px}.steps b{color:var(--ink);font-weight:600}
-.carry{padding-left:18px;margin:16px 0 0;color:var(--soft)}
-.carry li+li{margin-top:8px}
-.carry b{color:var(--ink);font-weight:600}
-.fn a{text-decoration:none;color:var(--mute)}
-.toc{position:fixed;left:max(24px,env(safe-area-inset-left,0px));top:120px;width:200px;font-size:12.5px;line-height:1.5;display:none}
-.toc a{display:flex;gap:10px;color:var(--mute);text-decoration:none;padding:3px 0;transition:color .2s}
-.toc a span{width:18px;flex:none;font-variant-numeric:tabular-nums}
-.toc a.on,.toc a:hover{color:var(--ink)}
-.toc .back{margin-bottom:14px}
-@media(min-width:1200px){.toc{display:block}}
-
-/* stage + browser */
-.stage{position:relative;background:var(--stagebg);border-radius:16px;padding:24px clamp(8px,2.6vw,28px) 28px;overflow:hidden}
-.win{background:#faf9f6;border:1px solid #e3e1da;border-radius:11px;box-shadow:0 24px 60px -34px rgba(0,0,0,.4);overflow:hidden;position:relative;color-scheme:light}
-.url{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #e7e5df;background:#fff;font-size:11.5px;color:#8b8a85}
-.url i{width:9px;height:9px;border-radius:50%;background:#e7e5df}
-.url span{flex:1;text-align:center;padding-right:40px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-
-/* ===== Oslo app, rebuilt from its own stylesheet ===== */
-.o{--bg:#faf9f6;--panel:#fff;--panel2:#f3f2ee;--line:#e7e5df;--text:#121212;--mut:#6b6a65;--acc:#2563eb;--acc2:#ff5a1f;--ok:#047857;--warn:#b45309;--bad:#dc2626;display:grid;grid-template-columns:138px minmax(0,1fr);min-height:330px;color:var(--text);font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);position:relative}
-.o .rail{background:#fff;border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:1px}
-.o .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:12px;padding:2px 6px 10px;white-space:nowrap}
-.o .brand img{width:22px;height:22px;border-radius:50%}
-.o .ni{position:relative;display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:8px;color:#3a3935;font-size:11.5px;white-space:nowrap}
-.o .ni svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.o .ni.on{background:#f1f0ec;color:var(--text);font-weight:600}
-.o .rsec{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:10px 7px 3px}
-.o .badge{position:absolute;left:12px;top:0;background:var(--acc2);color:#fff;font-size:8px;font-weight:700;border-radius:99px;padding:0 3px;line-height:11px}
-.o .main{padding:14px 18px 18px;position:relative;overflow:hidden}
-.o .ttl{font-size:19px;font-weight:700;letter-spacing:-.01em;margin:0 0 8px}
-.o .tabs{display:flex;gap:14px;border-bottom:1px solid var(--line);margin:0 -18px 12px;padding:0 18px}
-.o .tabs span{padding:4px 2px 7px;color:var(--mut);font-size:11.5px}
-.o .tabs span.on{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--text)}
-.o .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
-.o .chip{border-radius:99px;background:#f2f1ed;color:#2b2a27;font-size:11px;font-weight:500;padding:4px 10px;white-space:nowrap;transition:background .2s,color .2s}
-.o .chip.on{background:#121212;color:#fff}
-.o .chip.g{background:#e8f7ef;color:var(--ok)}
-.o .chip.x{color:#b0aea8}
-.o .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.o .muted{color:var(--mut)}
-.o .av{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:10.5px}
-.o .av.lt{background:#eef2ff;color:var(--acc)}
-.o .fit{display:inline-block;border-radius:99px;padding:0 6px;font-weight:600;font-size:10.5px;white-space:nowrap}
-.o .fit small{font-weight:400;opacity:.7;font-size:9px}
-.o .fit.hi{background:#e8f7ef;color:var(--ok)}.o .fit.mid{background:#fff3e6;color:var(--warn)}.o .fit.lo{background:#f1f0ec;color:var(--mut)}
-.o .tag{display:inline-block;font-size:9.5px;padding:0 5px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
-.o .tag.g{background:#e8f7ef;border-color:#cdeedd;color:var(--ok)}
-.o .tier{display:inline-block;font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;background:#eef2ff;color:var(--acc)}
-.o .lnk{color:var(--acc);font-weight:600}
-.o .btn{display:inline-block;border-radius:99px;padding:5px 11px;font-size:10.5px;font-weight:500;background:#f2f1ed;color:#2b2a27;white-space:nowrap;transition:transform .12s}
-.o .btn.k{background:#121212;color:#fff}
-.o .press{transform:scale(.93)}
-.o .kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
-.o .kp>div{border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff}
-.o .kp small{display:block;color:var(--mut);font-size:9.5px}
-.o .kp b{font-size:15px;display:block}
-.o .kp i{font-style:normal;color:var(--mut);font-size:9px}
-.o .sec{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#3a3935;margin:10px 0 3px}
-.o .sug{background:var(--panel2);border-radius:8px;padding:7px 9px;margin:8px 0;font-size:11px}
-.o .sug small{display:block;color:var(--mut);font-size:10px}
-.o .sug em{display:block;font-style:normal;color:var(--mut);font-size:10px;margin-top:2px}
-.o .acts{display:flex;gap:4px;flex-wrap:wrap}
-.o .list>div{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);transition:background .3s}
-.o .list>div:last-child{border-bottom:0}
-.o .list .nm{font-weight:600;font-size:11.5px}
-.o .list .sub{color:var(--mut);font-size:10px}
-.o .list .r{margin-left:auto;color:var(--mut);font-size:10px}
-.o .hl{background:#eef2ff!important;border-radius:6px}
-.o .grp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.o .grp .card b{font-size:17px;display:block;letter-spacing:-.01em}
-.o .grp .card h4{margin:1px 0 3px;font-size:11px}
-.o .grp .card p{margin:0;color:var(--mut);font-size:9.5px;line-height:1.35}
-.o .faces{display:flex;margin-top:6px;align-items:center}
-.o .faces i{width:15px;height:15px;border-radius:50%;border:2px solid #fff;margin-right:-5px}
-.o .faces small{margin-left:9px;color:var(--mut);font-size:9.5px}
-/* drawer */
-.o .drawer{position:absolute;top:0;right:0;bottom:0;width:min(330px,82%);background:#fff;border-left:1px solid var(--line);box-shadow:-20px 0 40px -30px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .45s cubic-bezier(.3,.1,.2,1);z-index:5;font-size:11px;overflow:hidden}
-.o .drawer.on{transform:none}
-.o .dh{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
-.o .dsec{padding:9px 12px;border-bottom:1px solid var(--line)}
-.o .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0}
-.o .stats div{border-left:1px solid var(--line);padding:0 7px}
-.o .stats div:first-child{border-left:0;padding-left:0}
-.o .stats small{display:block;color:var(--mut);font-size:9.5px}
-.o .stats b{font-size:11.5px}
-.o .routes{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
-.o .rt{border:1px solid var(--line);border-radius:99px;padding:1px 7px;font-size:10px;white-space:nowrap;transition:all .3s}
-.o .rt.c{background:#eef2ff;border-color:#d6e0fd;color:var(--acc);font-weight:600}
-.o .rt.u{border-style:dashed;color:var(--mut)}
-.o .rt.bad{background:#fdecec;border-color:#f6c9c9;color:var(--bad)}
-.o .steps{display:flex;gap:4px;margin:6px 0}
-.o .ta{border:1px solid var(--line);border-radius:8px;background:#fcfbf9;padding:7px 9px;min-height:62px;font-size:11px;line-height:1.45}
-.o .warnbox{margin-top:6px;background:#fdecec;color:#b42318;border-radius:6px;padding:5px 8px;font-size:10px;line-height:1.4;transition:opacity .3s}
-.o .okbox{margin-top:6px;background:#e8f7ef;color:var(--ok);border-radius:6px;padding:5px 8px;font-size:10px}
-.o table{width:100%;border-collapse:collapse;font-size:11px;color:var(--text)}
-.o th{color:var(--mut);font-weight:500;font-size:10px;text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
-.o td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
-.o td .stg{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 8px 1px 6px;font-size:10px;font-weight:600;cursor:pointer;user-select:none;background:#f1f0ec;color:#6b6a65;transition:background .15s,color .15s,transform .12s}
-.o td .stg::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
-.o td .stg:active{transform:scale(.92)}
-.o td .stg.t1{background:#eef2ff;color:#2563eb}.o td .stg.t2{background:#fff3e6;color:#b45309}.o td .stg.t3{background:#f3e8ff;color:#7c3aed}.o td .stg.t4{background:#e8f7ef;color:#047857}.o td .stg.t5{background:#fdecec;color:#b42318}
-.o .ai{max-width:430px;margin:14px auto 0;text-align:center}
-.o .ai h3{margin:0 0 4px;font-size:15px}
-.o .ai p{margin:0 0 10px;color:var(--mut);font-size:10.5px}
-.o .ai .chips{justify-content:center}
-.o .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px;display:flex;gap:8px;align-items:flex-end;text-align:left;min-height:52px;box-shadow:0 6px 18px -14px rgba(0,0,0,.3)}
-.o .box span{flex:1;font-size:11.5px}
-.o .ans{margin-top:10px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:11px;min-height:46px}
-.o .ans s{color:var(--bad)}
-.o .evals{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:3px;margin-top:6px}
-.o .evals i{height:10px;border-radius:3px;background:#ecebe6;transition:background .2s}
-.o .evals i.ok{background:var(--ok)}
-.o .ws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:8px}
-.o .ws>div{transition:border-color .3s,background .3s}
-.o .ws h5{margin:0 0 4px;font-size:11px}
-.o .ws .deny{border-color:#f6c9c9;background:#fdecec}
-.o .ws .allow{border-color:#bfe8d2}
-.o .req{margin-top:10px;text-align:center;font:10.5px ui-monospace,Menlo,monospace;color:var(--mut);min-height:16px}
-.o .log>div{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(4px);transition:all .3s}
-.o .log>div.on{opacity:1;transform:none}
-.o .log code{font:10.5px ui-monospace,Menlo,monospace;color:var(--mut);width:30px;flex:none}
-.o .log span.t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.o .toast{position:absolute;left:50%;bottom:12px;transform:translate(-50%,6px);background:#121212;color:#fff;font-size:10.5px;border-radius:8px;padding:5px 10px;opacity:0;transition:all .3s;z-index:6;white-space:nowrap}
-.o .toast.on{opacity:1;transform:translate(-50%,0)}
-.tc::after{content:"";display:inline-block;width:1px;height:12px;background:currentColor;vertical-align:-2px;margin-left:1px;animation:bl 1s steps(1) infinite}
-@keyframes bl{50%{opacity:0}}
-
-/* interactive bits */
-.o .rail .star-i{color:#b45309}
-.o .ni.sb{cursor:pointer}
-.o .brand{cursor:pointer;position:relative}
-.o .brand .caret{font-size:9px;color:var(--mut)}
-.o .wsmenu{position:absolute;left:6px;top:34px;z-index:30;width:190px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px -16px rgba(0,0,0,.35);padding:5px;font-size:11.5px}
-.o .wsmenu div{padding:6px 8px;border-radius:7px;cursor:pointer;display:block}
-.o .wsmenu div:hover{background:#f3f2ee}
-.o .wsmenu small{display:block;color:var(--mut);font-size:9.5px}
-.o .wsmenu .cur{font-weight:600}
-.o .stb{position:absolute;top:6px;right:7px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;cursor:pointer;color:#b8b6ae;font-size:14px;line-height:1}
-.o .stb:hover{background:#f3f2ee}.o .stb.on{color:#e0a100}
-.o .grp .card{position:relative;cursor:default}
-.o .cb{flex:none;width:13px;height:13px;border:1.5px solid #c9c7bf;border-radius:4px;cursor:pointer;display:grid;place-items:center;font-size:9px;color:#fff}
-.o .cb.on{background:var(--acc);border-color:var(--acc)}
-.o .cb.on::after{content:"✓"}
-.o .list>div{cursor:pointer}
-.o .selbar{display:none;margin-top:8px;align-items:center;gap:6px;font-size:11px}
-.o .selbar.on{display:flex}
-.o .selbar .selc{margin-right:auto;color:var(--mut)}
-.o .legend{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px;opacity:.75}
-.o .legend .rt{font-size:9px}
-.o .rt{cursor:pointer;user-select:none}
-.o .rt.v{background:#e8f7ef;border-color:#bfe8d2;color:var(--ok);font-weight:600}
-.o .rt.v::before{content:"✓ "}
-.o .rt.bad{text-decoration:line-through}
-.o .ctx{position:absolute;z-index:30;width:210px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px -16px rgba(0,0,0,.35);padding:5px;font-size:11px}
-.o .ctx b{display:block;font-size:10px;color:var(--mut);font-weight:500;padding:4px 8px}
-.o .ctx div{padding:6px 8px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
-.o .ctx div:hover{background:#f3f2ee}
-.o .ctx i{font-style:normal;font-weight:600;color:var(--ok)}.o .ctx i.n{color:var(--bad)}
-.o .pts{display:inline-block;margin-left:4px;font-size:9.5px;font-weight:600;color:var(--acc);background:#eef2ff;border-radius:4px;padding:0 4px}
-.o .when{position:relative;cursor:pointer}
-.o .when input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.o .btn{cursor:pointer}
-.o .slist .card{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.o .slist .card .tag{margin-left:auto}
-.o .ta{outline:none;cursor:text}
-.o .ta:focus{border-color:var(--acc);background:#fff}
-.o .lchecks{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
-.o .lchecks span{font-size:9.5px;padding:1px 7px;border-radius:99px;background:#e8f7ef;color:var(--ok);font-weight:600}
-.o .lchecks span.no{background:#fdecec;color:var(--bad)}
-.o .btn.off{opacity:.4;pointer-events:none}
-.o .tag.r{background:#fdecec;border-color:#f6c9c9;color:var(--bad)}
-.o .own{display:inline-block;border-radius:99px;padding:1px 8px;font-size:10px;font-weight:600;background:#f2f1ed;color:var(--mut);cursor:pointer;user-select:none;transition:background .2s,color .2s}
-.o .own.set{background:#eef4ff;color:#1d4ed8}
-.o td .who{display:flex;align-items:center;gap:7px}.o td .who small{display:block;color:var(--mut);font-size:9.5px}
-.o tr{transition:background .3s}.o tr.hl td{background:#eef2ff}
-.o .glog{font:10.5px ui-monospace,Menlo,monospace;color:var(--mut);margin-top:8px;min-height:16px;white-space:pre-wrap}
-.o .glog b{color:var(--bad);font-weight:600}.o .glog i{font-style:normal;color:var(--ok);font-weight:600}
-.stage.user .cursor,.stage.user .mk,.stage.user .pop{display:none}
-/* annotation layer, Agentation-style */
-.cursor{position:absolute;left:0;top:0;width:18px;height:22px;z-index:20;pointer-events:none;transition:transform .85s cubic-bezier(.45,.05,.2,1);transform:translate(70%,70%)}
-.cursor.press svg{transform:scale(.85);transform-origin:2px 2px}
-.mk{position:absolute;z-index:15;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--blue);color:#fff;font-size:10.5px;font-weight:600;display:grid;place-items:center;box-shadow:0 0 0 3px rgba(59,130,246,.25);transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
-.mk.on{transform:scale(1)}
-.pop{position:absolute;z-index:16;width:min(240px,72%);background:#fff;color:#111;border:1px solid #e7e5df;border-radius:10px;padding:9px;box-shadow:0 18px 40px -18px rgba(0,0,0,.45);font-size:12px;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
-.pop.on{opacity:1;transform:none}
-.pop .sel{font:10.5px ui-monospace,Menlo,monospace;color:var(--blue);margin-bottom:5px;overflow-wrap:anywhere}
-.pop .in{border:1px solid #e7e5df;border-radius:7px;padding:5px 7px;min-height:28px}
-.pop .row{display:flex;justify-content:flex-end;gap:6px;margin-top:7px}
-.pop .row span{padding:2px 8px;border-radius:6px;font-size:11px;color:#666}
-.pop .row span:last-child{background:var(--blue);color:#fff}
-
-@media(max-width:640px){body{padding-top:44px}.o{grid-template-columns:minmax(0,1fr);min-height:300px}.o .rail{display:none}.o .main{padding:12px}.o .tabs{margin:0 -12px 10px;padding:0 12px}.o .kp{grid-template-columns:repeat(3,minmax(0,1fr))}.o .kp>div:nth-child(n+4){display:none}.o .grp{grid-template-columns:repeat(2,minmax(0,1fr))}.o .grp .card:nth-child(n+5){display:none}.o .ws{grid-template-columns:minmax(0,1fr)}.o .drawer{width:100%}.o .stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}.o .stats div:nth-child(3){border-left:0;padding-left:0}}
-@media(prefers-reduced-motion:reduce){.cursor,.mk,.pop,.o .drawer,.o .log>div,.o .toast{transition:none}.tc::after{animation:none}}
- .two-shots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px auto 0;max-width:640px}
- .two-shots .shot{margin:0}.two-shots .shot .win{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#141416}
- .two-shots .shot img{display:block;width:100%;height:auto}.two-shots .shot figcaption{text-align:center;color:var(--mute);font-size:12.5px;margin-top:8px}
- .two-shots .win-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#1b1b1e;border-bottom:1px solid #2a2a2e}
- .two-shots .win-bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3f}.two-shots .win-bar span{margin-left:10px;font-size:11.5px;color:#8a8a90}
- @media(max-width:620px){.two-shots{grid-template-columns:1fr}}
+button,summary{font:inherit;color:inherit;cursor:pointer}
+button{background:transparent;border:0;padding:0}button:disabled{cursor:default;opacity:.38}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #83baff;outline-offset:3px}
+.toc{display:none;position:fixed;left:calc(50vw - 607px);top:108px;width:190px;max-height:calc(100vh - 128px);overflow:auto;font-size:13px}
+.toc a{display:flex;gap:12px;text-decoration:none;color:var(--mute);padding:4px 0}
+.toc a:first-child{margin-bottom:12px;font-weight:600}
+.toc a:is(.on,:hover){color:var(--ink)}
+.toc span{font-variant-numeric:tabular-nums;color:#888993}
+.toc a.on span{color:var(--yellow)}
+@media(min-width:1260px){.toc{display:block}}
+figure{margin:26px auto 0}
+figcaption{font-size:13.5px;text-align:center;color:var(--mute);margin:10px auto 0;max-width:590px;line-height:1.5}
+img{display:block;max-width:100%;height:auto}
+.tour,.shot{background:#191a1d;border-radius:14px;overflow:hidden;border:1px solid #3a3b41;box-shadow:0 12px 38px #0002}
+.viewport{overflow:hidden;max-height:clamp(395px,59vh,574px)}
+.scene{position:relative;aspect-ratio:1230/882;transform:translateY(var(--dy,0))}
+.scene img,.shot img{width:100%;display:block}
+#target{position:absolute;border:2px solid var(--yellow);box-shadow:0 0 0 3px #ffd23f28;border-radius:7px;background:#ffd23f08;min-height:26px}
+.scene{pointer-events:none}
+#target[data-result]{border-color:var(--mint);box-shadow:0 0 0 3px #83e8be28;background:none;opacity:1;pointer-events:none}
+.controls{display:flex;align-items:center;gap:13px;min-height:70px;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px}
+#counter{font-size:12px;color:var(--lav);white-space:nowrap;font-variant-numeric:tabular-nums}
+#instruction{flex:1;font-size:14px;line-height:1.45;color:var(--ink)}
+.controls button,.copy{background:#303137;color:var(--ink);font-size:13px;border-radius:7px;padding:7px 12px;white-space:nowrap;line-height:1.4}
+#next{color:#1b1826;background:var(--lav);font-weight:570}
+.controls button[aria-pressed=true]{background:var(--lav);color:#1b1826}
+.controls button:hover:enabled,.copy:hover{filter:brightness(1.15)}
+.shot{width:100%;display:block;pointer-events:none}
+.narrow{max-width:410px}
+ol,ul{margin:16px 0 0;padding-left:22px}
+li{padding-left:3px}li+li{margin-top:10px}
+li::marker{color:var(--mute)}
+summary{color:var(--soft);font-size:14px}
+details p{font-size:14px;margin:10px 0}
+code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere;background:var(--surface);border-radius:4px;padding:2px 4px}
+.snippet{margin:20px 0;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:14px 17px 17px}
+.snippet header{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--lav);font-size:13px;font-weight:550;margin-bottom:9px}
+.snippet p,.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:15px;line-height:1.55;margin:0}
+.snippet pre{font:13px/1.6 ui-monospace,Menlo,monospace}
+#start a[download]{color:var(--mint);font-weight:600}
+@media(max-width:690px){
+body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
+.controls{gap:9px;padding:12px;display:grid;grid-template-columns:1fr auto auto}
+#instruction{grid-row:1;grid-column:1/-1;min-height:42px}
+.tour{max-width:420px;margin:auto}
+.viewport{height:clamp(305px,94vw,410px)}
+.scene{aspect-ratio:385/845}
+#target{min-height:22px}
+}
+#public-profiles{--profile-active:#302e42;--profile-accent:#cdc3ff;--profile-side:#18191c;--profile-bg:#222327;--profile-border:#393a41}
+#public-profiles [hidden]{display:none!important}
+#public-profiles .tour-person{text-align:left}
+#public-profiles .tour-top{padding:14px 18px}
+#public-profiles .tour-caption{padding:12px 18px}
+#operator .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+@media(max-width:690px){
+ .shot{max-width:390px;margin-inline:auto}
+ #operator .controls{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+ #operator .controls button{padding-inline:4px}
+}
+.aud{margin:26px auto 34px;background:var(--surface);border:1px solid var(--line);border-radius:15px;overflow:hidden;font-size:14px;font-variant-numeric:tabular-nums}
+.aud header,.aud footer,.aud .period{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.aud header,.aud footer{padding:15px 20px}
+.aud header a,.aud footer small{margin-left:auto;font-size:12px;color:var(--soft)}
+.aud header img{border-radius:50%}
+.audstats,.audmain{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line)}
+.audstats{background:#191a1d;border-bottom:0}
+.audstats div,.audmain>div{padding:16px 20px}
+.audstats b{display:block;font-size:31px;line-height:1.25;letter-spacing:-.04em}
+.aud small{color:var(--soft);font-size:12px;line-height:1.35;display:block}
+.audmain>div+div{border-left:1px solid var(--line);background:#202125;display:flex;flex-direction:column;justify-content:center;gap:9px}
+.period{margin-bottom:10px}.period b{margin-right:auto}.period button{color:var(--mute);font-size:12px;border-radius:6px;padding:3px 7px}
+.period button[aria-pressed=true]{background:#41424a;color:white}
+.audrow{display:grid;grid-template-columns:1fr auto;gap:6px;width:100%;padding:8px 10px;text-align:left;border-radius:7px;align-items:center;font-size:13px}
+.audrow i{height:4px;border-radius:4px;background:var(--bar);grid-column:1/-1}
+.audrow:hover,.audrow[aria-pressed=true]{background:#373540}
+.audrow[aria-pressed=true] b{color:var(--bar)}
+.audmain h2{margin:0;font-size:18px}.audmain a{color:var(--lav);font-size:13px}
+.aud footer{font-size:12px;color:var(--mute);padding-block:10px}
+@media(max-width:630px){.audmain{grid-template-columns:1fr}.audmain>div+div{border:0;border-top:1px solid var(--line)}.audstats div,.audmain>div,.aud header{padding:13px}.audstats b{font-size:25px}.aud header a{width:100%}}
+.options{display:flex;gap:7px;flex-wrap:wrap}
+.options button{font-size:12px;border:1px solid #484950;border-radius:8px;padding:7px 11px;white-space:nowrap}
+.options [aria-pressed=true]{background:#393543;color:var(--lav);border-color:#807698}
+.miniLine{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);font-size:13px}
+.install{margin:14px 0 16px;display:flex;align-items:center;gap:10px;padding:4px 5px 4px 16px;background:var(--surface);border:1px solid #3b3c43;border-radius:11px}
+.install[hidden]{display:none}
+.install code{font-size:14px;line-height:1.45;color:var(--ink);padding:0;user-select:all;flex:1}
+#copyLink{width:40px;height:40px;display:grid;place-items:center;flex:none;position:relative;color:var(--soft);border-radius:8px}
+#copyLink:hover{background:#303138;color:var(--ink)}
+#copyLink .done,#copyLink.copied .copy-icon{display:none}
+#copyLink.copied .done{display:block;color:var(--mint)}
+#linkHelp:not(:empty){position:absolute;bottom:calc(100% + 6px);right:0;white-space:nowrap;font:500 13px/1.5 system-ui;padding:5px 10px;border:1px solid #41424a;border-radius:8px;background:#292a30;box-shadow:0 4px 16px #0004;color:var(--ink)}
+#start details:first-of-type{margin-top:17px}
+#start details li{font-size:14px}
+@media(max-width:520px){.install{padding-left:12px;gap:4px}.install code{font-size:12px}}
+.route{padding-left:24px}.route li{padding:5px 0 5px 6px}.route li::marker{color:var(--lav)}
+.toc{top:48px;max-height:calc(100vh - 88px);scrollbar-width:thin}
+.toc a{line-height:1.45;padding:5px 0;gap:8px}
+.chapters{display:none}
+@media(max-width:1259px){.chapters{display:block;margin-bottom:20px}.chapters a{display:block;padding:5px 0;text-decoration:none}.chapters span{margin-right:12px;color:var(--mute)}}
+.col details+details{margin-top:10px}
+.col details p{margin:8px 0 14px}
+.lesson{padding:19px 21px;margin:20px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;font-size:14px}
+.lesson small{display:block;color:var(--mute);font-size:12px}
+.lesson h3{font-size:17px;margin:10px 0}
+.lesson label{display:flex;justify-content:space-between}
+.lesson output{color:var(--lav);font-weight:600}
+.lesson input{accent-color:var(--lav);width:100%;margin:16px 0}
+.lesson .miniLine{padding:12px 0;flex-wrap:wrap}
+#decision{margin:4px 0 14px;color:var(--mint)}
+#priority p{margin:10px 0 15px}
+#priority .miniLine:first-of-type b{color:var(--mint)}
 </style>
-
+<link rel="stylesheet" href="followups.css">
+</head>
+<body>
 <nav class="toc" aria-label="Sections">
-  <div class="back"><a href="#top">Oslo</a></div>
-  <a href="#start"><span>01</span>Getting started</a>
-  <a href="#get"><span>02</span>What you get</a>
-  <a href="#data"><span>03</span>Your data</a>
-  <a href="#inside"><span>04</span>What's in it</a>
-  <a href="#teaches"><span>05</span>What the skill teaches</a>
-  <a href="#find"><span>06</span>Finding people</a>
-  <a href="#rank"><span>07</span>Segments and fit</a>
-  <a href="#trig"><span>08</span>Triggers</a>
-  <a href="#draft"><span>09</span>Messages</a>
-  <a href="#measure"><span>10</span>Experiments</a>
-  <a href="#comm"><span>11</span>Partners and channels</a>
-  <a href="#ask"><span>12</span>Asking</a>
-  <a href="#priv"><span>13</span>Workspaces</a>
-  <a href="#health"><span>14</span>Data health</a>
-  <a href="#agent"><span>15</span>How the agent works</a>
-  <a href="#checks"><span>16</span>Why checks matter</a>
-  <a href="#making"><span>17</span>Making Oslo</a>
-  <a href="#fit"><span>18</span>Fitting your product</a>
-  <a href="#limits"><span>19</span>Limitations</a>
-  <a href="#now"><span>20</span>For now</a>
+ <a href="#top">Oslo</a>
+<a href="#start"><span>01</span>Getting started</a>
+<a href="#get"><span>02</span>What you get</a>
+<a href="#data"><span>03</span>Your data</a>
+<a href="#inside"><span>04</span>What’s in it</a>
+<a href="#teaches"><span>05</span>What the skill teaches</a>
+<a href="#find"><span>06</span>Finding people</a>
+<a href="#rank"><span>07</span>Segments and fit</a>
+<a href="#trig"><span>08</span>Triggers</a>
+<a href="#draft"><span>09</span>Messages</a>
+<a href="#experiments"><span>10</span>Experiments</a>
+<a href="#partners"><span>11</span>Partners and channels</a>
+<a href="#ask"><span>12</span>Asking</a>
+<a href="#fit"><span>13</span>Workspaces</a>
+<a href="#health"><span>14</span>Data health</a>
+<a href="#agent"><span>15</span>How the agent works</a>
+<a href="#checks"><span>16</span>Why checks matter</a>
+<a href="#making"><span>17</span>Making Oslo</a>
+<a href="#product"><span>18</span>Fitting your product</a>
+<a href="#limits"><span>19</span>Limitations</a>
+<a href="#now"><span>20</span>For now</a>
 </nav>
-
 <main id="top">
-<link rel="stylesheet" href="showcase.css">
-<link rel="stylesheet" href="profiles.css?v=20261215c">
-<link rel="stylesheet" href="workspace.css?v=20261216s">
-<link rel="stylesheet" href="setup.css?v=20261216s">
-<script type="module">
-  import { mountWorkspace } from './workspace.js?v=20261216s';
-  const example = mountWorkspace(document.querySelector('#public-profiles'));
-  document.querySelector('[data-welcome]').onclick=e=>{e.preventDefault();example.setup();};
-</script>
-<section class="col intro-text">
-  <div class="oslo-brand"><img src="logos/oslo.jpg" width="39" height="39" alt=""><h1>Oslo</h1><a href="#start" data-welcome>Set up Oslo →</a></div>
-  <p class="by">15 December, 2026</p>
-  <p><b>Oslo is a skill: instructions your agent follows to build a workspace around your business.</b> You used to download an app and fit your business to it. Now you tell your agent what you do, it sets Oslo up for you, and then it's yours to run and change.</p>
-  <p>Your agent connects to where your data lives (your API, your database, your checkout or the tools you use) and sends it in. Oslo shows it: who your people are, what stage they're at, who's already a user and who to reach next. A café watches first orders, an agency new contacts, a protocol first trades.</p>
-  <p>Below is one example, a Hyperliquid workspace with public profiles. When you're ready, <a href="#start">install Oslo with your agent</a> and open the real app on your computer.</p>
+<header class="brand"><img src="logos/oslo.jpg" width="36" height="36" alt=""><h1>Oslo</h1><a href="#start">Set up Oslo ↓</a></header>
+<section class="col">
+ <p class="lead"><b>Oslo is a skill that helps crypto teams find new users and manage the ones they already have.</b></p>
+ <p>Your agent uses protocol activity to show who needs a follow-up and why.</p>
 </section>
-<section class="wide" id="public-profiles" aria-label="Interactive Hyperliquid workspace">
-  <noscript>Enable JavaScript to try the Hyperliquid example.</noscript>
-</section>
-<style>
-.intro-text .oslo-brand{margin-bottom:12px}.intro-text .oslo-brand h1{margin:0;font:inherit}
-.app-shot{margin:28px auto 8px}
-.app-shot .win{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#141416;box-shadow:0 18px 50px rgba(0,0,0,.18)}
-.app-shot .win-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#1b1b1e;border-bottom:1px solid #2a2a2e}
-.app-shot .win-bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3f}
-.app-shot .win-bar span{margin-left:10px;font-size:11.5px;color:#8a8a90}
-.app-shot img{display:block;width:100%;height:auto}
-.app-shot.tall{max-width:420px}.app-shot.mid{max-width:640px}
-.trigger-followup{margin-top:28px}.trigger-followup h3{font-size:17px;margin:0 0 8px}
-.app-shot figcaption{text-align:center;color:var(--mute);font-size:12.5px;margin-top:10px}
-</style>
-<hr>
+<figure id="demo" role="img" aria-label="Example Hyperliquid workspace. Borsa is the top partner prospect, with Nia assigned to review it. NMTD and Kirby appear below as trader profiles.">
+ <div class="rail" aria-hidden="true">
+  <strong>Hyperliquid</strong><small>Example workspace</small>
+  <div>Follow-ups</div>
+  <small>Channels</small>
+  <div><i>#</i> Trades</div>
+  <div><i>#</i> Deposits</div>
+  <div><i>#</i> Partners</div>
+  <small>Audiences</small>
+  <div class="current">Contacts <span>2.05M</span></div>
+  <div>Outreach</div><div>Reports</div>
+ </div>
+ <div class="desk" aria-hidden="true">
+  <div class="desk-title"><strong>Top contacts</strong><small>Hyperliquid · Demo</small></div>
+  <div class="priority-contact">
+   <div class="person">
+    <img src="profiles/borsa.png" alt="" width="48" height="48">
+    <div><b>Borsa</b><small>@Borsa_HL</small></div>
+    <span class="type">Partner prospect</span>
+   </div>
+   <p>Borsa’s terminal lets people trade on Hyperliquid. Your team wants to reach traders through apps they already use.</p>
+   <div class="owner-line">
+    <span>Follow-up owner</span>
+    <div class="owner-slot">
+     <span class="initial">Unassigned</span>
+     <span class="assigned"><span class="avatar">N</span>Nia <span>✓</span></span>
+     <div class="picker">
+      <div><span class="avatar">N</span>Nia</div>
+      <div><span class="avatar">R</span>Remy</div>
+      <div><span class="avatar">Y</span>You</div>
+     </div>
+     <svg viewBox="0 0 26 30" class="pointer" fill="#fdfcff" width="22" height="25"><path d="M3 3 23 17 14 18 10 27Z" stroke="#131418" stroke-width="2" stroke-linejoin="round"/></svg>
+    </div>
+   </div>
+  </div>
+  <div class="person">
+   <img src="profiles/nmtd.jpg" alt="" width="38" height="38">
+   <div><b>NMTD</b><small>Opened a BTC long</small></div>
+   <div class="activity">BTC-PERP<small>17 Dec 2026</small></div>
+  </div>
+  <div class="person">
+   <img src="profiles/kirby.webp" alt="" width="38" height="38">
+   <div><b>Kirby</b><small>Bought PURR</small></div>
+   <div class="activity">PURR/USDC<small>15 Dec 2026</small></div>
+  </div>
+ </div>
+</figure>
+<p class="demo-caption">The team ranking and assignment are simulated. <a href="#operator">See the public traders and vaults ↓</a></p>
+<script type="module" src="followups.js"></script>
+<details class="col chapters"><summary>In this guide</summary><a href="#start"><span>01</span>Getting started</a>
+<a href="#get"><span>02</span>What you get</a>
+<a href="#data"><span>03</span>Your data</a>
+<a href="#inside"><span>04</span>What’s in it</a>
+<a href="#teaches"><span>05</span>What the skill teaches</a>
+<a href="#find"><span>06</span>Finding people</a>
+<a href="#rank"><span>07</span>Segments and fit</a>
+<a href="#trig"><span>08</span>Triggers</a>
+<a href="#draft"><span>09</span>Messages</a>
+<a href="#experiments"><span>10</span>Experiments</a>
+<a href="#partners"><span>11</span>Partners and channels</a>
+<a href="#ask"><span>12</span>Asking</a>
+<a href="#fit"><span>13</span>Workspaces</a>
+<a href="#health"><span>14</span>Data health</a>
+<a href="#agent"><span>15</span>How the agent works</a>
+<a href="#checks"><span>16</span>Why checks matter</a>
+<a href="#making"><span>17</span>Making Oslo</a>
+<a href="#product"><span>18</span>Fitting your product</a>
+<a href="#limits"><span>19</span>Limitations</a>
+<a href="#now"><span>20</span>For now</a></details>
 <section class="col" id="start">
-  <h2>Getting started</h2>
-  <p>Copy this prompt into Claude Code or Codex on your computer. This page can't reach your machine, so your agent installs Oslo, opens it and reads the workspace back to you before calling it ready. You’ll need Node 20 or later.</p>
-  <div class="snippet"><div>Set up Oslo <button type="button" data-copy="prompt">Copy prompt</button></div>
-  <pre class="code" id="prompt">Install the Oslo skill from https://github.com/Christophorusan/skills/tree/feature/hyperliquid-showcase/skills/oslo on this computer and set up my workspace.
-1. Run: node &lt;skill folder&gt;/scripts/launch.mjs --open  (needs Node 20+). It prints a local URL and keeps my data in ~/oslo.
-2. The app asks five things: my sector, the kind of business, the workspace name, when someone becomes one of my users, and the stages people move through. Let me answer them in the app.
-3. Verify: GET &lt;local URL&gt;/api/agent with headers "x-oslo-workspace: team" and "x-oslo-agent: &lt;your name&gt;". Only say "workspace created" when workspace.saved is true, and read the name, sector and counts back to me.
-4. Walk me through the setup guide (GET &lt;local URL&gt;/api/guide), one chapter at a time, starting with the first that isn't done: backend, contacts, organize, sources, triggers, make it yours.
-5. You connect the data, not the app: ask me where my contacts and activity live (my API, a database, a query or a tool), build the connector from the skill's template, preview it, and import only with my OK. I add keys to app/.env myself, never in chat.
-6. After that you're my remote control: I ask, you change it, and you show me every change before it's made.
-If you can't run commands or reach localhost from here, tell me to open a local coding agent on this computer.</pre></div>
-  <details><summary style="cursor:pointer">Install from your terminal</summary>
-    <div class="snippet"><div>Install the skill <button type="button" data-copy="install">Copy command</button></div>
-    <pre class="code" id="install">npx skills add https://github.com/Christophorusan/skills/tree/feature/hyperliquid-showcase/skills/oslo --skill oslo</pre></div>
-    <p>Then run <code>node scripts/launch.mjs --open</code> from the installed skill folder, or ask your agent to. On a Mac, double-click <b>Open Oslo.command</b> in <code>~/oslo</code> to reopen the same workspace any time.</p>
-  </details>
-  <p>The app asks five quick questions: your sector, the kind of business, the workspace name, when someone becomes one of your users (a first order, a booking, a signup, a first trade) and the stages they move through. Oslo then speaks your sector's language: guests for a café, contacts for an agency, wallets for a protocol.</p>
-  <p>Then the <b>setup guide</b> opens. It has six steps, and each one ticks itself off when Oslo can see it working, not when you click a box: <b>Backend</b> (your agent checks in), <b>Bring in contacts</b>, <b>Organize</b> (what matters most, groups for the long list, stages and owners), <b>Sources</b>, <b>Triggers</b> and <b>Make it yours</b>.</p>
-  <p>Choose <b>Try the Hyperliquid example</b> to explore with sample data. Click the workspace name to switch back to your own dashboard.</p>
-  <script>
-  for (const button of document.querySelectorAll('#start [data-copy]')) {
-    const label = button.textContent;
-    let timer;
-    button.addEventListener('click', async () => {
-      const snippet = document.getElementById(button.dataset.copy);
-      clearTimeout(timer);
-      try {
-        await navigator.clipboard.writeText(snippet.textContent);
-        button.textContent = 'Copied';
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(snippet);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        button.textContent = 'Selected · copy text';
-      }
-      timer = setTimeout(() => { button.textContent = label; }, 2300);
-    });
-  }
-  </script>
+<h2>Getting started</h2>
+<p id="setupIntro">Paste this link into a coding agent like Codex or Claude Code.</p>
+<noscript><p><a href="./setup.md">Open the agent setup instructions</a></p></noscript>
+<p id="offlineIntro" hidden><a href="Oslo-Crypto.zip" download="Oslo-Crypto.zip">Download the Oslo skill ↓</a> and open the extracted folder in Codex or Claude Code.</p>
+<div class="install" hidden>
+ <code id="setupLink"></code>
+ <button type="button" id="copyLink" title="Copy link" aria-label="Copy setup link">
+  <svg class="copy-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16" stroke-linecap="round"/></svg>
+  <svg class="done" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span id="linkHelp" role="status" aria-live="polite"></span>
+ </button>
+</div>
+<p>Confirm setup and your agent opens Oslo in your browser. Tell it what makes someone a user of your product. For an exchange, that might be a first trade. For a lending market, a first borrow.</p>
+<details><summary>What happens next?</summary>
+ <ol class="route">
+  <li><b>Choose where your data lives.</b> Try Oslo locally or use a shared workspace. For a team, your agent walks you through Supabase, email sign-in and a secure web address.</li>
+  <li><b>Define a new user.</b> Name your protocol and choose the first event you care about, like a deposit or a trade.</li>
+  <li><b>Bring in your contacts.</b> Choose a file. Review the columns, duplicates and a small sample before anything is imported.</li>
+  <li><b>Organize your audience.</b> Choose what matters, save a group and adjust the stages your team uses.</li>
+  <li><b>Connect your protocol.</b> Your agent checks an approved feed with you. Verify a first event before switching on alerts or inviting teammates.</li>
+ </ol>
+ </details>
+ <details><summary>What access does my agent need?</summary><p>Use an agent that can open links, work with files and run commands locally. Oslo needs Node.js 20+ and npm. If your agent can’t fetch links, <a href="Oslo-Crypto.zip" download="Oslo-Crypto.zip">download the skill</a> and open the extracted folder in a coding agent. Keep credentials out of chat.</p></details>
 </section>
+
 <hr>
 <section class="col" id="get">
-  <h2>What you get</h2>
-  <p><b>Explore</b> is one feed, like X: the alerts you switched on and activity from elsewhere, newest first. <b>Channels</b> are the lists your team watches, each with its own coloured #, and any group can be pinned as one.</p>
-  <p><b>Audiences</b> holds your people. <b>Contacts</b> groups the long list for you (first-timers, regulars, big spenders, lapsed, plus groups you save) and lets you select rows to delete. <b>Outreach</b> lists everyone you could reach, best fit first, with what they're worth, the stage they're at and whether they're already a user. <b>Reports</b> compares this week with last week.</p>
-  <p><b>Backend</b> sits at the bottom, out of the way: your sources, what's working by source, your data and your agent.</p>
+<h2>What you get</h2>
+<p>A private workspace with <b>Contacts</b> for grouping wallets, <b>Outreach</b> for assigning follow-ups, <b>Reports</b> for checking activity and <b>Channels</b> for lists your team watches together.</p>
+<p>Open <b>Set up Oslo</b> to see what’s connected and what still needs your attention. Your own workspace starts empty. The Hyperliquid example opens separately.</p>
 </section>
-<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/guide.jpg" width="1000" height="815" alt="The setup guide for a sample café: backend, contacts and organize done, sources next." loading="lazy"></div>
-  <figcaption>The setup guide in a sample café workspace. These people are fictional.</figcaption></figure>
-<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/outreach.jpg" width="1000" height="530" alt="Outreach: segments, a stage strip and a list with fit, value and stage." loading="lazy"></div>
-  <figcaption>Outreach: who to reach next, with fit, value and stage.</figcaption></figure>
-<figure class="wide app-shot"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div><img src="shots/contacts.jpg" width="1000" height="540" alt="Contacts grouped into first-time guests, regulars, big spenders and lapsed guests." loading="lazy"></div>
-  <figcaption>Contacts, grouped for you. Regulars is pinned as a channel.</figcaption></figure>
+<figure><picture class="shot"><source media="(max-width:690px)" srcset="shots/phone-guide.png" width="390" height="1248"><img src="shots/guide.png" width="1230" height="882" alt="Setup guide" loading="lazy"></picture><figcaption>Choose what matters to your team.</figcaption></figure>
+<section class="col" style="margin-top:36px" id="operator">
+ <h2>A Hyperliquid operator’s workspace</h2>
+ <p>Open <b>Contacts → Discover</b> to browse six accounts from the <a href="https://app.hyperliquid.xyz/leaderboard">Hyperliquid leaderboard</a> and five public <a href="https://app.hyperliquid.xyz/vaults">vaults</a>. Switch views below to compare trading volume, see who runs a vault or explore the simulated team’s groups and channels.</p>
+ <div class="controls" role="group" aria-label="Workspace views" style="flex-wrap:wrap;margin-top:16px;border-radius:10px">
+  <button data-workspace="traders" aria-pressed="true">Traders</button>
+  <button data-workspace="vaults" aria-pressed="false">Vaults</button>
+  <button data-workspace="markets" aria-pressed="false">Market report</button>
+  <button data-workspace="contacts" aria-pressed="false">Trader groups</button>
+  <button data-workspace="fees" aria-pressed="false">Competitor fees</button>
+  <button data-workspace="dex" aria-pressed="false">Perp DEXs</button>
+ </div>
+</section>
+<figure style="margin-top:12px">
+ <picture class="shot" id="operator-shot"><source media="(max-width:690px)" srcset="shots/phone-traders.png" width="390" height="1068"><img src="shots/traders.png" alt="Six Hyperliquid accounts ranked by monthly volume with one selected fill each" width="1230" height="882" loading="lazy"></picture>
+ <figcaption id="operator-caption" aria-live="polite">Public snapshot · 17 Dec 2026. Each trade is one execution. Monthly volume covers the entire account.</figcaption>
+</figure>
+
 <hr>
 <section class="col" id="data">
-  <h2>Your data, through your agent</h2>
-  <p>Oslo has no connect buttons. Tell your agent where the data lives (your protocol's API, a Dune query, Stripe, a Google Sheet of bookings) and it builds the connector from the skill's template, previews it and tests it on one real record. Then it shows up in <b>Backend, Sources</b> with how many records it has sent and whether it's working.</p>
-  <p>The skill ships connectors your agent can use: Hyperliquid fills, Ethereum (Blockscout), Solana, Bitcoin (mempool.space), DefiLlama, and Arkham and Nansen labels with your own keys. Keys stay in <code>app/.env</code> on your computer.</p>
+<h2>Your data</h2>
+<p>Contacts tell Oslo who you know. Your protocol tells it what they did. Pick one identifier, like a wallet on a specific chain or an internal account ID, that both sources can use.</p>
+<ol class="route"><li><b>Preview a few contacts.</b> Check the column mapping, owners, duplicates and opt-outs before approving the import.</li><li><b>Connect your protocol.</b> Give your agent access to an approved export, read-only API or backend feed. Start with the history you have. A wallet connection must come from your app.</li><li><b>Verify one event.</b> Find the same trade in the source and in Oslo. Match the account, time, market, size and event ID. Check the next delivery before treating the feed as live.</li></ol>
+<p>For an exchange with private accounts, keep the customer ID internal. A public wallet label alone cannot establish which account traded.</p>
 </section>
-<div class="col">
-  <p>I first built Oslo for a crypto options protocol. The skill lets a team use its own contracts, events and definition of success. Your agent helps you set the rules in <code>oslo.config.yaml</code>.</p>
-  <p>The rest of this guide shows the workflows behind Oslo. The app screenshots use sample data. Some workflows, like experiments and message review, are instructions for your agent to build with you, so they have no screen yet.</p>
-</div>
 
 <hr>
 <section class="col" id="inside">
-  <h2>What's in it</h2>
-  <p>The skill is a folder. <code>SKILL.md</code> is the playbook; the rest is what the agent reaches for at each step.</p>
-<pre class="code">oslo/
-  SKILL.md       the playbook and rules
-  references/    one file per step
-  examples/      Hyperliquid, lending and team presets
-  app/           local workspace, connectors and tests
-  scripts/       launcher, message check and fit score</pre>
-  <p>Configure the product, goals and groups in YAML. For a new data source, your agent starts from the connector template.</p>
+<h2>What’s in it</h2>
+<details open><summary><b>SKILL.md</b> · The instructions</summary><p>The agent reads this first. It explains how to launch Oslo, verify the right workspace and resume after a break.</p></details>
+<details><summary><b>scripts/</b> · The setup tools</summary><p>The launcher opens the app. The handoff check reports the workspace, record counts and unfinished steps. The import tools preview files before writing.</p></details>
+<details><summary><b>app/</b> · The product</summary><p>The browser interface, storage, connectors and separate Hyperliquid example live here. Your agent can extend them for your team.</p></details>
+<details><summary><b>references/</b> · The operating guides</summary><p>These cover team access, identity, fit, experiments, messages and data health. Your agent reads the relevant guide as it works.</p></details>
 </section>
 
 <hr>
 <section class="col" id="teaches">
-  <h2>What the skill teaches</h2>
-  <p>Eight steps, in the order they pay off. Each one below is a part of Oslo; the ones with a screen are shown in the real app.</p>
+<h2>What the skill teaches</h2>
+<p class="lead"><b>Decide what a valuable user does before you rank anyone.</b></p>
+<p>Lyra made one large trade. Orbit traded repeatedly. A team helping new traders get started might choose Lyra. A team trying to retain regular traders would look at Orbit. Both teams can use the same data.</p>
+<p><a href="#product">Try changing the product ↓</a></p>
 </section>
 
 <hr>
 <section class="col" id="find">
-  <h2>Finding people</h2>
-  <p>Onchain data can tell you a wallet sold HYPE calls last Friday. It can't tell you who that is. The skill has the agent walk every wallet through a waterfall of public evidence: ENS and Lens names, known labels, X, Farcaster, Telegram. Each route keeps its source, and none counts until it's confirmed.</p>
-  <p>A failed lookup is not evidence. A lookup service once told me <b>382 X handles didn't exist</b>. They were real, active accounts; the service was failing quietly.<sup><a href="#fn1" id="fr1">1</a></sup> So a failed check leaves a route <i>unverified</i>, never deleted.</p>
-  <span class="aside">382 people, briefly declared nonexistent</span>
+<h2>Finding people</h2>
+
+<p>Looking for BTC traders? In <b>Contacts → Discover → Traders</b>, search for BTC. Open NMTD to inspect <a href="https://app.hyperliquid.xyz/explorer/tx/0xc837f0746fe6952ac9b1044b2f2816020c98005a0ae9b3fc6c009bc72eea6f15">a $154,033 BTC fill</a> on 17 December. The leaderboard alias and profile picture alone can’t tell you who controls the wallet.</p>
+<p>Looking for a partner? Switch to <b>Vaults</b>. Open Growi HF and compare the vault address with its leader’s wallet. Oslo uses the leader’s address for the contact.</p>
+<p>In your own workspace, the owner can choose <b>Review trader for import</b> or <b>Review leader for import</b>, then <b>Save contact</b>. Oslo checks for duplicates and saves the source. Your protocol’s events determine when that prospect becomes a user.</p>
+<p>For more leads, open <b>Outreach → Find new leads</b>. Your agent can check other wallets with the data sources you authorize. Below, see what an earlier SOL trade tells you about NMTD.</p>
 </section>
+<section class="profile-tour" id="public-profiles" style="margin:26px auto"></section>
+<script type="module">
+import { mountExample } from './profiles.js';
+mountExample(document.querySelector('#public-profiles'), {hyperliquidOnly:true,profile:'nmtd',initialGoal:'active'});
+</script>
 
 <hr>
 <section class="col" id="rank">
-  <h2>Segments and fit</h2>
-  <p>A goal first checks which wallets qualify. For example, the bring-back goal requires a past fill here, no recent fills here, and activity elsewhere. Missing coverage can leave a wallet marked Unknown.</p>
-  <p>Eligible wallets are ranked using the goal's weights for <b>activity</b>, <b>recency</b> and <b>holdings</b>. Oslo shows the rounded score and sorts using the full score. A wallet's name, contact details and outreach stage have no effect on that ranking.</p>
+<h2>Segments and fit</h2>
+<p><b>A segment decides who belongs. Fit decides who comes first.</b> For BTC traders, start with wallets that traded BTC perps in the selected period. To find repeat users, prioritize trading on separate days over a single large order.</p>
+<p>Pick a group and switch between seven and thirty days. The holder group stays fixed because it comes from an imported snapshot.</p>
+</section>
+<section id="audience" class="aud">
+<header><img src="logos/hyperliquid.webp" width="25" height="25" alt=""><b>Hyperliquid / Audience</b><a href="https://www.sec.gov/Archives/edgar/data/1682639/000110465926126428/hypd-20260930x10q.htm">Oct 2026 · Hyperion DeFi filing ↗</a></header>
+<div class="audstats"><div><b>2,048,000</b><small>Demo contacts · 2M traders + 48k prospects</small></div><div><b>≈2.0M</b><small>Reported marketplace users since launch · Oct 2026</small></div></div>
+<div class="audmain">
+<div><div class="period"><b>Demo groups</b><button data-days="7">7D</button><button data-days="30">30D</button></div><div id="segments"></div></div>
+<div aria-live="polite"><small id="aud-rule"></small><h2 id="aud-name"></h2><p id="aud-event"></p><a id="aud-action"></a></div>
+</div>
+<footer>Simulated group sizes and wallet activity. Groups can overlap.</footer>
+</section>
+<section class="col" id="priorities">
+ <h2>Set your priorities</h2>
+ <p>Under <b>Audiences &amp; stages</b>, pick up to three priorities. This team chose protocol volume, recent activity and whether a contact route is available. Open <b>Outreach</b> to see how that changes the order.</p>
+ <p>A group answers a question you’ll ask again. Open <b>Contacts → Groups</b>, select <b>Market makers</b> in the demo and choose <b>Pin as a channel</b>. You can now open that list from the sidebar.</p>
+</section>
+<figure><picture class="shot" id="contacts-shot"><source media="(max-width:690px)" srcset="shots/phone-contacts.png" width="390" height="909"><img src="shots/contacts.png" width="1230" height="882" alt="Contact groups" loading="lazy"></picture><figcaption>Group sizes are simulated. The avatars show examples from the team shortlist.</figcaption></figure>
+<section class="col" style="margin-top:24px">
+ <p><b>BTC traders</b>, <b>HYPE traders</b> and <b>RWA traders</b> group wallets by the markets they traded. <b>Hypurr holders</b> uses an imported collection tag. Pin any of these audiences to the sidebar.</p>
+
 </section>
 
 <hr>
 <section class="col" id="trig">
-  <h2>Triggers</h2>
-  <p>Choose <b>Connects a wallet</b> in Triggers and have your app send Oslo a successful connection event. A blockchain feed alone can’t see a wallet connect. You can also choose a first trade or deposit instead.</p>
-  <p>Import past activity first so Oslo can recognize returning wallets. When it sees a new wallet, Oslo alerts you in the open workspace and saves it in <b>New users</b>. Open the wallet to review activity from your sources, update its stage or assign a teammate. Repeat visits go on the same timeline.</p>
+<h2>Triggers</h2>
+<p>Two events can matter for different reasons. A first trade tells you when a wallet became active. A large trade may deserve a review even if the wallet has traded for years.</p>
+ <p>Open <b>New users → First-use trigger</b>. For this example the protocol ID is <code>hyperliquid</code> and the action is <b>Trades</b>. Saving the rule tells Oslo what to look for. Your app or indexer still needs to send the events.</p>
+ <p>Look for the trader in <b>New users</b>. Open the wallet to check the asset, time and source. If your feed only goes back a week, you know it’s the first trade you’ve seen in that week.</p>
+
+<div class="lesson" id="threshold"><small>Hyperliquid · Simulated rule</small><h3>Flag large BTC perp trades</h3>
+<label for="minimum">Minimum trade size <output id="limitText" for="minimum"></output></label>
+<input id="minimum" type="range" min="50000" max="500000" step="50000" value="100000">
+<div class="miniLine"><span>Lyra Delta · BTC-PERP</span><b>$200,000</b></div>
+<div role="status" id="decision" aria-live="polite"></div>
+<button id="retry" class="copy">Replay the same trade</button></div>
+<p>Move the threshold above $200k, then back down. Replay the trade to test duplicate handling. This rule runs in the guide. The app includes first-use alerts. A live size filter needs your agent to add and test it against your feed.</p>
 </section>
-<figure class="wide app-shot tall">
-  <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Oslo</span></div>
-  <img src="shots/wallet-event.jpg" width="784" height="1318" alt="A sample protocol receives its first wallet connection in Oslo." loading="lazy"></div>
-  <figcaption>One wallet connected twice in this example. Oslo saved it once.</figcaption>
-</figure>
-<section class="col trigger-followup">
-  <h3>Bring users back</h3>
-  <p>The same workspace can help you decide when to reconnect. Look for a position that just closed, an option that expired, or a borrower who repaid.</p>
-</section>
+<figure class="narrow"><div class="shot"><img src="shots/protocol.png" width="460" height="882" loading="lazy" alt="First-use trigger and new users"></div><figcaption>The demo shows 36,200 new traders in 30 days. Lyra Delta’s first BTC trade appears in the list.</figcaption></figure>
 
 <hr>
 <section class="col" id="draft">
-  <h2>Messages</h2>
-  <p>The journey is short: warm up, a first message, a nudge, a last touch, then silence. Every draft runs through <code>check-message.mjs</code> as it's written. The most important check is the least natural one: <b>never quote someone's trading back to them.</b> "I saw you traded $13M of HYPE options" reads as surveillance.</p>
-<pre class="code">$ node check-message.mjs &quot;saw you traded $13M of HYPE, 20% APY here&quot;
-FAIL No figures · Don&#x27;t quote numbers or positions.
-FAIL No promised returns · No yields or guarantees.</pre>
-  <p>Wallet data decides <i>who</i> you talk to. It never decides <i>what you say</i>.</p>
+<h2>Messages</h2>
+
+ <p>In <b>Outreach → Follow-ups</b>, open <b>Evidence</b> before you write. A team member can welcome Lyra after a first trade. Kite Desk last traded 37 days ago, so a better question for them is what made them stop.</p>
+<p>Check who owns the relationship and whether the person agreed to hear from you. Ask your agent for a draft. Review it before sending. See how the team assigns Lyra to Nia below.</p>
 </section>
+<figure>
+ <div class="tour" role="group" aria-label="Interactive walkthrough of a fictional Hyperliquid workspace">
+  <div class="viewport"><div class="scene">
+   <img id="frame" src="shots/outreach.png" width="1230" height="882" alt="Hyperliquid demo showing the Outreach list">
+   <span id="target" aria-hidden="true" hidden></span>
+  </div></div>
+  <div class="controls"><span id="counter"></span><span id="instruction" aria-live="polite">Open Outreach and select Needs a follow-up.</span><button id="back" disabled>Back</button><button id="next">Next →</button></div>
+ </div>
+ <figcaption>Use Back and Next to follow the assignment in this fictional example.</figcaption>
+</figure>
+<figure><picture class="shot"><source media="(max-width:690px)" srcset="shots/phone-draft.png" width="358" height="386"><img src="shots/draft.png" width="926" height="324" loading="lazy" alt="Follow-up evidence for Lyra Delta"></picture><figcaption>Assign an owner or draft a reply. Oslo leaves sending to you.</figcaption></figure>
 
 
 <hr>
-<section class="col" id="measure">
-  <h2>Experiments</h2>
-  <p>Before the first message goes out, the agent writes the outreach down as an experiment: who's in it, the one metric that decides it, the guardrails, and what counts as success.</p>
-  <div class="formula" style="white-space:pre-wrap;line-height:1.8">cohort     15 people across 5 segments
-metric     replies to the first message
-target     3 or more, set before starting
-guardrails nothing after the last touch; opt-outs left alone
-outcome    a first trade within 14 days of contact</div>
-  <p style="margin-top:14px">Small cohorts read whether a message lands; they don't prove cause. Whether contacting someone <i>makes</i> them trade needs a holdout: similar traders you deliberately leave alone. And before comparing two groups, check what else differs between them. My first yield comparison against a rival venue flipped once the real expiries came in: our users sold calls further from the price and for longer.<sup><a href="#fn2" id="fr2">2</a></sup></p>
+<section class="col" id="experiments">
+<h2>Experiments</h2>
+<p>Does a welcome note help first-time BTC traders return? Decide how to tell before you send anything.</p>
+<p>Start with eligible traders who opted in. Randomly split them into two groups. Offer one group a short walkthrough and keep the usual experience for the other. Compare the share who trade on a second day within a week. Give both groups a full week and record any feed gaps.</p>
+<p>Your agent can help design the comparison. Your team approves any outreach and checks the records.</p>
 </section>
 
 <hr>
-<section class="col" id="comm">
-  <h2>Partners and channels</h2>
-  <p>Not every relationship is a wallet. Vault builders, desks and creators live in Community, each with a stage, a log of every call, and a reason to reach out now. Every stage change writes an event, so the week's progress counts moves, not just totals.</p>
-  <p>Every list draws a person the same way: picture, name, one line of context, a stage you can click, and a <b>PIC</b>, the teammate in charge. Channels work like Slack: drag anyone into <b># weekly</b> and the whole team sees them.</p>
+<section class="col" id="partners">
+<h2>Partners and channels</h2>
+<p>In the opening example, the team wants to reach traders through other apps. <a href="https://www.borsa.cc/">Borsa</a> ranks first because its terminal supports trading on Hyperliquid. Nia’s next step is to check whether a referral partnership makes sense.</p>
+<p>Tag each partner with a stable referral ID. Keep the first referral and activation date together so two teams don’t both claim the same introduction.</p>
+<p>Pin the <b>Market makers</b> group in Channels and assign someone to review it. Keep research in <b># Competitor fees</b> and <b># Perp DEX comparison</b>. For fees, compare the same order size, fee tier and time. Leave a missing quote blank.</p>
+<p>These channels live inside Oslo. Routing alerts to Slack or Telegram needs a separate integration.</p>
 </section>
-
 
 <hr>
 <section class="col" id="ask">
-  <h2>Asking</h2>
-  <p>Home is a single question box. Common questions run fixed templates over the data; a model with read-only tools handles the rest. Drafts are never sent to it.</p>
-  <p>An early answer to "who was the biggest trader this week?" said <b>$38M</b> was one person's position. The number was real. It was the whole week's volume. So every answer has a known-answer test that runs after every change.<sup><a href="#fn3" id="fr3">3</a></sup></p>
+<h2>Asking</h2>
+<p>Give your agent a goal in your own words. It should ask about the parts that change the answer. Pick a goal to see the next question.</p>
+<details><summary>Bring back quiet traders</summary><p>How long does a regular trader usually go between trades? Check that the feed covers the entire quiet period before making a list.</p></details>
+<details><summary>Find potential liquidity partners</summary><p>Which markets need liquidity? Look for evidence of sustained maker activity. High taker volume alone doesn’t answer that question.</p></details>
+<details><summary>Welcome new users</summary><p>Which event marks first use? Agree on the event, check earlier history and identify who owns the follow-up.</p></details>
 </section>
-
 
 <hr>
-<section class="col" id="priv">
-  <h2>Workspaces</h2>
-  <p>Public onchain facts live in one shared layer. Each team's relationships (notes, opt-outs, who's the same person) live in its own workspace, and the database decides what a request can see, not the app:</p>
-<pre class="code">create policy workspace_only on oslo.contacts for all
-  using      (workspace_id = current_setting(&#x27;oslo.workspace&#x27;, true))
-  with check (workspace_id = current_setting(&#x27;oslo.workspace&#x27;, true));</pre>
-</section>
+<section class="col" id="fit">
+<h2>Workspaces</h2>
 
+ <p>Your local URL works on your computer. A shared workspace needs a hosted Oslo server, a shared Postgres database, HTTPS and email sign-in. Give teammates the shared URL once you’ve tested access.</p>
+ <p>Once your team is set up, use <b>Team &amp; access</b> for invitations. Give someone who only needs to read reports the viewer role.</p>
+<p>Before importing anything, have the agent read back the workspace name and storage location. Keep each team’s data separate from the demo.</p>
+</section>
 
 <hr>
 <section class="col" id="health">
-  <h2>Data health</h2>
-  <p>"The job ran" is not "the data is fresh." Every source gets a freshness target, judged by time since its last success. And the skill stores current state, not daily copies: one row per wallet, with history only when a number moves more than 20%.</p>
-<pre class="code">keep_history = is_core_activity or is_new or abs(value - last_saved) &gt; 0.20 * max(abs(last_saved), 1)</pre>
-  <p>In the original Oslo that removed <b>936,369 duplicate rows</b> and took the database from <b>1,013 MB to 446 MB</b>. Then it broke something quietly: a job logged <i>link failed</i> and finished green, for five days, until a freshness check noticed. So a failed step now fails the whole run.<sup><a href="#fn4" id="fr4">4</a></sup></p>
-  <span class="aside">green the whole time</span>
-</section>
+<h2 id="measure">Data health</h2>
 
+ <p>In <b>Reports</b>, choose a trade to open the wallet. Check the market, size and timestamp against the source. The market totals describe the whole exchange. The wallet history covers only what your team imported.</p>
+<div class="lesson"><small>Example · Feed expected every 10 minutes</small><div class="miniLine"><b>Last successful sync</b><span>09:00 UTC</span></div><div class="miniLine"><b>Time of review</b><span>09:40 UTC</span></div><p style="color:var(--yellow)">Four updates missing. Pause inactivity reviews.</p></div><p>Check the last successful delivery, the most recent event time and the oldest available record. Reconcile the gap with the source before calling a user inactive.</p>
+</section>
 
 <hr>
 <section class="col" id="agent">
-  <h2>How the agent works</h2>
-  <p>The agent follows the same order every time, one small step per pull request, and doesn't move on until the step is done:</p>
-  <table class="tbl"><thead><tr><th></th><th>Step</th><th>Done when</th></tr></thead><tbody><tr><td>1</td><td><b>Schema</b></td><td>tables exist, private ones locked to their workspace</td></tr><tr><td>2</td><td><b>First indexer</b></td><td>one venue writes rows on a schedule and survives a crash</td></tr><tr><td>3</td><td><b>Identity</b></td><td>every wallet has routes with a source and a status</td></tr><tr><td>4</td><td><b>Segments and fit</b></td><td>segments in config, a 0–100 score anyone can explain</td></tr><tr><td>5</td><td><b>Triggers</b></td><td>a qualifying first action saves a wallet with the source event</td></tr><tr><td>6</td><td><b>Messages</b></td><td>drafts fail on numbers, promises and wallet quotes</td></tr><tr><td>7</td><td><b>Experiment</b></td><td>cohort, metric, target, guardrails written first</td></tr><tr><td>8</td><td><b>Data health</b></td><td>every source has a target; failed steps fail the run</td></tr></tbody></table>
-  <p style="margin-top:14px">It interviews before it codes, shows a sample before it writes, and asks before anything reaches the live site. When you correct it, it adds the correction to the skill, so the next setup gets it right.</p>
+<h2>How the agent works</h2>
+<p>The agent opens the existing app, checks the workspace and reads the setup guide. It uses the first unfinished step to decide what to ask you next.</p><p>For an import, it shows a preview and waits for approval. If the file changes, it previews again. After writing, it checks the counts and opens a known record. When you return, the agent can read that state again.</p>
 </section>
 
 <hr>
 <section class="col" id="checks">
-  <h2>Why checks matter</h2>
-  <p>Every story on this page is a number that looked right and wasn't: handles that "didn't exist", a "$38M position" that was a week of volume, a job that was green while it was broken. None of them threw an error. That's why the skill leans on checks the agent can't talk its way past: known answers, freshness targets, message checks, and a human yes before anything ships.</p>
+<h2>Why checks matter</h2>
+<p>Imagine the same fill arrives twice. A second alert could send two teammates to the same trader. Have the agent replay a test event with the same ID and verify that only one event and one qualifying alert exist.</p><p>Then test a returning wallet, an opted-out contact and a trade below your size threshold. Each should follow a different rule.</p>
 </section>
 
 <hr>
 <section class="col" id="making">
-  <h2>Making Oslo</h2>
-  <p>The loop looked like this. I described what I wanted in plain English. Claude Code wrote it on a branch, ran the tests and opened a pull request. I read the diff, tried it against real data, and either said merge or pointed at what was off. That's <b>112 merged pull requests</b> in under three weeks, and <b>1,474 scheduled jobs</b> on a normal day with none failed.</p>
-  <p>The first hard lesson came from an indexer that saved its place only at the end of a run. Once a backlog built up, every run timed out before the end and started over from the same spot, for six days, while looking busy. The skill's indexers save progress after every window.</p>
+<h2>Making Oslo</h2>
+<p>Start with a task someone on your team already does by hand. For example, a teammate checks BTC trades, opens a wallet and looks for an owner. Turn that sequence into a saved group and a review step.</p><p>Keep a small example alongside each change. When the agent adjusts a rule, run the example again and inspect who moved up or down.</p>
 </section>
 
-
 <hr>
-<section class="col" id="fit">
-  <h2>Fitting your product</h2>
-  <p>Every trading product has the same growth problem: get the right people to their first trade, keep them trading, and know what moved them. Only the trigger changes:</p>
-  <table class="tbl"><thead><tr><th>Product</th><th>The moment money comes free</th></tr></thead><tbody>
-  <tr><td><b>Options</b></td><td>an expiry this week</td></tr>
-  <tr><td><b>Prediction markets</b></td><td>a market they hold resolves</td></tr>
-  <tr><td><b>Perps</b></td><td>a position closes: take profit, stop or liquidation</td></tr>
-  <tr><td><b>Lending</b></td><td>a loan is repaid or a deposit unlocks</td></tr></tbody></table>
-  <p style="margin-top:14px">The skill ships a config for each. A perps app looks like this:</p>
-<pre class="code">segments:
-  - { id: active_traders, rule: &quot;traded perps on any venue in 30 days&quot; }
-  - { id: lapsed, rule: &quot;traded 30-90 days ago, nothing since&quot; }
-triggers:
-  - { id: position_closed, kind: perp, event: close, min_notional_usd: 10000 }
-  - { id: liquidated, kind: perp, event: liquidation, tone: &quot;careful, no pitch&quot; }
-first_trade: &quot;a first perp trade in the app within 14 days&quot;</pre>
-  <p>Oslo shows alerts inside the workspace. Your team decides whether and how to follow up.</p>
+<section class="col" id="product">
+<h2>Fitting your product</h2>
+<p>Try the same three fictional accounts in different products. Each tab changes the definition of value. The amounts and activity stay the same.</p>
+<div class="lesson"><div class="options" id="products"><button>Perps</button><button>Lending</button><button>Options</button></div><div aria-live="polite" id="priority"></div><small>Illustrative 30-day history · Separate from your workspace</small></div>
+<p>In your own workspace, choose a first event, a repeat behavior and a time window. Have the agent show the evidence for the top and bottom matches. If a field is missing, connect it or choose another rule before saving.</p>
+<p>Volume can help you find activity. To estimate contribution to revenue, bring in fees, rebates and incentives. Keep the ability to contact someone separate from how valuable their activity is.</p>
 </section>
 
 <hr>
 <section class="col" id="limits">
-  <h2>Limitations</h2>
-  <ul class="steps">
-    <li><b>Onchain only.</b> Oslo sees public activity. What people do inside your app comes from your own events, which you plug in.</li>
-    <li><b>You bring the data access.</b> Indexer endpoints and API keys are yours; the skill shows the pattern, not a hosted feed.</li>
-    <li><b>Lookups need addresses.</b> The Hyperliquid, Solana and Bitcoin connectors check addresses you give them. Finding new wallets by behaviour needs an indexed dataset, connected with your own key.</li>
-    <li><b>Long histories are partial.</b> For very active traders Oslo reads the most recent fills and marks the window as incomplete instead of guessing.</li>
-    <li><b>Identity needs a human.</b> Linking wallets to people is shown as a candidate until someone confirms it.</li>
-    <li><b>Small cohorts don't prove cause.</b> You need a holdout for that.</li>
-    <li><b>It never sends.</b> On purpose.</li>
-  </ul>
+<h2>Limitations</h2>
+ <ul>
+  <li><b>Public activity is a clue.</b> Verify wallet ownership before linking a real person to an address.</li>
+  <li><b>Check coverage.</b> A missing trade can mean the feed stopped. Review the last sync before calling a trader inactive.</li>
+  <li><b>Keep access private.</b> Use approved credentials and keep keys and sign-in codes out of chat.</li>
+  <li><b>The demo uses a fictional team.</b> Public trades and vaults are dated snapshots. Audience counts, outreach and assignments are simulated. Your own workspace starts empty.</li>
+ </ul>
+
 </section>
 
 <hr>
 <section class="col" id="now">
-  <h2>For now</h2>
-  <p>This is still a v1, and it's opinionated: it started as what worked for one options protocol, written down. The loop underneath (pick a goal, rank, check the evidence, measure, watch the data) fits any crypto product, and the examples show it working for perps and lending. It's open source under the MIT license: fork it, add a connector, make it yours.</p>
-<p><a href="#start">Set up Oslo with your agent ↑</a></p>
-  <span class="aside">built with Claude Code, one pull request at a time</span>
-  <h2 style="margin-top:56px;font-size:14px">Footnotes</h2>
-  <ol class="fn">
-    <li id="fn1">Absence of a result isn't evidence. The fix was a retry, a second source, and a separate "unverified" state anyone can see. <a href="#fr1">↩</a></li>
-    <li id="fn2">A real number compared the wrong way is still wrong. Strike distance and time to expiry were confounders, not noise. <a href="#fr2">↩</a></li>
-    <li id="fn3">Guardrails that check numbers against the data will pass a real number used the wrong way. Only a known answer catches it. <a href="#fr3">↩</a></li>
-    <li id="fn4">A job that catches its own errors and keeps going looks healthy while it's broken. It takes both: steps that fail loudly, and a separate check on the data itself. <a href="#fr4">↩</a></li>
-  </ol>
-  <p style="margin-top:28px;font-size:13.5px">Explore the <a href="https://github.com/Christophorusan/skills/tree/feature/hyperliquid-showcase/skills/oslo">Oslo skill on GitHub</a>. App screenshots use synthetic data.</p>
+<h2>For now</h2>
+<p>Start with one product, one source and one person responsible for follow-up. Check a known wallet together. Once the team agrees on why it belongs, expand the audience.</p><p><a href="#start">Getting started ↑</a> &nbsp; <a href="#demo">See top contacts ↑</a></p>
 </section>
 </main>
 
 <script>
-{
-const LOGO="logos/oslo.jpg";
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sleep=ms=>RM?Promise.resolve():new Promise(r=>setTimeout(r,ms));
-const STOP={stop:1};
-const $=(r,s)=>r.querySelector(s), $$=(r,s)=>[...r.querySelectorAll(s)];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const IC={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',explore:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',product:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',contacts:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',community:'<circle cx="9" cy="8" r="3.5"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 14.2a5 5 0 0 1 6.5 4.8"/>',socials:'<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',reports:'<path d="M5 21V4h12l-2 4 2 4H5"/>',outreach:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',backend:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'};
-const NAV=[['home','Home'],['explore','Explore'],['product','Product'],0,['contacts','Contacts'],['community','Community'],['socials','Socials'],['reports','Reports'],['outreach','Outreach']];
-const WSS=[['Options','Options venues, perps nearby'],['Solana perps','Starts from Pacifica'],['Solana lending','Starts from Kamino']];
-let WS='Options',STAR=['Expiring this week'];
-try{const v=JSON.parse(localStorage.getItem('oslo-guide')||'{}');if(v.ws)WS=v.ws;if(Array.isArray(v.star))STAR=v.star}catch(e){}
-const save=()=>{try{localStorage.setItem('oslo-guide',JSON.stringify({ws:WS,star:STAR}))}catch(e){}};
-const rail=p=>`<div class="brand"><img src="${LOGO}" alt="">Oslo · <span class="wsn">${esc(WS)}</span><span class="caret">▾</span></div>${NAV.map(n=>n?`<div class="ni${n[0]===p?' on':''}"><svg viewBox="0 0 24 24">${IC[n[0]]}</svg>${n[0]==='contacts'?'<i class="badge">17</i>':''}${n[1]}</div>`:'<div class="rsec">Audiences</div>').join('')}<div class="rsec">Channels</div>${['weekly','kols'].map(c=>`<div class="ni${p===c?' on':''}"><svg viewBox="0 0 24 24">${IC.hash}</svg># ${c}</div>`).join('')}${STAR.map(s=>`<div class="ni sb"><svg viewBox="0 0 24 24" class="star-i" style="fill:#f5b400;stroke:#e0a100">${IC.star}</svg>${esc(s)}</div>`).join('')}`;
-const paintRails=()=>$$(document,'.o .rail').forEach(r=>r.innerHTML=rail(r.dataset.p));
-const arrow='<svg width="18" height="22" viewBox="0 0 18 22"><path d="M2 2l13 11.5-6.2.6 3.6 6.6-2.6 1.3-3.5-6.7L2 19.6z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-
-$$(document,'[data-demo]').forEach(s=>{
-  const inner=s.innerHTML,p=s.dataset.page;
-  s.innerHTML=`<div class="win"><div class="url"><i></i><i></i><i></i><span>${s.dataset.url}</span><em>sample data</em></div>${p==='none'?`<div class="o" style="grid-template-columns:minmax(0,1fr)"><div class="main">${inner}</div></div>`:`<div class="o"><div class="rail" data-p="${p}"></div><div class="main">${inner}</div></div>`}</div>`;
+const $ = selector => document.querySelector(selector);
+const segments = [
+ ['BTC traders',82360,214800,'#89baff','Lyra Delta · Unassigned','0xfacade5…acad traded $200k in BTC perps. This was the first trade Oslo saw for this wallet.','Assign the follow-up','draft'],
+ ['HYPE traders',58120,156400,'#83e8be','Orbit Desk · Nia','Three HYPE trades totaled $2.775M. Nia already owns this relationship. Check the history before starting another conversation.','Review trading activity','measure'],
+ ['RWA traders',17300,48500,'#ffd564','Nova Loop · Remy','Nova traded $120k in gold perps alongside two ETH trades. Save this wallet in both groups.','See how groups work','rank'],
+ ['Hypurr holders',612,612,'#c4afff','Orbit Desk · Nia','An imported holder tag links Orbit Desk to the Hypurr collection. The tag stays the same when you change the trading window.','Check imported contacts','data']
+];
+let days=30, chosen=0;
+const buttons=segments.map(([label],i)=>{
+ const el=document.createElement('button');
+ el.className='audrow';
+ el.innerHTML='<span>'+label+'</span><b></b><i></i>';
+ el.onclick=()=>{chosen=i;drawGroups()};
+ $('#segments').append(el);
+ return el;
 });
-paintRails();
-
-function kit(stage){
-  const win=$(stage,'.win');
-  const cur=document.createElement('div');cur.className='cursor';cur.innerHTML=arrow;win.appendChild(cur);
-  const pop=document.createElement('div');pop.className='pop';pop.innerHTML='<div class="sel"></div><div class="in"><span class="pt tc"></span></div><div class="row"><span>Cancel</span><span>Add</span></div>';win.appendChild(pop);
-  const marks=[];
-  const pos=el=>{const a=win.getBoundingClientRect(),b=el.getBoundingClientRect();return{x:b.left-a.left+b.width/2,y:b.top-a.top+b.height/2,r:b.right-a.left,t:b.top-a.top,bt:b.bottom-a.top,w:a.width,h:a.height}};
-  const k={user:false,win,
-    w(ms){if(k.user)return Promise.reject(STOP);return sleep(ms).then(()=>{if(k.user)throw STOP})},
-    async type(el,text,ms=22){for(const c of text){el.textContent+=c;await k.w(ms)}},
-    async to(el,d=850){const p=pos(el);cur.style.transform=`translate(${p.x-3}px,${p.y-3}px)`;await k.w(d)},
-    async click(el){cur.classList.add('press');el&&el.classList.add('press');await k.w(160);cur.classList.remove('press');el&&el.classList.remove('press');await k.w(120)},
-    mark(el,n){const p=pos(el);const m=document.createElement('div');m.className='mk';m.textContent=n;m.style.left=Math.min(p.r-4,p.w-14)+'px';m.style.top=Math.max(12,p.t+4)+'px';win.appendChild(m);marks.push(m);requestAnimationFrame(()=>m.classList.add('on'))},
-    async note(el,sel,text){const p=pos(el);const pw=Math.min(240,p.w*.72);pop.style.left=Math.max(8,Math.min(p.x-pw/2,p.w-pw-8))+'px';const below=p.bt+105<p.h;pop.style.top=(below?p.bt+8:Math.max(8,p.t-110))+'px';$(pop,'.sel').textContent=sel;const t=$(pop,'.pt');t.textContent='';pop.classList.add('on');await k.w(300);for(const c of text){t.textContent+=c;await k.w(30)}await k.w(950)},
-    hide(){pop.classList.remove('on')},
-    clear(){marks.splice(0).forEach(m=>m.remove());pop.classList.remove('on')}
-  };
-  return k;
+function drawGroups(){
+ const col=days===7?1:2;
+ document.querySelectorAll('[data-days]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.days===days)));
+ buttons.forEach((btn,i)=>{
+  const count=segments[i][col];
+  btn.setAttribute('aria-pressed',String(chosen===i));
+  btn.style.setProperty('--bar',segments[i][3]);
+  btn.querySelector('b').textContent=count.toLocaleString('en-US');
+  btn.querySelector('i').style.width='max(3px,'+(100*count/segments[0][col])+'%)';
+ });
+ const [label,,,,name,event,action,chapter]=segments[chosen];
+ $('#aud-rule').textContent=label+' · '+(chosen===3?'Holder snapshot':'Last '+days+' days')+' · Example';
+ $('#aud-name').textContent=name;
+ $('#aud-event').textContent=event;
+ $('#aud-action').href='#'+chapter;
+ $('#aud-action').textContent=action+' →';
 }
-const toast=(s,msg)=>{const t=$(s,'.toast');if(!t)return;t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
+document.querySelectorAll('[data-days]').forEach(btn=>btn.onclick=()=>{days=+btn.dataset.days;drawGroups()});
+drawGroups();
+// Coordinates in the 1230 × 882 captures of the bundled demo.
+const steps = [
+ ['outreach',685,144,157,43,'Select “Needs a follow-up” to see four contacts on the team shortlist.'],
+ ['due',279,272,335,62,'Open Lyra Delta. They traded today and have no owner.'],
+ ['check',901,138,72,37,'Check the trade under Recent activity. Then select Assign.'],
+ ['assign',919,235,182,37,'Choose Nia to take this follow-up.'],
+ ['owned',1110,466,87,54,'Nia owns the follow-up. Three remain in the queue. No message was sent.']
+];
+const shot = name => window.osloScreens?.[name] || 'shots/'+name+'.png';
+const target = $('#target'), scene = $('.scene'), viewport = $('.viewport');
+let index=0;
+const phone=matchMedia('(max-width:690px)');
+const phoneTargets=[[114,230,154,41],[19,402,347,78],[130,155,58,33],[143,250,178,36],[264,712,99,31]];
+function position() {
+ const narrow=phone.matches;
+ const [x,y,w,h]=narrow ? phoneTargets[index] : steps[index].slice(1,5);
+ const [width,height]=narrow ? [385,845] : [1230,882];
+ const name=(narrow?'phone-':'')+steps[index][0];
+ if ($('#frame').dataset.shot!==name) {
+   $('#frame').src=shot(name);
+   $('#frame').dataset.shot=name;
+ }
+ const shift=viewport.clientHeight/2-scene.clientWidth*(y+h/2)/width;
+ scene.style.setProperty('--dy',Math.min(0,Math.max(viewport.clientHeight-scene.clientHeight,shift))+'px');
+ Object.assign(target.style,{left:x*100/width+'%',top:y*100/height+'%',width:w*100/width+'%',height:h*100/height+'%'});
+}
+function renderStep(n) {
+ index=n;
+ const caption=steps[index][5];
+ const last=n===steps.length-1;
+ $('#frame').alt='Hyperliquid example, step '+(n+1)+'. '+caption;
+ target.hidden=false;
+ target.toggleAttribute('data-result',last);
+ $('#counter').textContent=(n+1)+' / '+steps.length;
+ $('#instruction').textContent=caption;
+ $('#back').disabled=n===0;
+ $('#next').textContent=last?'Replay ↺':'Next →';
+ position();
+}
+$('#next').onclick=()=>renderStep((index+1)%steps.length);
+$('#back').onclick=()=>renderStep(Math.max(0,index-1));
+window.addEventListener('resize',position);
+renderStep(0);
+const workspaceViews = {
+ traders: ['Six Hyperliquid accounts ranked by monthly volume with one selected fill each','Public snapshot · 17 Dec 2026. Each trade is one execution. Monthly volume covers the entire account.'],
+ vaults: ['Five Hyperliquid vaults with leader addresses and total value locked','Public snapshot · 17 Dec 2026. TVL is the value held in the vault. The leader manages it.'],
+ markets: ['Hyperliquid market report','The market snapshot is dated. The audience and trades are simulated, including the $200k BTC perp trade.'],
+ contacts: ['Trader groups','2,048,000 simulated contacts across overlapping groups. The team shortlist contains individual examples.'],
+ fees: ['Competitor fees channel','In this example, 3 bps in fees and 2 bps in slippage cost $100 on a $200k trade. Actual venue quotes are still needed.'],
+ dex: ['Perp DEX comparison','Start with Hyperliquid’s timestamped market snapshot. Comparable peer figures are pending.']
+};
+const viewButtons = [...document.querySelectorAll('[data-workspace]')];
+for (const button of viewButtons) button.onclick = () => {
+ const name = button.dataset.workspace;
+ const [title, caption] = workspaceViews[name];
+ const image = $('#operator-shot img');
+ const mobileImage = $('#operator-shot source');
+ mobileImage.height = ({traders:1068,vaults:962,markets:970,contacts:909})[name] || 852;
+ mobileImage.srcset = shot('phone-'+name);
+ image.src = shot(name);
+ image.alt = title;
 
-/* draft checks, same rules as the app */
-const CHECKS=[['No figures',t=>!/\$\s?\d|\b\d+(\.\d+)?\s?(k|m|b|%)\b|\b\d{3,}\b/i.test(t),'Quotes their trading figures or position. Keep wallet numbers out of the message: ask about how they trade instead.'],['No promised returns',t=>!/\b(apy|apr|yield|guarantee\w*|risk[- ]?free|can'?t lose|returns?)\b/i.test(t),'Promises returns. No APY, yield or "guaranteed" in a first message.'],['One question',t=>(t.match(/\?/g)||[]).length===1,'Ask exactly one question.'],['Under 300',t=>t.length>0&&t.length<=300,'Keep it under 300 characters.']];
-function runChecks(s){const text=$(s,'.ta').innerText.trim(),res=CHECKS.map(c=>[c[0],c[1](text),c[2]]);$(s,'.lchecks').innerHTML=res.map(r=>`<span class="${r[1]?'':'no'}">${r[1]?'✓':'✕'} ${r[0]}</span>`).join('');const bad=res.find(r=>!r[1]);const w=$(s,'.warnbox');w.style.opacity=bad&&text?'1':'0';if(bad)w.textContent=bad[2];$(s,'.sent').classList.toggle('off',!!bad);return !bad}
-
-const RANK=[['nimbus','#3a7be0','Holds SOL, no options yet · Trade Nov 30',34],['riverbank.eth','#e0703a','Rolls cbBTC calls monthly · Trade Dec 1',61],['alpine.sol','#eef2ff','Sells SOL calls weekly · Trade Dec 1',91]];
-const PTS={};
-function drawRank(s,sc){const rk=$(s,'.rk');rk.innerHTML=RANK.map((p,i)=>({p,v:Math.max(0,Math.min(100,(sc?sc[i]:p[3])+(PTS[p[0]]||0)))})).sort((a,b)=>b.v-a.v).map(({p,v})=>`<div data-n="${p[0]}"><span class="av${p[1]==='#eef2ff'?' lt':''}" style="${p[1]==='#eef2ff'?'':'background:'+p[1]}">${p[0][0].toUpperCase()}</span><div><span class="nm">${p[0]}</span> <span class="fit ${v>=75?'hi':v>=50?'mid':'lo'}">${v}<small>/100</small></span>${PTS[p[0]]?`<span class="pts">${PTS[p[0]]>0?'+':''}${PTS[p[0]]} yours</span>`:''}<div class="sub">${p[2]}</div></div><span class="r">Outreach</span></div>`).join('')}
-
-const demos={
-  async hero(s,k){
-    k.clear();const cs=$$(s,'.grp .card').filter(c=>c.offsetParent);const n=[['div.card · HYPE options traders','Everyone with options history'],['div.card · Top 20%','Best bets, ranked by fit'],['div.card · Expiring this week','The moment to reach out']];
-    const pick=[0,1,4].map(i=>cs[i]).filter(Boolean);
-    for(let i=0;i<pick.length;i++){await k.to(pick[i]);await k.click();k.mark(pick[i],i+1);await k.note(pick[i],n[i][0],n[i][1]);k.hide();await k.w(250)}
-    await k.w(1600);
-  },
-  async find(s,k){
-    k.clear();const d=$(s,'.drawer'),row=$(s,'.list .r0'),idn=$(s,'.idn'),rc=$(s,'.rc'),rt=[0,1,2,3].map(i=>$(s,'.r'+i+'x'));
-    d.classList.remove('on');rt.forEach(r=>{r.className=r.className.replace(/ (c|u|v|bad)\b/g,'')});rt[2].textContent='X ↗';idn.textContent='checking…';rc.textContent='';
-    await k.w(500);await k.to(row);await k.click(row);d.classList.add('on');await k.w(700);
-    rt[0].classList.add('c');await k.w(500);rt[1].classList.add('c');await k.w(500);
-    rt[2].classList.add('bad');rt[2].textContent='X · not found';await k.to(rt[2],700);k.mark(rt[2],1);await k.note(rt[2],'span.route · X','One failed check is not proof');k.hide();
-    rt[2].classList.remove('bad');rt[2].classList.add('u');rt[2].textContent='X · retrying';await k.w(900);rt[2].textContent='X · unverified';await k.w(600);
-    rt[3].classList.add('c');await k.w(500);rt[2].classList.remove('u');rt[2].classList.add('v');rt[2].textContent='X ↗';idn.textContent='4 routes';rc.textContent='Route confirmed';
-    await k.w(2200);
-  },
-  async rank(s,k){
-    k.clear();drawRank(s,[58,52,40]);for(let i=0;i<3;i++)$(s,'.v'+i).textContent='0.00';
-    const vals=[.94,.97,1];
-    for(let i=0;i<3;i++){const t=$(s,'.f'+i);await k.to(t,650);const v=$(s,'.v'+i);for(let f=1;f<=10;f++){v.textContent=(vals[i]*f/10).toFixed(2);await k.w(40)}
-      if(i===1){k.mark(t,1);await k.note(t,'div.kpi · Readiness','Sells, weekly tenor, recent');k.hide()}}
-    await k.w(300);drawRank(s);$(s,'.rk>div').classList.add('hl');await k.w(2400);
-  },
-  async trig(s,k){
-    k.clear();const c=$(s,'.tcard'),act=$(s,'.act'),k2=$(s,'.k2'),k3=$(s,'.k3');
-    $$(s,'.tcard').forEach(x=>{x.hidden=false;x.style.opacity='';x.style.transform='';x.style.transition='opacity .4s,transform .4s'});$(s,'.sched').hidden=true;$(s,'.slist').innerHTML='';k2.textContent='0';k3.textContent='0';
-    await k.w(400);const sg=$(s,'.sug');await k.to(sg);k.mark(sg,1);await k.note(sg,'div.suggest · question','No numbers. Ask how they trade.');k.hide();
-    await k.to(act,650);await k.click(act);k2.textContent='1';k3.textContent='1';c.style.opacity='0';c.style.transform='translateX(30px)';toast(s,'Added to Today in Outreach');
-    await k.w(2600);
-  },
-  async draft(s,k){
-    k.clear();const dt=$(s,'.dt'),w=$(s,'.warnbox'),sent=$(s,'.sent'),na=$(s,'.na'),s2=$(s,'.s2'),s3=$(s,'.s3'),dr=$(s,'.dr'),hist=$(s,'.hist');
-    $(s,'.ta').innerHTML='<span class="dt tc"></span>';const d2=$(s,'.dt');w.style.opacity='0';na.textContent='First DM';s2.className='chip on s2';s3.className='chip x s3';dr.textContent='Draft ready';hist.textContent='Warmed up Dec 5 · liked and replied to a post';$(s,'.lchecks').innerHTML='';
-    await k.type(d2,"Hi, noticed you've traded about $13M of HYPE options on Rysk over the last 90 days. What would make you try a new venue?",16);
-    runChecks(s);await k.to(w,650);k.mark(w,1);await k.note(w,'div.warning','Never quote their wallet back');k.hide();
-    d2.textContent='';w.style.opacity='0';$(s,'.lchecks').innerHTML='';
-    await k.type(d2,'gmgm, liked your take on vol into expiry. when a call settles, do you roll it the same day or sit in spot for a bit?',16);d2.classList.remove('tc');runChecks(s);
-    await k.w(500);await k.to(sent,650);await k.click(sent);
-    s2.className='chip g s2';s3.className='chip on s3';na.textContent='Nudge · day 6';dr.textContent='Waiting';hist.textContent='First DM sent today · warmed up Dec 5';await k.w(2400);
-  },
-  async comm(s,k){
-    k.clear();const st=$(s,'.st'),row=$(s,'.mv');
-    st.textContent='prospect';st.className='stg st';row.classList.remove('hl');
-    await k.w(400);await k.to(row.children[2]);k.mark(row.children[2],1);await k.note(row.children[2],'td · why now','Pulled from their latest news');k.hide();
-    await k.to(st,650);await k.click(st);st.textContent='contacted';st.className='stg st t1';row.classList.add('hl');toast(s,'Stage saved · call logged');await k.w(2000);row.classList.remove('hl');await k.w(800);
-  },
-  async ask(s,k){
-    k.clear();const qt=$(s,'.qt'),at=$(s,'.at'),ev=$(s,'.evals'),pe=$(s,'.ev'),box=$(s,'.box');
-    ev.innerHTML='<i></i>'.repeat(17);pe.textContent='0 of 17';pe.style.color='';at.innerHTML='';qt.textContent='Ask anything about growth…';qt.classList.add('muted');
-    await k.to(box,700);await k.click();qt.textContent='';qt.classList.remove('muted');qt.classList.add('tc');await k.type(qt,'Who was the biggest trader this week?',26);qt.classList.remove('tc');
-    await k.w(300);const w=document.createElement('s');at.appendChild(w);await k.type(w,'whale.hl held a $38M position.',22);
-    await k.to(w,650);k.mark(w,1);await k.note(w,'s · $38M','That was the whole week, not one person');k.hide();
-    at.innerHTML='';await k.type(at,"Biggest single trader: kestrel.hl, $2.4M across 11 trades. $38M is the week's total volume, all traders.",14);
-    const is=$$(ev,'i');for(let i=0;i<17;i++){is[i].classList.add('ok');pe.textContent=(i+1)+' of 17';await k.w(80)}pe.style.color='#047857';await k.w(2400);
-  },
-  async priv(s,k){
-    k.clear();const wa=$(s,'.wa'),wb=$(s,'.wb'),wm=$(s,'.wm'),rq=$(s,'.req');
-    [wa,wb,wm].forEach(e=>e.classList.remove('allow','deny'));rq.textContent='';
-    await k.type(rq,"set oslo.workspace = 'second'",22);await k.w(300);
-    wm.classList.add('allow');await k.w(450);wb.classList.add('allow');await k.w(450);
-    await k.to(wa,750);wa.classList.add('deny');k.mark(wa,1);await k.note(wa,'row-level security','The database says no, not the app');k.hide();
-    rq.textContent='';wb.classList.remove('allow');await k.type(rq,'no workspace → shared facts only',20);await k.w(2200);
-  },
-  async chan(s,k){
-    k.clear();const row=$(s,'.c0'),st=$(s,'.st0'),own=$(s,'.o0');
-    st.textContent='prospect';st.className='stg st0';own.textContent='Assign';own.className='own o0';row.classList.remove('hl');$$(s,'.ctx').forEach(m=>m.remove());
-    await k.w(400);await k.to(row.children[0]);await k.click();
-    const m=chanMenu(s,row,null);await k.w(500);const pick=$$(m,'div')[1];await k.to(pick,600);await k.click(pick);m.remove();
-    own.textContent='Alex';own.className='own set o0';row.classList.add('hl');k.mark(own,1);await k.note(own,'PIC · one per person','Shows on their card, everywhere');k.hide();
-    await k.to(st,650);await k.click(st);st.textContent='contacted';st.className='stg st0 t1';toast(s,"Stage saved · counts in this week's progress");await k.w(2200);row.classList.remove('hl');await k.w(600);
-  },
-  async health(s,k){
-    k.clear();const g=$(s,'.glog');g.innerHTML='';
-    for(const i of [0,1]){$(s,'.a'+i).textContent='5 days ago';const b=$(s,'.b'+i);b.className='tag r b'+i;b.textContent='stale';$(s,'.h'+i).classList.remove('hl')}
-    await k.w(500);const b0=$(s,'.b0');await k.to(b0);k.mark(b0,1);await k.note(b0,'freshness · 1 day','Job said green. The data said stale.');k.hide();
-    g.innerHTML='warehouse · oslo ids: <b>link failed (500)</b>\n';await k.w(700);
-    const l=document.createElement('span');g.appendChild(l);await k.type(l,'cannot affect row a second time → keep one row per wallet',18);await k.w(700);
-    const l2=document.createElement('i');g.appendChild(document.createTextNode('\n'));g.appendChild(l2);await k.type(l2,'re-run: 406 Rysk + 3,037 Derive traders linked',18);
-    for(const i of [0,1]){await k.w(350);$(s,'.a'+i).textContent='just now';const b=$(s,'.b'+i);b.className='tag g b'+i;b.textContent='on time';$(s,'.h'+i).classList.add('hl')}
-    toast(s,'No stale sources');await k.w(2600);
-  },
-  async ship(s,k){
-    k.clear();const ls=$$(s,'.log>div'),pr=$(s,'.pr'),mg=$(s,'.mg'),ask=$(s,'.ask');
-    ls.forEach(l=>l.classList.remove('on'));pr.className='tag pr';pr.textContent='Tests running';ask.textContent='';
-    for(const l of ls){await k.w(320);l.classList.add('on')}
-    await k.w(900);pr.className='tag g pr';pr.textContent='Tests pass';
-    await k.to(mg,750);k.mark(mg,1);await k.note(mg,'button · Merge','Main is live. Ask first.');k.hide();
-    await k.type(ask,'Owner: "merge"',30);await k.click(mg);pr.className='tag g pr';pr.textContent='Live on Render';await k.w(2600);
+ $('#operator-caption').textContent = caption;
+ for (const item of viewButtons) item.setAttribute('aria-pressed',String(item===button));
+};
+const handoffLink=$('#setupLink'), copyLink=$('#copyLink'), linkHelp=$('#linkHelp');
+if(location.protocol==='file:'){
+ $('#setupIntro').hidden=true;
+ $('#offlineIntro').hidden=false;
+}else{
+ if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+  $('#setupIntro').textContent='Paste this local link into Codex or Claude Code on this computer.';
+ }
+ handoffLink.textContent=new URL('./setup.md',location.href).href;
+ $('.install').hidden=false;
+ let clearFeedback;
+ copyLink.onclick=async()=>{
+  clearTimeout(clearFeedback);
+  try{
+   await navigator.clipboard.writeText(handoffLink.textContent);
+   copyLink.classList.add('copied');
+   linkHelp.textContent='Copied';
+  }catch{
+   const range=document.createRange();
+   range.selectNodeContents(handoffLink);
+   getSelection().removeAllRanges();
+   getSelection().addRange(range);
+   linkHelp.textContent='Link selected. Copy it manually.';
   }
-};
-
-/* what a stage looks like when the viewer takes over */
-const ready={
-  find(s){const d=$(s,'.drawer');$$(s,'.rt').forEach(r=>{if(r.closest('.legend'))return;if(/not found|retrying|unverified/.test(r.textContent))r.textContent='X ↗'})},
-  rank(s){for(let i=0;i<3;i++)$(s,'.v'+i).textContent=[.94,.97,1][i].toFixed(2);drawRank(s)},
-  trig(s){$$(s,'.tcard').forEach(x=>{if(x.style.opacity==='0'){x.hidden=true}})},
-  draft(s){const ta=$(s,'.ta');if(!ta.innerText.trim())ta.textContent='gmgm, liked your take on vol into expiry. when a call settles, do you roll it the same day or sit in spot for a bit?';$$(s,'.tc').forEach(e=>e.classList.remove('tc'));runChecks(s)},
-  ask(s){$$(s,'.tc').forEach(e=>e.classList.remove('tc'))},
-  chan(s){$$(s,'.ctx').forEach(m=>m.remove())},
-  health(s){$$(s,'.tc').forEach(e=>e.classList.remove('tc'))}
-};
-
-/* channel helpers: the right-click PIC menu and the PIC chip */
-function setOwn(o,n){o.textContent=n||'Assign';o.classList.toggle('set',!!n)}
-function chanMenu(s,row,e){const win=$(s,'.o'),r=win.getBoundingClientRect(),b=row.getBoundingClientRect(),cur=$(row,'.own').textContent;
-  const m=document.createElement('div');m.className='ctx';m.style.left=Math.min((e?e.clientX:b.left+b.width*.35)-r.left,r.width-218)+'px';m.style.top=Math.min((e?e.clientY:b.bottom)-r.top,r.height-150)+'px';
-  m.innerHTML=`<b>${esc($(row,'b').textContent)}</b>${['Sam','Alex','Kai'].map(n=>`<div data-m="${n}">${n===cur?'PIC: '+n:'Assign PIC: '+n}${n===cur?'<i>current</i>':''}</div>`).join('')}${cur!=='Assign'?'<div data-m="">Clear PIC</div>':''}<div style="color:#6b6a65">Add to # kols</div>`;win.appendChild(m);return m}
-/* interactions */
-const inter={
-  hero(s){s.addEventListener('click',e=>{const b=e.target.closest('.stb');if(!b)return;const name=b.dataset.n;STAR=STAR.includes(name)?STAR.filter(x=>x!==name):[...STAR,name];save();paintRails();syncStars()})},
-  find(s){
-    const bar=$(s,'.selbar'),upd=()=>{const n=$$(s,'.cb.on').length;$(s,'.selc').textContent=n+' selected';bar.classList.toggle('on',n>0);$(s,'.same').classList.toggle('off',n<2)};
-    s.addEventListener('click',e=>{
-      const cb=e.target.closest('.cb');if(cb){cb.classList.toggle('on');upd();return}
-      if(e.target.closest('.close')){$(s,'.drawer').classList.remove('on');return}
-      const rt=e.target.closest('.rt');if(rt&&!rt.closest('.legend')){const seq=['','c','v','bad','u'],curc=seq.find(c=>c&&rt.classList.contains(c))||'',nx=seq[(seq.indexOf(curc)+1)%seq.length];rt.classList.remove('c','v','bad','u');if(nx)rt.classList.add(nx);const routes=$$(s,'.routes .rt');$(s,'.rc').textContent=routes.some(r=>r.classList.contains('v'))?'Route confirmed':'';$(s,'.idn').textContent=routes.filter(r=>r.classList.contains('v')||r.classList.contains('c')).length+' routes';return}
-      if(e.target.closest('.clr')){$$(s,'.cb.on').forEach(c=>c.classList.remove('on'));upd();return}
-      if(e.target.closest('.same')){const sel=$$(s,'.cb.on').map(c=>c.parentNode);if(sel.length<2)return;const keep=sel[0];sel.slice(1).forEach(r=>r.remove());$(keep,'.sub').textContent='Person · '+sel.length+' wallets, confirmed by you';keep.classList.add('hl');$(keep,'.cb').classList.remove('on');upd();return}
-      const row=e.target.closest('.list>div');if(row&&!$(s,'.drawer').classList.contains('on')){$(s,'.drawer').classList.add('on')}
-    });upd();
-  },
-  rank(s){
-    const win=$(s,'.o');let menu=null;const close=()=>{menu&&menu.remove();menu=null};
-    const open=(row,x,y)=>{close();const n=row.dataset.n;menu=document.createElement('div');menu.className='ctx';const r=win.getBoundingClientRect();menu.style.left=Math.min(x-r.left,r.width-218)+'px';menu.style.top=Math.min(y-r.top,r.height-170)+'px';
-      menu.innerHTML=`<b>Add points to ${esc(n)}</b>${[['Replied to a post',10],['Follows us on X',5],['Met at an event',15],['Looks like a market maker',-20]].map(([l,v])=>`<div data-v="${v}">${l}<i class="${v<0?'n':''}">${v>0?'+':''}${v}</i></div>`).join('')}<div data-v="0">Reset<i class="n"></i></div>`;
-      menu.onclick=e=>{const d=e.target.closest('[data-v]');if(!d)return;const v=+d.dataset.v;PTS[n]=v===0?0:(PTS[n]||0)+v;close();drawRank(s);const nr=$(s,`.rk>div[data-n="${n}"]`);nr&&nr.classList.add('hl');setTimeout(()=>nr&&nr.classList.remove('hl'),900)};win.appendChild(menu)};
-    const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest('.rk>div')};
-    s.addEventListener('contextmenu',e=>{const row=at(e);if(!row)return;e.preventDefault();open(row,e.clientX,e.clientY)});
-    let lp;s.addEventListener('touchstart',e=>{const row=e.target.closest('.rk>div');if(!row)return;const t=e.touches[0];lp=setTimeout(()=>open(row,t.clientX,t.clientY),550)},{passive:true});s.addEventListener('touchend',()=>clearTimeout(lp));
-    s.addEventListener('click',e=>{if(menu&&!menu.contains(e.target))close();const row=at(e);if(row&&!menu){const r=row.getBoundingClientRect();open(row,r.left+r.width/2,r.bottom)}});
-  },
-  trig(s){
-    const fmt=v=>{const d=new Date(v+'T12:00:00');return isNaN(d)?v:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
-    const out=(card,msg)=>{card.style.opacity='0';card.style.transform='translateX(30px)';setTimeout(()=>{card.hidden=true},400);const k2=$(s,'.k2'),k3=$(s,'.k3');k2.textContent=+k2.textContent+1;toast(s,msg)};
-    s.addEventListener('click',e=>{const card=e.target.closest('.tcard');if(!card)return;
-      if(e.target.closest('.act')){out(card,'Added to Today in Outreach');$(s,'.k3').textContent=+$(s,'.k3').textContent+1}
-      else if(e.target.closest('.snz'))out(card,'Snoozed until tomorrow');
-      else if(e.target.closest('.dis'))out(card,'Dismissed · remembered')});
-    s.addEventListener('change',e=>{const inp=e.target.closest('.dpick');if(!inp||!inp.value)return;const card=inp.closest('.tcard'),name=$(card,'.lnk').textContent,av=$(card,'.av').outerHTML;
-      const sc=$(s,'.sched');sc.hidden=false;$(s,'.slist').insertAdjacentHTML('beforeend',`<div class="card">${av}<span><b>${esc(name)}</b><div class="muted" style="font-size:10px">Moves to Today in Outreach that morning</div></span><span class="tag g">Contact ${esc(fmt(inp.value))}</span></div>`);out(card,'Scheduled for '+fmt(inp.value))});
-  },
-  comm(s){const L=['prospect','contacted','in conversation','community'],T={prospect:'',contacted:'t1','in conversation':'t2',community:'t4'};let tm;
-    s.addEventListener('click',e=>{const p=e.target.closest('.stg');if(!p)return;const n=L[(L.indexOf(p.textContent)+(e.shiftKey?-1:1)+L.length)%L.length];p.textContent=n;p.className='stg '+T[n]+(p.classList.contains('st')?' st':'');clearTimeout(tm);tm=setTimeout(()=>toast(s,'Stage saved · '+n),900)})},
-  chan(s){const L=['prospect','contacted','in talks','integrating','live'],T={prospect:'',contacted:'t1','in talks':'t2',integrating:'t3',live:'t4'},TEAM=['Sam','Alex','Kai',''];let tm;
-    s.addEventListener('click',e=>{$$(s,'.ctx').forEach(m=>{if(!m.contains(e.target))m.remove()});
-      const p=e.target.closest('.stg');if(p){const n=L[(L.indexOf(p.textContent)+(e.shiftKey?-1:1)+L.length)%L.length];p.textContent=n;p.className=p.className.replace(/ ?t\d/g,'')+(T[n]?' '+T[n]:'');clearTimeout(tm);tm=setTimeout(()=>toast(s,'Stage saved · '+n),700);return}
-      const o=e.target.closest('.own');if(o){const n=TEAM[(TEAM.indexOf(o.textContent==='Assign'?'':o.textContent)+1)%TEAM.length];setOwn(o,n);toast(s,n?'PIC: '+n:'PIC cleared')}});
-    s.addEventListener('contextmenu',e=>{const row=e.target.closest('tbody tr');if(!row)return;e.preventDefault();$$(s,'.ctx').forEach(m=>m.remove());const m=chanMenu(s,row,e);
-      m.onclick=ev=>{const d=ev.target.closest('[data-m]');if(!d)return;setOwn($(row,'.own'),d.dataset.m);toast(s,d.dataset.m?'PIC: '+d.dataset.m:'PIC cleared');m.remove()}})},
-  draft(s){const ta=$(s,'.ta');ta.contentEditable='true';ta.addEventListener('input',()=>runChecks(s));
-    s.addEventListener('click',e=>{if(e.target.closest('.sent')&&runChecks(s)){$(s,'.s2').className='chip g s2';$(s,'.s3').className='chip on s3';$(s,'.na').textContent='Nudge · day 6';$(s,'.dr').textContent='Waiting';$(s,'.hist').textContent='First DM sent today · warmed up Dec 5'}})}
-};
-/* stars on the hero's group cards */
-function syncStars(){$$(document,'[data-demo="hero"] .grp .card').forEach(c=>{const n=$(c,'h4').textContent;let b=$(c,'.stb');if(!b){b=document.createElement('span');b.className='stb';b.dataset.n=n;b.title='Star';c.appendChild(b)}b.classList.toggle('on',STAR.includes(n));b.textContent=STAR.includes(n)?'★':'☆'})}
-syncStars();
-/* workspace switcher, in every window */
-document.addEventListener('click',e=>{
-  const old=document.querySelector('.wsmenu');
-  const br=e.target.closest('.o .brand');
-  const pick=e.target.closest('.wsmenu [data-ws]');
-  if(pick){WS=pick.dataset.ws;save();paintRails();const st=pick.closest('[data-demo]');st&&toast(st,`Switched to ${WS} · shared facts, its own notes`);old&&old.remove();return}
-  if(old&&!old.contains(e.target))old.remove();
-  if(br&&!old){const m=document.createElement('div');m.className='wsmenu';m.innerHTML=WSS.map(([n,d])=>`<div data-ws="${esc(n)}" class="${n===WS?'cur':''}">${n===WS?'✓ ':''}${esc(n)}<small>${esc(d)}</small></div>`).join('')+'<div style="color:#6b6a65">+ New workspace<small>Pick your assets and chains</small></div>';br.closest('.o').appendChild(m)}
-});
-
-$$(document,'[data-demo]').forEach(s=>{
-  const k=kit(s),name=s.dataset.demo,run=demos[name];let vis=false,busy=false;
-  const go=async()=>{if(busy||k.user)return;busy=true;try{do{await run(s,k)}while(!RM&&vis&&!k.user)}catch(e){if(e!==STOP)console.error(e)}busy=false};
-  const takeOver=e=>{if(k.user||!e.isTrusted)return;k.user=true;s.classList.add('user');k.clear();ready[name]&&ready[name](s)};
-  ['pointerdown','contextmenu','focusin','keydown'].forEach(ev=>s.addEventListener(ev,takeOver,true));
-  inter[name]&&inter[name](s);
-  const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis)go()},{threshold:.35});io.observe(s);
-});
-
-const links=$$(document,'.toc a[href^="#"]').filter(a=>a.getAttribute('href')!=='#top');
-const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-30% 0px -60% 0px'});
-links.forEach(a=>{const t=document.querySelector(a.getAttribute('href'));t&&so.observe(t)});
+  clearFeedback=setTimeout(()=>{copyLink.classList.remove('copied');linkHelp.textContent=''},2200);
+ };
+}
+{
+const minimum=$('#minimum'), decision=$('#decision');
+const fill={id:'example-btc-1',usd:200000}, alerts=new Set();
+function testFill(repeated){
+ if(!repeated) alerts.clear();
+ const threshold=Number(minimum.value);
+ $('#limitText').textContent='$'+threshold.toLocaleString('en-US');
+ const pass=fill.usd>=threshold;
+ const duplicate=alerts.has(fill.id);
+ if(pass) alerts.add(fill.id);
+ decision.style.color=pass?'var(--mint)':'var(--soft)';
+ decision.textContent=!pass?'Below the minimum. No alert.':duplicate?'Same event ID. The original alert stays and no duplicate is added.':'Matches · One example alert in # Trades.';
+}
+minimum.oninput=()=>testFill(false);
+$('#retry').onclick=()=>testFill(true);
+testFill(false);
+const accounts=[['North',17,3,2],['Harbor',4,26,1],['Cove',9,12,4]];
+const models=[
+ ['Perps exchange','First filled trade','Trading on separate days favors consistent traders over one large order.','trading days'],
+ ['Lending market','First borrow','Days with an outstanding loan show sustained borrowing. Check repayment and risk separately.','borrowing days'],
+ ['Options vault','First vault deposit','Repeated participation across weekly cycles matters more than a one-time deposit.','weekly cycles']
+];
+const choices=[...document.querySelectorAll('#products button')];
+function compare(i){
+ const [name,event,why,unit]=models[i];
+ choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+ const sorted=accounts.slice().sort((a,b)=>b[i+1]-a[i+1]);
+ $('#priority').innerHTML=`<h3>${name} · ${event}</h3><p>${why}</p>`+sorted.map((a,j)=>`<div class="miniLine"><b>${j+1}. ${a[0]}</b><span>${a[i+1]} ${a[i+1]===1?unit.slice(0,-1):unit}</span></div>`).join('');
+}
+choices.forEach((b,i)=>b.onclick=()=>compare(i));
+compare(0);
+document.querySelectorAll('.chapters a').forEach(a=>a.addEventListener('click',()=>{
+ a.closest('details').open=false;
+}));
 }
 
+const links=[...document.querySelectorAll('.toc a')];
+function currentChapter(){
+ const end=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+ const selected=links.find(a=>a.hash===location.hash);
+ const targetTop=selected ? $(selected.hash).getBoundingClientRect().top : -1;
+ const active=end ? (targetTop>=0 && targetTop<innerHeight ? selected : links.at(-1)) :
+ links.filter(a=>$(a.hash).getBoundingClientRect().top<=130).pop() || links[0];
+ if(active && !active.hasAttribute('aria-current')){
+  const rail=active.parentElement;
+  if(active.offsetTop<rail.scrollTop || active.offsetTop+active.offsetHeight>rail.scrollTop+rail.clientHeight)rail.scrollTop=active.offsetTop-rail.clientHeight/2;
+ }
+ for (const a of links) {
+  a.classList.toggle('on',a===active);
+  if(a===active)a.setAttribute('aria-current','location');
+  else a.removeAttribute('aria-current');
+ }
+}
+addEventListener('scroll',currentChapter,{passive:true});
+addEventListener('resize',currentChapter);
+addEventListener('hashchange',currentChapter);
+currentChapter();
 </script>
-
-</body></html>
+</body>
+</html>

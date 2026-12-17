@@ -1,43 +1,13 @@
-# Design: how Oslo looks
+# The Oslo starting point
 
-Read this before adding a screen, a widget or a list, and before taking screenshots to show anyone.
-Oslo should look like one product for every team that installs it.
+Ship the same browser app from `app/public` to each new team. The first run asks for the workspace name, type of crypto product, activation and pipeline. A separate fictional Hyperliquid workspace demonstrates the same components. Reopen existing teams in place.
 
-## Layout (like Slack)
-- **Left sidebar:** the workspace name at the top (click to switch workspaces), then **Goals**, **Groups** with
-  counts, **Data** (Connectors, Connect my protocol), the team at the bottom. Hidden on phones, where the top bar
-  keeps the workspace switcher.
-- The Hyperliquid workspace opens the same example as the article. Keep the public snapshot, simulated wallet and synthetic rankings separate.
-- A new team workspace opens a name and goal picker, followed by optional connector pins. Home includes the setup steps, recent wallets and contacts. The sidebar stays text-only.
-- **Wallet rankings** shows the current goal, its question, its rule, the counts (eligible · unknown · excluded), the top five
-  with the evidence behind each, then the home widgets.
-- **Right panel:** opens over the page for a wallet card, a group, or a connector. Never a new page.
+## Layout
 
-## One row for every person
-Name, value, fit, stage. The sub line is `@handle · short wallet` or the evidence in one line ("Last fill 45 days
-ago · Deposit on Aave, $149k, 2 days ago"). No status tags in rows; everything else (PIC, routes, coverage, history,
-notes) lives in the card. Columns line up. Right-click a row (or tap its stage) for stage, PIC, add, archive.
+- Keep the sidebar narrow, text-only and free of brand logos. Put the workspace switcher first, then Home, Set up Oslo and Explore. Channels use a colored hash, a label and a count. Audiences contains Contacts, Outreach and Reports. Keep the agent, backend, team and display controls within reach.
+- Keep the charcoal canvas, slightly lighter panels, white type, subtle gray dividers and single yellow selection. Mint shows completed steps. Blue and lavender distinguish selected factors. Use the tokens in `public/pop.css`. Keep keyboard focus visible and label status in words.
+- Use one progress bar and six expandable steps. Count a connection only when the app reads evidence. The sample banner must stay visible. On phones, collapse navigation behind the menu and preserve useful controls without horizontal page overflow.
+- Use the same profile, owner and pipeline everywhere. A row shows the name, fit, value and stage. Distinguish activity on your protocol from outside activity. Click for details and provide an accessible way to edit the owner and stage. Avoid implying a public wallet is a verified person.
+- Offer editable channels, ordering, groups, display theme and stages after setup. Keep existing settings across restarts. A channel is a filtered workspace view. It does not send Slack or Discord messages.
 
-## The wallet card
-Summary (stage, PIC, holds) → **Where they stand** (each goal: status, rank, score parts, reasons with dates, rule) →
-activity → coverage → holdings. A goal Oslo couldn't check says **Unknown**, never "no activity".
-
-## Look
-- Dark and light follow the system. Colours are tokens in `app/public/style.css` (`--bg`, `--card`, `--ink`,
-  `--muted`, `--line`, `--soft`, `--accent`, `--good`, `--warn`); never hard-code a colour in a new screen.
-- System sans (Inter if present), 13–14px body, 15px card titles. Rounded 8–14px. Quiet borders, no shadows on rows.
-- Wallet rows use initials or an anonymous wallet icon. Protocol and chain marks sit next to their activity and groups.
-- Use `app/public/marks.js` and `app/public/logos/` for protocol assets.
-- Numbers: `$175k`, `$2.2M`, `83` (fit), dates `Oct 30` or `2 days ago`.
-
-## Make it yours
-Product name, labels, team and stages come from `oslo.config.yaml` (and `app/config` presets). A team's workspace
-shows its own name and protocol marks, not the example's. The examples are labelled `· Synthetic data` and say
-they're unaffiliated with the protocol they imitate.
-
-## Showing Oslo to people (pages, decks, posts)
-- **Only real screens.** Take screenshots of the running app; don't draw mock windows of screens Oslo doesn't have.
-- **No backend in visuals:** no settings, health internals, keys, logs, terminals or localhost URLs.
-- App screenshots use the synthetic datasets. The public walkthrough can show independently sourced profiles with dated attribution and transaction links. Keep private workspace contacts and their data out of public materials.
-- Good first screenshot: the sidebar, one goal's top five, and one wallet card open with a stage and PIC set.
-- Lead with a few sentences on what it does and how to use it, then the real interface (like Benji Taylor's pages).
+For each UI change check both a blank installation and the fictional example, desktop and phone. Recheck viewer access and keyboard navigation. Use only the fictional example for public screenshots.

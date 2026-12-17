@@ -190,6 +190,20 @@ begin
         and prior.event_id <> new.event_id and prior.at <= new.at
     )
     on conflict (workspace_id, venue, wallet_id) do nothing;
+  -- For a crypto team a new activation enters the CRM once. Preserve imported stages,
+  -- owners and opt-outs. Never infer a real name, address link or permission to contact.
+  if found and exists(select 1 from oslo.settings where workspace_id=rule.workspace_id
+        and key='home:layout' and value->'setup'->>'sector'='crypto')
+      and not exists(select 1 from oslo.contacts c where c.workspace_id=rule.workspace_id
+        and new.wallet_id=any(c.wallets)) then
+    insert into oslo.contacts(workspace_id,id,wallets,stage,added_from,source)
+      values(rule.workspace_id,'event-'||md5(new.wallet_id),array[new.wallet_id],'activated','first-use',new.venue)
+      on conflict do nothing;
+    if found then
+      insert into oslo.stage_events(workspace_id,contact_id,to_stage,by)
+        values(rule.workspace_id,'event-'||md5(new.wallet_id),'activated','protocol');
+    end if;
+  end if;
   return new;
 end $$;
 

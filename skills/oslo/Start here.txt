@@ -1,0 +1,5 @@
+Oslo for crypto teams
+
+Open the extracted oslo folder in a local coding agent with terminal access, such as Codex or Claude Code. Select SKILL.md for setup. The agent needs Node.js 20+ and npm.
+
+Choose local storage for a private trial or a hosted workspace for your team. Your agent will check the workspace, guide you through a contact preview and help verify a protocol event. You decide which data to import. Enter credentials in your local secret store, never in chat.

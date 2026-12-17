@@ -10,7 +10,7 @@ export async function openDb(opts = {}) {
   if (url) {
     const pg = (await import('pg')).default;
     const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-    const pool = new pg.Pool({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false }, max: 5 });
+    const pool = new pg.Pool({ connectionString: url, ssl: local ? false : { rejectUnauthorized: true }, max: 5 });
     const run = async (sql, params) => {
       const c = await pool.connect();
       try { await c.query("select set_config('oslo.workspace', $1, false)", [WS]); return await c.query(sql, params); }

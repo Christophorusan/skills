@@ -4,10 +4,10 @@
 
 In your protocol workspace, open **Triggers** and enter your protocol ID and the first action you want to track, such as `mori` and `trade`, or `aave` and `deposit`. Import available history before enabling the rule. The event names must match your connector.
 
-From that point on, Oslo saves one **New users** record per wallet and protocol when it sees a qualifying event and has no earlier matching activity on file. The record includes the actual action, time and source. A wallet can be reviewed or added as a contact with the existing workflow. Pause the trigger to stop saving new records.
+From that point on, Oslo saves one **New users** record per wallet and protocol when it sees a qualifying event and has no earlier matching activity on file. The record includes the actual action, time and source. In the crypto workspace, a qualifying new record creates an anonymous contact at Activated or matches the exact ID on an existing contact. An existing owner, opt-out and manually assigned stage stay intact. Pause the trigger to stop saving new records.
 
 - Scheduled connectors and event CSV imports use the same rule.
-- For a live feed, set `OSLO_PROTOCOL_EVENTS_KEY` to a random secret of at least 24 characters in the server environment. Configure your protocol backend or indexer to send confirmed events to `POST /api/protocol-events` with `Authorization: Bearer <secret>` and a JSON body. For a remote sender, use a local worker or a private deployment. Keep the dashboard private. The setup card shows **Event received** after a matching webhook reaches Oslo. Check `lastWebhook` for the event timestamp.
+- For a live feed, set `OSLO_PROTOCOL_EVENTS_KEY` to a random secret of at least 24 characters in the server environment. Configure your protocol backend or indexer to send confirmed events to `POST /api/protocol-events` with `Authorization: Bearer <secret>` and a JSON body. For a remote sender, use a local worker or a private deployment. Keep the dashboard private. Verify the matching event in the setup guide and check its source and timestamp in the profile. A historical import alone does not establish a live connection.
 - Send `{"events":[{"id":"tx-hash:log-index","wallet":"<wallet address>","venue":"mori","kind":"trade","at":"<event time in ISO 8601>","asset":"HYPE"}]}`. Keep the same event ID when retrying. Use the user wallet from the event, such as the deposit beneficiary, and send batches of at most 100 events.
 
 ### Wallet connection alerts

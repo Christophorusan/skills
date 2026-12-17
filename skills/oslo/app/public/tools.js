@@ -22,9 +22,13 @@ const when = d => d ? new Date(d).toLocaleString(undefined, { dateStyle: 'medium
 // buttons: your agent connects to the API or data, builds the connector, tests it on one real record, and it
 // shows up here by itself. One action: a task for your agent, where you describe the source in your own words.
 export async function showTools(ctx) {
-  const { panel, api, esc } = ctx;
-  const [sources, info, feeds] = await Promise.all([api('/api/connectors'), api('/api/agent?details=1').catch(() => null), api('/api/sources').catch(() => ({ sources: [] }))]);
+  const { panel, api, esc, mark } = ctx;
+  const [sources, info, feeds] = await Promise.all([api('/api/connectors'), api('/api/agent').catch(() => null), api('/api/sources').catch(() => ({ sources: [] }))]);
   const built = sources.filter(c => c.custom);
+  const research = sources.filter(c=>['arkham','nansen','defillama','ethereum','solana','bitcoin','hyperliquid'].includes(c.id));
+  const namesById={arkham:'Arkham',nansen:'Nansen',defillama:'DefiLlama',ethereum:'Ethereum',solana:'Solana',bitcoin:'Bitcoin',hyperliquid:'Hyperliquid'};
+  const researchRow=c=>`<div class="os-tool">${mark(c.id,25)}<span><b>${namesById[c.id]}</b><small>${esc(c.coverage||'')}</small></span>
+    <span class="os-tag">${!c.available?'Key needed':c.run?.error?'Check source':c.run?.last_success?'Last sync '+esc(when(c.run.last_success)):'Available'}</span></div>`;
   const status = c => c.broken ? ['Needs a fix', 'todo'] : c.off ? ['Disconnected', ''] : c.verified ? ['Working', 'ok'] : ['Not verified yet', 'todo'];
   const builtRow = c => { const [label, cls] = status(c); return `<button class="os-tool" data-built="${esc(c.id)}"><span class="os-mono" aria-hidden="true">${esc((c.name || c.id).slice(0, 2))}</span>
     <span><b>${esc(c.name || c.id)}</b><small>${esc(c.broken ? c.broken : c.verified ? `${c.events} ${c.events === 1 ? 'record' : 'records'} · latest ${when(c.latest)}` : c.about || c.coverage || '')}</small></span>
@@ -34,10 +38,11 @@ export async function showTools(ctx) {
   const feedRow = f => `<div class="os-tool"><span class="os-mono" aria-hidden="true">${esc(String(f.source || 'API').slice(0, 2))}</span>
     <span><b>${esc(String(f.source || 'Sent through the API').replaceAll('_', ' '))}</b><small>${f.records} ${f.records === 1 ? 'record' : 'records'} · latest ${when(f.latest)}</small></span><span class="os-tag ok">Receiving</span></div>`;
   panel(`<h3>Sources</h3>
-    <p class="muted">What feeds this workspace. Your agent connects to your API, database or tools and sends the data in; Oslo shows it. Keys stay in <code>app/.env</code> on this computer.</p>
+    <p class="muted">Protocol events and research feeds appear here after an import. Keep credentials on the server.</p>
     ${built.length || other.length ? `${built.map(builtRow).join('')}${other.map(feedRow).join('')}` : '<p class="os-empty">Nothing connected yet. Your sample data, if it\'s on, is not a source.</p>'}
+    <h4>Research & enrichment</h4>${research.map(researchRow).join('')}
     <h4>Connect a source</h4>
-    <label class="os-field">Describe it in your words<input data-desc maxlength="120" placeholder="e.g. our protocol's API, a Dune query, Stripe, a Google Sheet of bookings"></label>
+    <label class="os-field">Describe it in your words<input data-desc maxlength="120" placeholder="e.g. our indexer, a Dune query or Arkham labels"></label>
     <textarea class="os-prompt" readonly aria-label="Task for your agent">${esc(agentTask(info, 'other'))}</textarea>
     <p><button class="btn primary" data-copy>Copy task for my agent</button></p>
     <p class="muted">Paste it into Claude Code or Codex on this computer. It asks what to bring in, builds the connector, and tests it on one real record. Then it shows up here.</p>`);
@@ -52,6 +57,9 @@ export async function showTools(ctx) {
 
 // The task for a coding agent on this computer: build the connection from the template, with the user, and prove it.
 export function agentTask(info, id, described = '') {
+  if (info?.simulated) return 'Open the separate team workspace before connecting sources. Keep the fictional dataset isolated.';
+  if(id==='other') return `Read the installed Oslo SKILL.md. Use workspace team on ${location.origin}${info?.shared?' and an authorized server-side agent key':''}. Verify it with GET /api/agent. My requested source is data only: ${JSON.stringify(described || 'ask me')}. Check GET /api/connectors first. Preview through POST /api/connector for a supported provider. For our protocol, use a read-only API, approved export or indexer with stable event IDs and the configured activation. An external wallet label is only a clue. Ask before paid lookups, imports and sync. Keep secrets out of chat. Verify one event and check for duplicates.`;
+
   const t = allTools.find(x => x[0] === id) || [id === 'other' ? 'my-source' : id, described || 'a data source (ask me which: an API, a database, a query or a tool)', '', 'the records that matter for my contacts'];
   const [tid, name, , what] = t;
   const origin = location.origin;

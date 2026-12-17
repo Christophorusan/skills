@@ -101,7 +101,7 @@ const questions = {
   crossover: 'Who could we review for Solana crossover?'
 };
 // This view runs in both the installed workspace and the public article.
-export function mountExample(tour, { profile, initialGoal = 'exposure', connection = false, onBack } = {}) {
+export function mountExample(tour, { profile, hyperliquidOnly = false, initialGoal = 'exposure', connection = false, onBack } = {}) {
   tour.innerHTML = `
   <div class="tour-top">
     <h2 id="public-profile-title">A Hyperliquid example</h2>
@@ -176,7 +176,14 @@ export function mountExample(tour, { profile, initialGoal = 'exposure', connecti
     img.alt = '';
     return img;
   }
-  const people = profiles.map(profile => {
+  const shown = hyperliquidOnly ? profiles.filter(p => ['kirby','nmtd','bizyugo'].includes(p.id)) : profiles;
+  if (hyperliquidOnly) {
+    tour.querySelector('[data-try]').hidden = true;
+    tour.querySelector('[data-goal-choice="crossover"]').hidden = true;
+    tour.querySelector('.tour-top h2').textContent = 'Hyperliquid · Public profiles';
+    tour.querySelector('.tour-caption').textContent = 'Public records collected 15 Dec 2026. Open the evidence for sources.';
+  }
+  const people = shown.map(profile => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tour-person';

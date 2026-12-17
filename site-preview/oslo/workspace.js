@@ -12,7 +12,7 @@ const sampleChannels = [
   ['active', 'Active traders'], ['exposure', 'HYPE exposure'], ['crossover', 'Solana research']
 ];
 const liveChannels = [
-  ['unassigned', 'Needs an owner'], ['trades', 'Recent trades'], ['deposits', 'Recent deposits']
+  ['unassigned', 'Needs an owner'], ['trades', 'Trades'], ['deposits', 'Deposits']
 ];
 const widgetNames = { contacts:'Contacts', next:'Next steps', people:'Profiles', arrivals:'New users', clock:'World clock' };
 const widgetHelp = { contacts:'See your imported contacts and their stage.', next:'Review one suggestion at a time.', people:'Open profiles and check their activity.', arrivals:'See wallets as they arrive.', clock:'Check local time for your team.' };
@@ -37,7 +37,7 @@ export function mountWorkspace(root, actions = {}) {
   const person = sector ? sector.person : track === 'wallets' ? 'wallet' : 'customer';
   // Laid out like Oslo Mori: Explore up top, Audiences (Contacts, Outreach, Reports), and a Backend page for the
   // plumbing (what's working, data, agent, activity). Sections with tabs keep each page short.
-  const SECTIONS = { outreach:[['outreachlist','People'],['followups','Follow-ups'],['leads','Find new leads']], reports:[['week','This week']],
+  const SECTIONS = { outreach:[['outreachlist',actions.paper?'Team shortlist':'People'],['followups','Follow-ups'],['leads','Find new leads']], reports:[['week','This week']],
     backend:[['working',"What's working"],['data','Data & agent']], explore:[['signals','Feed']], guide:[['guide','Setup']] };
   const PAGES = Object.keys(SECTIONS);
   const sectionOf = id => PAGES.find(k => SECTIONS[k].some(([t]) => t === id));
@@ -72,7 +72,10 @@ export function mountWorkspace(root, actions = {}) {
   };
   const members = c => c.filter === 'group' ? { length: actions.groupCount?.(c.ids[0]) ?? 0 } : rows.filter(p => c.filter === 'manual' ? c.ids.includes(p.id) : match(p,c.filter));
   const jump = (id, text, cls = '', attr = '') => `<button type="button" class="${cls}" data-os="${escape(id)}" ${attr}>${text}</button>`;
-  const nav = (id,text,n) => jump(id,`<span>${text}</span>${n == null ? '' : `<small>${n}</small>`}`,'os-navitem', page === id ? 'aria-current="page"' : '');
+  // Protocol-scale totals are illustrative. Interactive rows are the team's shortlist.
+  const demoBadges = { contacts:'2.05M', arrivals:'36.2k', trades:'183k', deposits:'57.8k', unassigned:'1.2k', 'competitor-fees':null, 'perp-dex-comparison':null };
+  const badge = (id,n) => actions.paper && Object.hasOwn(demoBadges,id) ? demoBadges[id] : n;
+  const nav = (id,text,n) => jump(id,`<span>${text}</span>${badge(id,n) == null ? '' : `<small>${badge(id,n)}</small>`}`,'os-navitem', page === id ? 'aria-current="page"' : '');
   const plus = () => jump('create','+','os-plus','aria-label="Create channel" title="Create channel"');
   let name = prefs.setup?.name || actions.name || 'Hyperliquid';
   const open = () => root.querySelector('.os-main');
@@ -162,7 +165,7 @@ export function mountWorkspace(root, actions = {}) {
     const count = id==='contacts' ? state.contacts.length : id==='people' ? rows.length : c ? members(c).length : null;
     const title = !sample && id === 'people' ? 'Recent users' : widgetTitle(id);
     return `<section class="os-tile os-${id==='people' ? 'tall' : id==='next' ? 'next' : 'normal'}">
-      <div class="os-tit">${count!=null ? jump(id,escape(title)+' <span>'+count+'</span>','os-title-link') : escape(title)}
+      <div class="os-tit">${count!=null ? jump(id,escape(title)+' <span>'+badge(id,count)+'</span>','os-title-link') : escape(title)}
       ${id==='next' ? '<span class="os-logic" title="Based on matching activity and unassigned users">Rule-based</span>' : ''}
       ${jump('edit:'+id,'···','os-more',`aria-label="Manage ${escape(title)}"`)}</div>
       ${body}${count>6 ? jump(id,'View all →','os-link') : ''}</section>`;
@@ -255,7 +258,7 @@ export function mountWorkspace(root, actions = {}) {
     const c = channel(page);
     if (page === 'contacts' && !sample) {
       // Like Clay or Mori: Groups sort your contacts by what they do; All contacts is the full list.
-      const tabs = state.contacts.length ? `<div class="os-tabs">${[['groups','Groups'],['all','All contacts']].map(([id,t])=>jump('ctab:'+id,t,'os-tab'+(contactsTab===id?' on':''),contactsTab===id?'aria-current="true"':'')).join('')}</div>` : '';
+      const tabs = state.contacts.length ? `<div class="os-tabs">${[['groups','Groups'],['all',actions.paper?'Team shortlist':'All contacts']].map(([id,t])=>jump('ctab:'+id,t,'os-tab'+(contactsTab===id?' on':''),contactsTab===id?'aria-current="true"':'')).join('')}</div>` : '';
       const viewed = state.contacts.length;
       main.innerHTML = header('Contacts',jump('agentTask:contacts','Bring in contacts with my agent','os-primary')+pin('contacts'))+
         `<div class="os-content">${tabs}${viewed ? `<div data-view>${empty('Loading…')}</div>` : list(contactList(),'contacts')}${back()}</div>`;
@@ -285,7 +288,7 @@ export function mountWorkspace(root, actions = {}) {
       const title = c ? '# '+c.name : sample ? 'Profiles' : peopleLabel;
       const ruleName = c && (builtins.find(([id])=>id===c.filter)?.[1] || ({manual:'Selected people',assigned:'Has an owner',all:'Everyone',first:firstLabel})[c.filter]);
       main.innerHTML = header(title,(custom ? jump('rename','Edit','os-link') : '')+pin(page))+
-        `<div class="os-content"><p class="os-hint">${ruleName ? escape(ruleName)+' · ' : ''}${set.length} ${sample?(set.length===1?'profile':'profiles')+' · Dec 15, 2026':(set.length===1?'person':'people')+' · latest 50 with activity'}</p>
+        `<div class="os-content"><p class="os-hint">${ruleName ? escape(ruleName)+' · ' : ''}${actions.paper?'Team shortlist · ':''}${set.length} ${sample?(set.length===1?'profile':'profiles')+' · Dec 15, 2026':(set.length===1?'person':'people')+' · latest 50 with activity'}</p>
         <div class="os-options">${list(set,c?.filter)}</div>${back()}</div>`;
     } else {
       main.innerHTML = home();

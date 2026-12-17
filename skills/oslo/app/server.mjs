@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { accessConfig, accessService, permit } from './lib/access.mjs';
 import { openDb } from './lib/db.mjs';
 import { WS } from './lib/env.mjs';
 import { importContacts } from './lib/contacts-import.mjs';
@@ -13,6 +14,7 @@ import { resolvePeople, personCard, addContact } from './lib/people.mjs';
 import { catalogue, loadWidget, getLayout, saveLayout, DEFAULT_LAYOUT } from './lib/widgets.mjs';
 import { loadFacts, evaluate, groupRows, protocolOf } from './lib/goals.mjs';
 import { matchesAsset } from './lib/connectors/hyperliquid.mjs';
+import { seedPaper, marketSnapshot } from './fixtures/paper.mjs';
 import { loadHyperliquidExample } from './fixtures/hyperliquid.mjs';
 import { connectorService } from './lib/connectors/service.mjs';
 import { authorizeProtocolEvents, firstUseStatus, ingestProtocolEvents, recentUsers, saveFirstUseRule } from './lib/first-use.mjs';
@@ -21,6 +23,10 @@ import { SECTORS, sectorOf } from './public/sectors.js';
 import { guideStatus, suggestGroups, alertsFeed, signalsFeed, ALERTS } from './lib/guide.mjs';
 import { FACTORS } from './lib/workspace-views.mjs';
 
+const access = accessConfig();
+// The launcher and shared servers have a single product. Raw server.mjs also
+// supports older toolkit installations which use the ranking fixtures directly.
+const cryptoOnly = process.env.OSLO_EDITION === 'crypto' || access.shared;
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const SCHEMA = fs.readFileSync(new URL('../references/schema.sql', import.meta.url), 'utf8');
 const HOST = process.env.OSLO_HOST || '127.0.0.1';          // local mode stays on this computer
@@ -42,18 +48,29 @@ const lendingDir = process.env.OSLO_LENDING_DIR || (process.env.OSLO_DEMO_DIR ? 
 if (new Set([demoDir, lendingDir, process.env.OSLO_DATA_DIR || path.join(ROOT,'.oslo-data')].map(d => path.resolve(d))).size !== 3)
   throw new Error('Oslo workspaces need separate data directories.');
 const W = {
-  demo: await workspace('demo', demoDir, 'hyperliquid', true),
-  lending: await workspace('lending', lendingDir, 'lending', true),
+  ...(cryptoOnly ? {} : {
+    demo: await workspace('demo', demoDir, 'hyperliquid', true),
+    lending: await workspace('lending', lendingDir, 'lending', true),
+  }),
   team: await workspace('team', process.env.OSLO_DATA_DIR, process.env.OSLO_PRESET || (process.env.OSLO_CONFIG || fs.existsSync(path.join(ROOT, 'oslo.config.yaml')) ? undefined : 'my-protocol'), false),
 };
 // A sector's starting stages apply until the team writes its own "stages:" in oslo.config.yaml (the agent's job).
 // Stages that contacts already use are always kept, so a sector change never strands anyone.
+let paper;
+async function paperWorkspace() {
+  // Local memory only. Independent of DATABASE_URL and all real workspace files.
+  const w = await workspace('paper', 'memory://', 'my-protocol', false);
+  w.connectors = connectorService({ db:w.db, demo:true });
+  await seedPaper(w);
+  return w;
+}
 async function applySectorStages(w) {
   if (w.demo || w.config._ownStages) return;
-  const sector = sectorOf((await getHome(w))?.setup?.sector);
+  const sector = sectorOf((await getHome(w))?.setup?.sector || (cryptoOnly ? 'crypto' : undefined));
   if (!sector) return;
   const used = (await w.db.query('select distinct stage from oslo.contacts where workspace_id = $1 and stage is not null', [WS])).rows.map(r => r.stage);
-  const stages = [...sector.stages.filter(x => x !== 'excluded'), ...used.filter(x => !sector.stages.includes(x) && x !== 'excluded'), 'excluded'];
+  const base=(await getSettings(w))['guide:stages'] || sector.stages;
+  const stages = [...base.filter(x => x !== 'excluded'), ...used.filter(x => !base.includes(x) && x !== 'excluded'), 'excluded'];
   w.config.stages = stages;
 }
 const setSetting = (w, key, value) => w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,$2,$3) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, key, JSON.stringify(value)]);
@@ -109,6 +126,8 @@ async function widgetData(w, id, settings = {}) {
 
 async function contactAction(w, b) {
   const by = b.by || 'you';
+  if (access.shared && w.id==='team' && b.action==='pic' && b.value && !(await auth.assignees()).includes(b.value))
+    throw err(400,'Choose a teammate who has joined.');
   let id = b.key;
   if (!id) throw err(400, 'key required');
   if (b.action === 'add' || ((b.action === 'stage' || b.action === 'pic') && /^[xw]:/.test(id))) id = await addContact(w.db, id, by, b.from);
@@ -149,15 +168,23 @@ async function protocolStatus(db, includeUsers) {
   return status;
 }
 const getHome = async w => (await w.db.query("select value from oslo.settings where workspace_id = $1 and key = 'home:layout'", [WS])).rows[0]?.value || null;
+const auth = await accessService(W.team.db, access);
+const assignable = w => access.shared && w.id==='team' ? auth.assignees() : w.config.team;
 const routes = {
+  'GET /api/session': (w,b,u,req) => req.user,
+  'POST /api/login': (w,b,u,req,res) => auth.login(b.action,b,req,res),
+  'GET /api/team': (w,b,u,req) => auth.team(req.user),
+  'POST /api/team': (w,b,u,req) => auth.team(req.user,b),
   'POST /api/contacts/import': async (w,b) => {
     if (w.demo) throw err(400, 'Use your own workspace to import contacts.');
     if (!['preview','import'].includes(b.action) || typeof b.csv !== 'string') throw err(400, 'Choose a CSV and preview or import it.');
-    return importContacts(w.db, w.config, b.csv, b.action === 'import');
+    return importContacts(w.db, {...w.config,team:await assignable(w)}, b.csv, b.action === 'import');
   },
-  'GET /api/workspaces': async () => Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name : ((await getHome(w))?.setup?.name || w.config.product?.name || 'My workspace'),
+  'GET /api/workspaces': async selected => selected.id==='paper'
+    ? [{id:'paper',name:'Hyperliquid',label:'Fictional data',wallets:(await selected.db.query('select count(*)::int as n from oslo.wallets')).rows[0].n}]
+    : Promise.all(Object.values(W).map(async w => ({ id: w.id, name: w.demo ? w.config.product.name : ((await getHome(w))?.setup?.name || w.config.product?.name || 'My workspace'),
     label: w.demo ? w.config.product.label : null, wallets: (await w.db.query('select count(*)::int as n from oslo.wallets')).rows[0].n }))),
-  'GET /api/config': async (w) => ({ product: w.config.product, stages: w.config.stages, team: w.config.team, workspace: w.id, demo: w.demo, db: w.db.kind, venue: w.config.venue }),
+  'GET /api/config': async (w) => ({ product: w.config.product, stages: w.config.stages, team: await assignable(w), workspace: w.id, demo: w.demo, db: w.db.kind, venue: w.config.venue }),
   'GET /api/home': getHome,
   'POST /api/home': async (w, b) => {
     const p = b.prefs;
@@ -165,11 +192,13 @@ const routes = {
     let firstRule = null;
     if (p.setup !== undefined) {
       const x = p.setup, sources = x?.sources ?? [];
+      if (x?.activation && !['wallet_connected','trade','fill','deposit','swap','stake','signup','borrow'].includes(x.activation))
+        throw err(400, 'Choose a valid activation event.');
       const track = x?.track ?? (x?.goal ? 'wallets' : null);
       let website = typeof x?.website === 'string' ? x.website.trim() : '';
       if (website && !/^https?:\/\//i.test(website)) website = 'https://' + website;
       if (website) { try { const u = new URL(website); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw 0; website = u.href.replace(/\/$/, ''); } catch { throw err(400, 'Check the website address, or leave it empty.'); } }
-      if (w.demo || !x || typeof x.name !== 'string' || !x.name.trim() || x.name.length > 48 || website.length > 200 ||
+      if (w.demo || !x || (cryptoOnly && (x.sector!=='crypto' || track!=='wallets')) || typeof x.name !== 'string' || !x.name.trim() || x.name.length > 48 || website.length > 200 ||
         !Object.hasOwn(TRACKS, track) || (x.goal !== undefined && !['arrivals','prospects','contacts'].includes(x.goal)) ||
         (x.about != null && (typeof x.about !== 'string' || x.about.length > 140)) ||
         (x.first !== undefined && x.first !== null && !['leads','followups','working'].includes(x.first)) ||
@@ -178,14 +207,17 @@ const routes = {
         !Array.isArray(sources) || sources.length > 20 || !sources.every(id => typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)))
         throw err(400, 'Check your workspace name, website and what you want to keep track of.');
       const known = new Set((await w.connectors.describe()).map(c=>c.id));
-      p.setup = { name: x.name.trim(), website: website || null, track, about: (x.about || '').trim() || null,
+      p.setup = { name: x.name.trim(), activation:x.activation || null, website: website || null, track, about: (x.about || '').trim() || null,
         goal: x.goal || (track === 'wallets' ? 'arrivals' : 'contacts'),
         sources: [...new Set(sources.filter(id=>known.has(id)))], hidden: !!x.hidden,
         first: x.first || null, ideal: (x.ideal || '').trim() || null, sector: x.sector || null, kind: (x.kind || '').trim() || null };
       // The first time a workspace says what it tracks, Oslo starts listening for that first event.
       // An existing trigger (for example a protocol's wallet connections) is never replaced here.
-      const existing = await w.db.query('select 1 from oslo.first_use_rules where workspace_id = $1', [WS]);
-      if (!existing.rows.length) firstRule = { venue: slug(p.setup.name), kind: TRACKS[track][1] };
+      const previous = (await getHome(w))?.setup;
+      const existing = await w.db.query('select venue,kind from oslo.first_use_rules where workspace_id = $1', [WS]);
+      if (!existing.rows.length) firstRule = { venue: slug(p.setup.name), kind: x.activation || TRACKS[track][1] };
+      else if (x.activation && previous?.activation !== x.activation && existing.rows[0].kind !== x.activation)
+        firstRule = {venue:existing.rows[0].venue,kind:x.activation};
     }
     const widget = /^(next|contacts|people|arrivals|clock|active|exposure|crossover|unassigned|assigned|trades|deposits|ch-[a-z0-9]+)$/;
     if (!p.widgets.every(x => typeof x === 'string' && widget.test(x)) || new Set(p.widgets).size !== p.widgets.length) throw err(400, 'invalid home widgets');
@@ -203,16 +235,31 @@ const routes = {
   'GET /api/agent': async (w, _, u, req) => agentReport(w, req, u.searchParams.get('details') === '1'),
   'GET /api/contacts': async w => (await w.db.query(`select id, name, email, phone, company, source, stage, pic as owner, tags, opted_out, last_activity_at, created_at
     from oslo.contacts where workspace_id = $1 order by created_at desc limit 1000`, [WS])).rows,
-  'GET /api/sectors': async () => SECTORS,
+  'GET /api/sectors': async () => cryptoOnly ? [sectorOf('crypto')] : SECTORS,
   'GET /api/customer-groups': async w => customerGroups(w.db, await sectorFor(w), (await getSettings(w))['guide:groups'] || []),
   // Setup guide: chapter status, Organize (what matters + groups), triggers, signals, finish.
   'GET /api/guide': async (w, _, u, req) => {
     const s = await getSettings(w), r = await agentReport(w, req, false);
-    const tool = (await w.db.query("select count(*)::int as n from oslo.events where coalesce(source,'') not in ('sample','fixture')")).rows[0].n;
+    const tool = (await w.db.query(`select count(*)::int as n from oslo.events e
+      join oslo.first_use_rules r on r.workspace_id=$1 and r.venue=lower(e.venue) and r.kind=lower(e.kind)
+      where coalesce(e.source,'') not in ('sample','fixture')`,[WS])).rows[0].n;
     return guideStatus({ storage: r.workspace.storage, agent: s['agent:last_check'] || null, counts: r.counts, settings: s,
       connectors: await w.connectors.describe(), events: { tool } });
   },
   'POST /api/guide': async (w, b) => { if (w.demo || !['finish','reopen'].includes(b.action)) throw err(400, 'Finish or reopen the guide.'); await setSetting(w, 'guide:done', b.action === 'finish'); return { done: b.action === 'finish' }; },
+  'POST /api/stages': async (w,b) => {
+    if(w.demo || w.config._ownStages) throw err(409, 'The workspace configuration file manages these stages.');
+    const stages = b.stages;
+    if(!Array.isArray(stages) || stages.length<2 || stages.length>16 || stages.some(t=>typeof t!=='string' || !/^[a-z][a-z0-9_]{0,29}$/.test(t)) ||
+       !stages.includes('prospect') || !stages.includes('activated') || new Set(stages).size!==stages.length)
+      throw err(400,'Use up to 16 unique stages. Keep Prospect and Activated.');
+    const used = await w.db.query('select distinct stage from oslo.contacts where workspace_id=$1',[WS]);
+    if(used.rows.some(r=>r.stage!=='excluded'&&!stages.includes(r.stage))) throw err(409,'Move contacts out of a stage before removing it.');
+    const next=[...stages.filter(t=>t!=='excluded'),'excluded'];
+    await setSetting(w,'guide:stages',next);
+    await applySectorStages(w);
+    return {stages:w.config.stages};
+  },
   'GET /api/organize': async w => { const s = await getSettings(w), saved = s['guide:groups'] || [];
     return { factors: FACTORS, priority: s['guide:priority'] || null, groups: saved, ...(await suggestGroups(w.db, saved)) }; },
   'POST /api/organize': async (w, b) => {
@@ -242,6 +289,13 @@ const routes = {
   'GET /api/outreach': async (w, _, u) => { const st = await getSettings(w), pr = st['guide:priority'] || {};
     const segment = String(u.searchParams.get('segment') || 'everyone').slice(0, 80), stage = u.searchParams.get('stage') ? String(u.searchParams.get('stage')).slice(0, 40) : null;
     return outreach(w.db, { segment, stage, factors: pr.factors || [], source: pr.source, saved: st['guide:groups'] || [] }, await sectorFor(w)); },
+  'GET /api/hyperliquid-example': async w => {
+    if (w.id !== 'paper') throw err(404, 'Available in the Hyperliquid example.');
+    const {rows} = await w.db.query(
+      "select wallet_id, asset, usd, at from oslo.events where venue='hyperliquid' and kind='trade' and at >= now()-interval '7 days' order by at desc");
+    return { snapshot: marketSnapshot, trades: rows, traders: new Set(rows.map(row => row.wallet_id)).size,
+      volume: rows.reduce((sum,row) => sum + Number(row.usd),0) };
+  },
   'GET /api/week': async w => weekReport(w.db, await sectorFor(w)),
   'GET /api/followups': async (w, _, u) => followUps(w.db, { limit: Math.min(50, Math.max(1, Number(u.searchParams.get('limit')) || 3)) }),
   'GET /api/working': async (w, _, u) => { const v = u.searchParams.get('window') || '90';
@@ -249,6 +303,8 @@ const routes = {
   'GET /api/export': async w => { if (w.demo) throw err(400, 'Export your own workspace.'); return exportWorkspace(w.db, (await getHome(w))?.setup?.name); },
   'POST /api/restore': async (w, b) => { if (w.demo) throw err(400, 'Restore into your own workspace.'); return restoreWorkspace(w.db, b.data); },
   'POST /api/sample': async (w, b) => {
+    if (cryptoOnly || (await getHome(w))?.setup?.sector === 'crypto' || !(await getHome(w))?.setup)
+      throw err(400, 'Use the separate Hyperliquid demo.');
     if (w.demo) throw err(400, 'The examples already use sample data.');
     if (b.action === 'remove') return removeSample(w.db);
     if (b.action !== 'load') throw err(400, 'Load or remove the sample.');
@@ -262,7 +318,7 @@ const routes = {
   'POST /api/layout': (w, b) => saveLayout(w.db, b.widgets || []),
   'GET /api/widget': (w, _, u) => widgetData(w, u.searchParams.get('id'), JSON.parse(u.searchParams.get('settings') || '{}')),
   'GET /api/person': (w, _, u) => personCard(w.db, u.searchParams.get('key')),
-  'POST /api/person': (w, b) => contactAction(w, b),
+  'POST /api/person': (w,b,u,req) => contactAction(w, access.shared ? {...b, by:req.user.email || 'agent'} : b),
   // Delete contacts (selected rows in Contacts, or an agent). Removes the contacts and their stage history. Their past
   // events stay, so totals don't change silently; a backup (GET /api/export) is the way back.
   'POST /api/contacts/delete': async (w, b) => {
@@ -336,7 +392,9 @@ const routes = {
   'GET /api/users': (w) => w.demo ? [] : recentUsers(w.db),
   'GET /api/triggers/first-use': (w, _, u) => w.demo
     ? { rule: null, count: 0, users: [], webhookReady: false }
-    : protocolStatus(w.db, !u.searchParams.has('summary')),
+    : w.id === 'paper'
+      ? firstUseStatus(w.db, { includeUsers: !u.searchParams.has('summary') }).then(status => ({ ...status, webhookReady: false }))
+      : protocolStatus(w.db, !u.searchParams.has('summary')),
   'POST /api/triggers/first-use': (w, b) => {
     if (w.demo) throw err(400, 'Set up triggers in your protocol workspace.');
     return saveFirstUseRule(w.db, b);
@@ -358,23 +416,23 @@ async function agentReport(w, req, details = false) {
        where source <> 'fixture' order by at desc limit 5`, []),
   ]);
   const people = events.length ? await resolvePeople(w.db, events.map(e => ({ wallet: e.customer }))) : [];
-  const origin = 'http://' + (req.headers.host || `127.0.0.1:${PORT}`);
-  const agent = req.headers['x-oslo-agent'];
+  const origin = access.origin || 'http://' + (req.headers.host || `127.0.0.1:${PORT}`);
+  const agent = req.url?.split('?')[0]==='/api/agent' && (!access.shared || req.user?.agent) && req.headers['x-oslo-agent'];
   if (agent) await w.db.query(`insert into oslo.settings (workspace_id, key, value) values ($1,'agent:last_check',$2)
     on conflict (workspace_id, key) do update set value = excluded.value, updated_at = now()`,
     [WS, JSON.stringify({ at: new Date().toISOString(), agent: String(agent).slice(0, 60), contacts: counts.contacts, events: counts.events })]);
   return {
-    oslo: true, url: origin + '/?ws=team&view=users',
+    oslo: true, shared:access.shared, simulated: w.id==='paper', url: origin + '/?ws='+(w.id==='paper'?'demo':'team')+'&view=users',
     workspace: { id: w.id, name: setup?.name || null, website: setup?.website || null, tracking: setup ? TRACKS[setup.track]?.[0] : null,
       sector: sectorOf(setup?.sector)?.name || null, kind: setup?.kind || null, people: sectorOf(setup?.sector)?.people || null, stages: w.config.stages,
-      saved: !!setup, storage: w.db.kind === 'local' ? { kind: 'local', dir: TEAM_DIR } : { kind: 'postgres' } },
+      saved: !!setup, storage: w.db.kind === 'local' ? { kind: 'local', dir: w.id==='paper'?'temporary demo':TEAM_DIR } : { kind: 'postgres' } },
     firstEvent: rule[0] ? { source: rule[0].venue, event: rule[0].kind, active: rule[0].active, since: rule[0].enabled_at } : null,
     counts,
     // Names and emails only when asked for (?details=1). A check needs the name and counts, nothing personal.
     ...(details ? { contacts, recentEvents: events.map((e, i) => ({ ...e, person: people[i]?.name || null, contactId: people[i]?.contactId || null })) }
       : { details: 'Add ?details=1 to include the latest 5 contacts and events. Ask the user first.' }),
     send: { endpoint: origin + '/api/protocol-events', auth: 'Bearer OSLO_PROTOCOL_EVENTS_KEY from app/.env (never paste it in chat)', ready: (process.env.OSLO_PROTOCOL_EVENTS_KEY || '').length >= 24,
-      example: rule[0] ? { events: [{ id: 'order-1001', email: 'customer@example.com', venue: rule[0].venue, kind: rule[0].kind, item: 'Flat white', amount: 4.5, at: new Date().toISOString() }] } : null },
+      example: rule[0] ? { events: [{ id: 'event-1001', customer: 'protocol:example-account', venue: rule[0].venue, kind: rule[0].kind, asset: 'ETH', usd: 250, at: new Date().toISOString() }] } : null },
     verified: !!setup && counts.contacts + counts.events > 0 ? 'Workspace saved and holds records.' : setup ? 'Workspace saved. No records yet.' : 'No workspace saved yet. Open the URL and finish setup.',
   };
 }
@@ -383,18 +441,36 @@ const held = (facts, id, asset) => (facts.holdings.get(id) || []).filter(h => h.
 await applySectorStages(W.team);
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Frame-Options','DENY');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('X-Content-Type-Options','nosniff');
   const route = routes[`${req.method} ${u.pathname}`];
   try {
+    const host = req.headers.host;
+    if (!access.shared && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host||'')) throw err(403,'Use localhost to open Oslo.');
     if (route) {
-      // Writes only from this page: a browser on another site can't post here.
       const origin = req.headers.origin;
-      if (req.method === 'POST' && origin && new URL(origin).host !== req.headers.host) throw err(403, 'cross-origin request refused');
-      if (u.pathname === '/api/protocol-events') authorizeProtocolEvents(req.headers.authorization);
-      const w = W[req.headers['x-oslo-workspace'] || u.searchParams.get('ws') || 'demo'];
-      if (!w || !Object.hasOwn(W, w.id)) throw err(400, 'unknown workspace');
+      if (origin && origin !== (access.origin || 'http://'+host)) throw err(403,'Cross-origin request refused.');
+      if (req.headers['sec-fetch-site']==='cross-site') throw err(403,'Cross-site request refused.');
+      const webhook = u.pathname === '/api/protocol-events';
+      if (webhook) authorizeProtocolEvents(req.headers.authorization);
+      const publicRoute = ['/api/login','/api/session'].includes(u.pathname);
+      const requested = req.headers['x-oslo-workspace'] || u.searchParams.get('ws') || (webhook || publicRoute || cryptoOnly ? 'team' : 'demo');
+      const id = cryptoOnly && requested==='demo'?'paper':requested;
+      if (webhook && id !== 'team') throw err(403,'Use the team endpoint.');
+      if (!webhook) {
+        req.user=await auth.session(req);
+        if (!publicRoute && !req.user.role) throw err(401,'Sign in to open this workspace.');
+      }
+      if (id==='paper' && req.method==='POST' && !['/api/organize','/api/alerts','/api/guide','/api/home','/api/person','/api/settings','/api/stages','/api/login'].includes(u.pathname))
+        throw err(403,'Switch to your workspace to connect data.');
+      const w = id === 'paper' ? await (paper ||= paperWorkspace()) : Object.hasOwn(W,id) && W[id];
+      if (!w) throw err(400, 'unknown workspace');
       let body = {};
       if (req.method === 'POST') { let s = ''; for await (const c of req) { s += c; if (s.length > (u.pathname === '/api/restore' ? 50e6 : 2e6)) throw err(413, 'too large'); } body = s ? JSON.parse(s) : {}; }
-      const out = await route(w, body, u, req);
+      if (!webhook && !publicRoute) permit(req.user,req.method,u.pathname,body);
+      const out = await route(w, body, u, req, res);
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(out));
     }
     const file = path.join(PUB, path.normalize(u.pathname === '/' ? 'index.html' : u.pathname).replace(/^(\.\.[/\\])+/, ''));
@@ -403,6 +479,6 @@ http.createServer(async (req, res) => {
     fs.createReadStream(file).pipe(res);
   } catch (e) {
     res.writeHead(e.status || 500, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ error: e.message }));
+    res.end(JSON.stringify({ error: access.shared && !e.status ? 'Request failed. Check your server configuration.' : e.message }));
   }
-}).listen(PORT, HOST, () => console.log(`Oslo on http://127.0.0.1:${PORT} (workspaces: demo, lending, team)`));
+}).listen(PORT, HOST, () => console.log(`Oslo on http://127.0.0.1:${PORT} (${cryptoOnly?'team, fictional Hyperliquid':'toolkit'})`));

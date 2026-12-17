@@ -1,24 +1,26 @@
+import {publicEvidence} from './discover.js';
+import { signIn, teamPanel } from './access.js';
 import { showImport } from './import.js?v=20261216s';
-import { mountExample, renderActivity, renderNotice } from './profiles.js?v=20261216s';
+import { mountExample, renderActivity, renderNotice } from './profiles.js?v=profiles3';
 import { mark } from './marks.js?v=20261216s';
 import { connectorPanel } from './sources.js?v=20261216s';
-import { mountWorkspace } from './workspace.js?v=20261216s';
+import { mountWorkspace } from './workspace.js?v=aud4';
 import { showTools } from './tools.js?v=20261216s';
 import { showAgent, showTask } from './agent.js?v=20261216s';
-import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek, renderGuide, renderSignals, renderBackendData, renderOutreach } from './views.js?v=20261216s';
+import { renderFollowups, renderWorking, renderLeads, showYourData, renderGroups, renderAllContacts, renderRanking, renderWeek, renderMarkets, renderGuide, renderSignals, renderBackendData, renderOutreach } from './views.js?v=aud4';
 import { tracks, trackOf } from './setup.js?v=20261216s';
 let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
 let desk;
 // The workspace this tab is in (Slack-style): 'demo' (Hyperliquid example) or 'team' (your own data).
-let WSID = (() => {
-  const requested = new URLSearchParams(location.search).get('ws');
-  if (requested) return requested;
-  try { return localStorage.getItem('oslo-ws') || 'team'; } catch { return 'team'; }
-})();
-const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-oslo-workspace': WSID }, body: JSON.stringify(body) } : { headers: { 'x-oslo-workspace': WSID } })
-  .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; });
+// Both workspaces run the complete CRM UI. Paper uses its own in-memory DB.
+const paper = new URLSearchParams(location.search).get('ws') === 'demo';
+const workspaceKey = paper ? 'paper' : 'team';
+const WSID = 'team';
+let user;
+const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-oslo-workspace': workspaceKey }, body: JSON.stringify(body) } : { headers: { 'x-oslo-workspace': workspaceKey } })
+  .then(async r => { const j = await r.json(); if (r.status===401 && user?.shared && user.role) location.reload(); if (!r.ok) throw new Error(j.error || r.statusText); return j; });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ROWS = { s: 4, m: 6, l: 12 };
 
@@ -134,8 +136,8 @@ function stageItems(p) {
 }
 function personItems(p) {
   const items = [{ label: 'Open card', run: () => openCard(p.key) }, ...stageItems(p),
-    { hd: 'PIC' }, ...CFG.team.map(t => ({ label: t, on: p.pic === t, run: () => act(p.key, 'pic', t) })),
-    ...(p.pic ? [{ label: 'No PIC', run: () => act(p.key, 'pic', null) }] : [])];
+    { hd: 'Assign owner' }, ...CFG.team.map(t => ({ label: t, on: p.pic === t, run: () => act(p.key, 'pic', t) })),
+    ...(p.pic ? [{ label: 'Unassigned', run: () => act(p.key, 'pic', null) }] : [])];
   if (!p.contactId) items.splice(1, 0, { label: 'Add as contact', run: () => act(p.key, 'add') });
   else items.push({ hd: 'Contact' }, { label: 'Archive', run: () => act(p.key, 'archive') });
   return items;
@@ -150,8 +152,9 @@ function widgetItems(i) {
 async function act(key, action, value) {
   try {
     const card = await api('/api/person', { key, action, value });
-    toast(action === 'stage' ? `${displayName(card)}: ${label(value)}` : action === 'pic' ? (value ? `PIC: ${value}` : 'PIC removed') : action === 'archive' ? 'Archived' : 'Added as contact');
+    toast(action === 'stage' ? `${displayName(card)}: ${label(value)}` : action === 'pic' ? (value ? `Owner: ${value}` : 'Owner removed') : action === 'archive' ? 'Archived' : 'Added as contact');
     await Promise.all([render(), renderGrowth(), loadInbox()]);
+    await $('#desk [data-view]')?.onoslochange?.();
     if (!$('#panel').hidden) {
       const id = $('#panel [data-wallet-id]')?.dataset.walletId;
       if (id) await openWallet(id);
@@ -163,11 +166,11 @@ async function act(key, action, value) {
 // ---------- events on the home screen ----------
 for (const area of [$('#home'),$('#desk')]) {
 area.addEventListener('click', e => {
-  const st = e.target.closest('[data-stage]');
+  const st = e.target.closest('.row [data-stage]');
   if (st) { const p = people.get(st.dataset.stage); const r = st.getBoundingClientRect(); return openMenu(r.left, r.bottom + 4, p.stage ? stageItems(p) : [{ label: 'Add as contact', run: () => act(p.key, 'add') }, ...stageItems(p)]); }
   const wm = e.target.closest('[data-wmenu]');
   if (wm) { const r = wm.getBoundingClientRect(); return openMenu(r.left - 150, r.bottom + 4, widgetItems(+wm.dataset.wmenu)); }
-  const all = e.target.closest('[data-all]');
+  const all = e.target.closest('.wf button[data-all]');
   if (all) return showAll(all.dataset.all);
   const rw = e.target.closest('.row');
   if (rw && !e.target.closest('a')) rw.dataset.wallet ? openWallet(rw.dataset.wallet) : openCard(rw.dataset.key);
@@ -210,11 +213,17 @@ $('#scrim').onclick = () => { closePanel(); $('#gallery').hidden = true; };
 
 // ---------- the contact card ----------
 function closePanel() { $('#panel').hidden = true; $('#scrim').hidden = true; }
-async function openCard(key) {
+async function openCard(key, preferWallet = false) {
   if (key.startsWith('w:')) return openWallet(key.slice(2));
   const p = await api('/api/person?key=' + encodeURIComponent(key)).catch(e => (toast(e.message), null));
   if (!p) return;
   people.set(p.key, p);
+  if (preferWallet) {
+    // Email is a contact route. Prefer a linked wallet, but never guess between accounts.
+    const accounts = p.wallets.filter(id => !/^(email|phone):/.test(id));
+    if (accounts.length === 1) return openWallet(accounts[0]);
+    if (p.wallets.length === 1) return openWallet(p.wallets[0]);
+  }
   const st = s => s.replace(/_/g, ' ');
   $('#panel').innerHTML = `<button class="btn close" data-close>Close</button>
     <h3>${esc(displayName(p))}</h3><div class="muted">${[p.x && '@' + p.x, p.telegram && 'Telegram ' + p.telegram].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div>
@@ -239,7 +248,7 @@ async function openCard(key) {
     const wallet = e.target.closest('[data-view-wallet]');
     if (wallet) return openWallet(wallet.dataset.viewWallet);
     if (e.target.closest('[data-cstage]')) return openMenu(r.left, r.bottom + 4, stageItems(p));
-    if (e.target.closest('[data-cpic]')) return openMenu(r.left, r.bottom + 4, [{ hd: 'PIC' }, ...CFG.team.map(t => ({ label: t, on: p.pic === t, run: () => act(p.key, 'pic', t) }))]);
+    if (e.target.closest('[data-cpic]')) return openMenu(r.left, r.bottom + 4, [{ hd: 'Assign owner' }, ...CFG.team.map(t => ({ label: t, on: p.pic === t, run: () => act(p.key, 'pic', t) }))]);
   };
   const n = $('#notes'); if (n) n.onchange = () => api('/api/person', { key: p.key, action: 'note', value: n.value }).then(() => toast('Note saved'));
 }
@@ -289,7 +298,7 @@ function showView(view) {
   $('#add').hidden = walkthrough;
   $('#demo-tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   const url = new URL(location.href);
-  url.searchParams.set('ws', WSID);
+  url.searchParams.set('ws', paper?'demo':'team');
   if (WSID !== 'lending') url.searchParams.set('view', view);
   else url.searchParams.delete('view');
   history.replaceState(null, '', url);
@@ -301,10 +310,7 @@ $('#demo-tabs').onclick = event => {
 let saves=Promise.resolve();
 function saveHome(prefs) {
   const snapshot=structuredClone(prefs);
-  saves=saves.then(async()=>{
-    const result=await fetch('/api/home',{method:'POST',headers:{'content-type':'application/json','x-oslo-workspace':'team'},body:JSON.stringify({prefs:snapshot})});
-    if (!result.ok) throw new Error((await result.json()).error);
-  }).catch(e=>toast('Could not save the layout. '+e.message));
+  saves=saves.then(()=>api('/api/home',{prefs:snapshot})).catch(e=>toast('Could not save the layout. '+e.message));
   return saves;
 }
 async function start() {
@@ -312,18 +318,21 @@ async function start() {
   const seq = ++revision;
   const wss = await api('/api/workspaces');
   if (seq !== revision) return;
-  if (!wss.some(w => w.id === WSID)) WSID = 'team';
+  wss.splice(0,wss.length,paper ? {id:'team',name:'My workspace'} : wss.find(w=>w.id==='team'),
+    {id:'demo',name:'Hyperliquid · Fictional'});
   const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary'), WSID === 'team' ? api('/api/home') : Promise.resolve(null), WSID === 'team' ? api('/api/guide').catch(() => null) : Promise.resolve(null),
     WSID === 'team' ? api('/api/customer-groups').catch(() => null) : Promise.resolve(null)]);
   if (seq !== revision) return;
   [CFG, CAT, LAYOUT, spotlight, sources, firstUse] = data;
   const homePrefs = data[6], guide = data[7], groupsNow = data[8];
+  // Older examples stored the two built-in research pages as editable channels.
+  if (paper && homePrefs?.channels) homePrefs.channels = homePrefs.channels.filter(c => c.filter !== 'research');
   HOME_PREFS = homePrefs;
   if (WSID === 'team') updateAlert(firstUse);
   $('#first-use-mobile').hidden = WSID !== 'team';
   allWorkspaces = wss;
   $('#ws').innerHTML = wss.map(w => `<option value="${w.id}" ${w.id === WSID ? 'selected' : ''}>${esc(w.name)}</option>`).join('');
-  const cur = wss.find(w => w.id === WSID);
+  const cur = paper ? {name:'Hyperliquid',label:'Fictional demo',wallets:12} : wss.find(w => w.id === WSID);
   $('#workspace-mark').innerHTML = mark(WSID === 'demo' ? 'hyperliquid' : WSID === 'lending' ? 'example-lend' : 'all',22);
   $('#banner').hidden = false;
   $('#banner').innerHTML = cur.label ? `<span><b>${esc(cur.label)}</b> · ${cur.wallets} wallets${WSID === 'demo' ? ' · Independent example, unaffiliated with Hyperliquid.' : ''}</span><button class="link" id="to-team">Connect my protocol →</button>`
@@ -353,30 +362,43 @@ async function start() {
     toast(`Imported ${n} contact${n===1?'':'s'}`);
   }},contactsOnly);
   desk = mountWorkspace($('#desk'), {
-    live: WSID === 'team', id: WSID, name: WSID === 'demo' ? 'Hyperliquid' : cur.name,
+    team: () => teamPanel({api,panel,user,esc,toast,cloud:()=>openTask('cloud')}).catch(e=>toast(e.message)),
+    user, stages: CFG.stages, api,
+    afterSave: async () => {
+      await start();
+      desk.go('savedContacts');
+      toast('Saved as a research contact');
+    },
+    live: WSID === 'team', paper, id: workspaceKey, name: WSID === 'demo' ? 'Hyperliquid' : cur.name,
     count: () => firstUse?.count || 0, guide, groupCount: id => groupsNow?.groups?.find(g => g.id === id)?.count ?? 0, trigger:firstUse, sourcesList:sources,
-    switcher: rect => openMenu(rect.left + 8, rect.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === WSID, run: () => switchTo(w.id) }))]),
-    setup, configure, skipSetup, example:()=>{skipSetup();views.demo='users';switchTo('demo');},
+    switcher: rect => openMenu(rect.left + 8, rect.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === (paper?'demo':'team'), run: () => switchTo(w.id) }))]),
+    setup, configure, skipSetup, example:()=>{views.demo='users';switchTo('demo');},
     sources: id=>showSources(id).catch(e=>toast(e.message)), triggers: () => showFirstUse(true).catch(e => toast(e.message)),
     importData:()=>imports(false), importContacts:()=>imports(true), personRow:row,
     rankings: () => { showView('rankings'); G.goal = 'active'; return renderGrowth(); },
     dashboard: () => {showView('rankings');$('#home').scrollIntoView({block:'start'});}, inbox: () => showFirstUse().catch(e => toast(e.message)),
     wallet: id => openWallet(id), initialPrefs: WSID === 'team' ? homePrefs : null,
     connectTool: () => openTools(homePrefs).catch(e => toast(e.message)),
-    theme: () => { const pop = document.documentElement.dataset.theme !== 'pop'; if (pop) document.documentElement.dataset.theme = 'pop'; else delete document.documentElement.dataset.theme; try { localStorage.setItem('oslo-theme', pop ? 'pop' : 'light'); } catch {} desk?.refresh(); },
+    theme: () => { const pop = document.documentElement.dataset.theme !== 'pop'; if (pop) document.documentElement.dataset.theme = 'pop'; else delete document.documentElement.dataset.theme; try { localStorage.setItem('oslo.crypto.theme.' + (paper?'demo':'team'), pop ? 'pop' : 'light'); } catch {} desk?.refresh(); },
     connectAgent: () => openAgent().catch(e => toast(e.message)),
     agentTask: id => openTask(id).catch(e => toast(e.message)),
     yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
-    view: (page, el, prefs, arg) => ({ followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek, guide: renderGuide, signals: renderSignals, data: renderBackendData, outreachlist: renderOutreach }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page), arg),
+    view: (page, el, prefs, arg) => ({ markets: renderMarkets, followups: renderFollowups, working: renderWorking, leads: renderLeads, groups: renderGroups, allcontacts: renderAllContacts, ranking: renderRanking, week: renderWeek, guide: renderGuide, signals: renderSignals, data: renderBackendData, outreachlist: renderOutreach }[page] || renderLeads)(el, viewCtx(prefs, ['groups','allcontacts'].includes(page) ? 'contacts' : page), arg),
     agentCheck: WSID === 'team' ? await api('/api/agent-check').catch(() => null) : null,
     savePrefs: WSID==='team' ? prefs=>saveHome(prefs) : undefined
   });
   if (WSID === 'team') {
     const contacts = await loadInbox();
     if (revision!==seq) return;
+    if (seq===1) {
+      const requested=new URLSearchParams(location.search).get('page');
+      if ((['guide','contacts','outreach','reports','explore','backend','home','discover','vaults'].includes(requested) || (paper && requested==='publicProfiles'))) desk.go(requested);
+      else if (paper) desk.go('reports');
+      if (requested === 'protocol' && paper) await showFirstUse(true);
+    }
     let skipped=false;
     try {skipped=!!sessionStorage.getItem('oslo.skip.welcome');}catch{}
-    if (!skipped && views.team==='users' && !homePrefs && !firstUse.rule && !cur.wallets && !contacts?.length && $('#panel').hidden)
+    if (user.role==='owner' && !skipped && views.team==='users' && !homePrefs && !firstUse.rule && !cur.wallets && !contacts?.length && $('#panel').hidden)
       desk.setup();
   }
   if ($('#to-team')) $('#to-team').onclick = setup;
@@ -397,33 +419,22 @@ async function openTask(id) { const info = await api('/api/agent'); return showT
 document.addEventListener('oslo:task', e => openTask(e.detail).catch(err => toast(err.message)));
 // Pages: Follow-ups, What's working, Find new leads. They load their own data; the agent makes the changes.
 function viewCtx(prefs, page) {
-  return { api, esc, toast, prefs, business: prefs?.setup?.name, task: id => openTask(id).catch(e => toast(e.message)),
-    openPerson: (wallet, key) => wallet ? openWallet(wallet) : openPersonCard(key),
+  return { api, esc, toast, prefs, paper, business: prefs?.setup?.name, task: id => openTask(id).catch(e => toast(e.message)),
+    openPerson: (wallet, key) => wallet ? openWallet(wallet) : openCard(key, true),
     go: p => desk?.go(p),
     // Pin a group (an audience) as a channel: it shows in the sidebar with its own coloured #.
-    pinGroup: async g => { try { const p = { ...HOME_PREFS, channels: [...(HOME_PREFS.channels || []), { id: 'ch-' + Math.random().toString(36).slice(2, 9), name: g.name.slice(0, 40), filter: 'group', ids: [g.id] }] };
+    pinGroup: async g => { try { await saves; const p = { ...prefs, channels: [...(prefs.channels || []), { id: 'ch-' + Math.random().toString(36).slice(2, 9), name: g.name.slice(0, 40), filter: 'group', ids: [g.id] }] };
       await api('/api/home', { prefs: p }); HOME_PREFS = p; toast(`#${g.name} added to Channels`); await start(); desk?.go(p.channels.at(-1).id); } catch (e) { toast(e.message); } },
-    pinned: id => (HOME_PREFS?.channels || []).some(c => c.filter === 'group' && c.ids?.[0] === id),
+    pinned: id => (prefs?.channels || []).some(c => c.filter === 'group' && c.ids?.[0] === id),
     inbox: () => showFirstUse().catch(e => toast(e.message)), yourData: () => showYourData({ panel, api, esc, toast }).catch(e => toast(e.message)),
     rankings: () => { showView('rankings'); G.goal = 'active'; return renderGrowth(); }, crypto: isCrypto(HOME_PREFS),
     openAgent: () => Promise.resolve(openAgent()).catch(e => toast(e.message)), openTools: () => Promise.resolve(openTools(HOME_PREFS)).catch(e => toast(e.message)),
     theme: () => document.querySelector('[data-os="theme"]')?.click(),
     changed: async () => { await start(); desk?.go(page); },
-    saveIdeal: async ideal => { const p = { ...HOME_PREFS, setup: { ...HOME_PREFS.setup, ideal: ideal || null } }; await api('/api/home', { prefs: p }); HOME_PREFS = p; } };
+    saveIdeal: async ideal => { const p = { ...HOME_PREFS, setup: { ...HOME_PREFS?.setup, ideal: ideal || null } }; await api('/api/home', { prefs: p }); HOME_PREFS = p; } };
 }
-function openPersonCard(key) { return openCard(key); }
 async function switchTo(id) {
-  WSID = id;
-  $('#user-alert').hidden = true;
-  $('#user-alert').replaceChildren();
-  $('#user-example').hidden = true;
-  $('#demo-tabs').hidden = true;
-  try { localStorage.setItem('oslo-ws', WSID); } catch {}
-  G.goal = G.weights = null;
-  people.clear();
-  closePanel();
-  $('#growth').innerHTML = $('#home').innerHTML = '';
-  await start();
+  location.assign('/?ws='+(id==='demo'?'demo':'team')+'&view=users');
 }
 $('#ws').onchange = e => switchTo(e.target.value);
 document.addEventListener('keydown', e => {
@@ -564,7 +575,7 @@ async function openWallet(id) {
       ${d.notes ? `<h4>Notes</h4><p>${esc(d.notes)}</p>` : ''}
       <p class="muted">Only events Oslo has received are shown. Each one keeps the tool it came from.</p>`);
     if (d.events.length) renderActivity($('#panel [data-wallet-activity]'), d.events);
-    $('#panel').querySelector('[data-wpic]').onclick = ev => { ev.stopPropagation(); const r = ev.target.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, [{ hd: 'PIC' }, ...CFG.team.map(t => ({ label: t, on: d.pic === t, run: () => act(d.key, 'pic', t) }))]); };
+    $('#panel').querySelector('[data-wpic]').onclick = ev => { ev.stopPropagation(); const r = ev.target.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, [{ hd: 'Assign owner' }, ...CFG.team.map(t => ({ label: t, on: d.pic === t, run: () => act(d.key, 'pic', t) }))]); };
     return;
   }
   panel(`<h3 class="source-name" data-wallet-id="${esc(id)}">${avatar(d)} ${esc(displayName(d))}</h3><div class="muted" style="word-break:break-all">${esc(id)}</div>
@@ -575,13 +586,14 @@ async function openWallet(id) {
       <span class="muted">Holds</span><span>${money(d.holdingsUsd)}${d.topAssets?.length ? ' · ' + esc(d.topAssets.join(', ')) : ''}</span>
     </div>
     ${d.routes.some(r=>r.status==='unverified') ? `<h4>Unverified labels</h4>${d.routes.filter(r=>r.status==='unverified').map(r=>`<p>${esc(r.value)} · ${esc(r.source)}</p>`).join('')}` : ''}
+    ${publicEvidence(id,esc)}
     <h4>Recent activity</h4><div data-wallet-activity><p class="muted">No events recorded.</p></div>
     ${WSID === 'team' && CFG.product.name === 'My protocol' && firstUse?.rule && firstUse.rule.venue !== CFG.venue ? '' :
-    '<h4>Where they stand</h4>' + d.standing.map(s => `<div class="stand"><b>${esc(s.name)}</b> ${statusTag(s.status)} ${s.rank ? `<span class="muted">#${s.rank} of ${s.of}</span>` : ''}${s.score != null ? ` <span class="muted">· score ${s.score} (activity ${pct(s.parts.activity)}, recency ${pct(s.parts.recency)}, size ${pct(s.parts.size)})</span>` : ''}<ul>${s.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="muted" style="font-size:11.5px">Rule: ${esc(s.rule)}</div></div>`).join('')}
+    '<details class="os-research"><summary>Research rules</summary>' + d.standing.map(s => `<div class="stand"><b>${esc(s.name)}</b> ${statusTag(s.status)} ${s.rank ? `<span class="muted">#${s.rank} of ${s.of}</span>` : ''}${s.score != null ? ` <span class="muted">· score ${s.score} (activity ${pct(s.parts.activity)}, recency ${pct(s.parts.recency)}, size ${pct(s.parts.size)})</span>` : ''}<ul>${s.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="muted" style="font-size:11.5px">Rule: ${esc(s.rule)}</div></div>`).join('') + '</details>'}
     <h4>Coverage</h4>${d.coverage.length ? d.coverage.map(c => `<div class="ev"><span>${esc(c.venue)} checked</span><span class="muted">${date(c.checked_from)} → ${date(c.checked_to)} · ${esc(c.source)}</span></div>`).join('') : '<p class="muted">No additional source coverage recorded. This timeline only includes events Oslo has received.</p>'}
     ${d.holdings.length ? `<h4>Holdings</h4><table class="tbl">${d.holdings.map(h => `<tr><td>${esc(h.asset)}</td><td>${Number(h.amount).toLocaleString('en-US', { maximumFractionDigits: 9 })}${h.usd == null ? '' : ' · '+money(Number(h.usd))}<br><small class="muted">${esc(h.source)} · ${date(h.observed_at)}</small></td></tr>`).join('')}</table>` : ''}`);
   if (d.events.length) renderActivity($('#panel [data-wallet-activity]'), d.events);
-  $('#panel').querySelector('[data-wpic]').onclick = ev => { ev.stopPropagation(); const r = ev.target.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, [{ hd: 'PIC' }, ...CFG.team.map(t => ({ label: t, on: d.pic === t, run: () => act(d.key, 'pic', t) }))]); };
+  $('#panel').querySelector('[data-wpic]').onclick = ev => { ev.stopPropagation(); const r = ev.target.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, [{ hd: 'Assign owner' }, ...CFG.team.map(t => ({ label: t, on: d.pic === t, run: () => act(d.key, 'pic', t) }))]); };
 }
 
 async function showSources(id) {
@@ -589,7 +601,12 @@ async function showSources(id) {
 }
 $('#connect').onclick = () => showSources();
 $('#first-use-mobile').onclick = () => showFirstUse().catch(e => toast(e.message));
-start().catch(e => toast(e.message));
+api('/api/session').then(session=>{
+  user=session;
+  document.documentElement.dataset.role=user.role||'guest';
+  if (!user.role) return signIn(api);
+  return start();
+}).catch(e=>toast(e.message));
 
 // ================= Sidebar (Slack-style): workspace, goals, groups, sources =================
 function renderRail() {
@@ -611,7 +628,7 @@ function renderRail() {
 }
 document.getElementById('sidenav').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'snav-ws') { const r = b.getBoundingClientRect(); return openMenu(r.left + 8, r.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === WSID, run: () => switchTo(w.id) }))]); }
+  if (b.id === 'snav-ws') { const r = b.getBoundingClientRect(); return openMenu(r.left + 8, r.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === (paper?'demo':'team'), run: () => switchTo(w.id) }))]); }
   if (b.dataset.rgoal) { if (WSID !== 'lending') showView('rankings'); G.goal = b.dataset.rgoal; G.weights = null; return renderGrowth(); }
   if (b.dataset.rgroup) return showGroup(b.dataset.rgroup);
   if ('newUsers' in b.dataset || 'firstUseSettings' in b.dataset) return showFirstUse('firstUseSettings' in b.dataset).catch(e => toast(e.message));
@@ -637,26 +654,28 @@ async function showFirstUse(edit = false) {
   if (WSID !== 'team') return;
   const snapshot = await api('/api/triggers/first-use');
   if (WSID !== 'team') return;
-  firstUse = snapshot;
-  acknowledge(snapshot);
-  loadInbox().catch(e => toast(e.message));
+  if (!paper) {
+    firstUse = snapshot;
+    acknowledge(snapshot);
+    loadInbox().catch(e => toast(e.message));
+  }
   const rule = snapshot.rule;
   const fallbackVenue=allWorkspaces.find(w=>w.id==='team')?.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const venue=rule?.venue || (CFG.product.name==='My protocol' ? (fallbackVenue==='my-protocol'?'':fallbackVenue) : CFG.venue);
   const crypto = isCrypto(HOME_PREFS), firstLabel = tracks[trackOf(HOME_PREFS?.setup)][1];
-  const events=crypto ? {wallet_connected:'Connects a wallet',deposit:'Makes a deposit',trade:'Trades',fill:'Gets an order filled'}
+  const events=crypto ? {wallet_connected:'Connects a wallet',deposit:'Makes a deposit',trade:'Trades',fill:'Gets an order filled',borrow:'Borrows',stake:'Stakes',swap:'Swaps',signup:'Signs up'}
     : {first_order:'Places a first order',first_booking:'Makes a first booking',signup:'Signs up',lead:'Becomes a lead',first_event:'Does something for the first time'};
   const custom=!!rule && !Object.hasOwn(events,rule.kind);
   const state = rule?.active ? 'Active' : rule ? 'Paused' : 'Off';
   panel(`
     <h3>${edit?(crypto?'Connect your protocol':'What counts as a first event'):(crypto?'New users':esc(firstLabel))}</h3>
-    <p class="os-feed-status">${snapshot.lastWebhook?'Last matching event · '+esc(new Date(snapshot.lastWebhook).toLocaleString()):!rule?'Choose the event that counts as a first use.':snapshot.webhookReady?'Waiting for a matching event from your app.':'Waiting for your app to send activity.'}</p>
-    <p class="muted">${crypto?'Get an alert here when a new wallet connects or takes its first action. Open a wallet to see its history and assign a teammate.':'Each person shows up here once, the first time they do this. Open them to see their history and assign a teammate.'}</p>
+    <p class="os-feed-status">${paper?'Fictional Hyperliquid events':snapshot.lastWebhook?'Last matching event · '+esc(new Date(snapshot.lastWebhook).toLocaleString()):!rule?'Choose the event that counts as a first use.':snapshot.webhookReady?'Waiting for a matching event from your app.':'Waiting for your app to send activity.'}</p>
+    <p class="muted">${crypto?'See who takes their first action on your protocol. Open a profile to review activity and assign a teammate.':'Each person shows up here once, the first time they do this. Open them to see their history and assign a teammate.'}</p>
     <details id="first-use-settings" ${edit || !rule ? 'open' : ''}>
       <summary>First-use trigger · ${state}</summary>
       <form id="first-use-form" class="first-use-form">
         <label>${crypto?'Protocol ID':'Source ID'}<input name="venue" required pattern="[a-zA-Z0-9]([a-zA-Z0-9_]|-)*" maxlength="64" value="${esc(venue)}" placeholder="e.g. mori"></label>
-        <label>${crypto?'Save a new user':'Save a person'} when they
+        <label>${crypto?'Save a new user':'Save a person'} when someone
         <select id="event-type">${Object.entries(events).map(([key,label])=>`<option value="${key}" ${rule?.kind===key?'selected':''}>${label}</option>`).join('')}
           <option value="other" ${custom?'selected':''}>Other event</option>
         </select></label>
@@ -665,16 +684,20 @@ async function showFirstUse(edit = false) {
         ${rule?.active ? '<button class="btn" type="button" id="pause-first-use">Pause</button>' : ''}</div>
       </form>
       <p class="muted">Import past activity first to recognize returning wallets. A connection must be reported by your app. Enabling an alert alone doesn’t send Oslo any data.</p>
-      <button class="link" id="first-use-connectors">Open connectors →</button>
+      ${paper ? '' : `<button class="link" id="first-use-connectors">View sources →</button>
       <button class="link" type="button" id="os-feed-copy">Copy connection instructions for my agent</button><textarea readonly hidden id="os-feed-text" aria-label="Protocol connection instructions"></textarea>
       <p class="muted">${snapshot.webhookReady
         ? 'Your protocol or indexer can send events to <code>POST /api/protocol-events</code> using its bearer secret.'
-        : 'For a live feed, set <code>OSLO_PROTOCOL_EVENTS_KEY</code> in the server environment and restart Oslo.'}</p>
+        : 'For a live feed, set <code>OSLO_PROTOCOL_EVENTS_KEY</code> in the server environment and restart Oslo.'}</p>`}
     </details>
-    <h4><span data-feed-count>${snapshot.count}</span> saved</h4><div id="new-user-feed"></div>`);
+    <h4>${paper?'36,200 new users · 30d simulated · ':''}<span data-feed-count>${snapshot.count}</span> ${paper?"examples":"saved"}</h4><div id="new-user-feed"></div>`);
   drawNewUsers($('#new-user-feed'), snapshot);
   renderRail();
   const form = $('#first-use-form');
+  if (paper) {
+    for (const control of form.elements) control.disabled = true;
+    return;
+  }
   $('#event-type').onchange=e=>{
     const value=e.target.value;
     $('#os-event-field').hidden=value!=='other';
@@ -718,6 +741,7 @@ function acknowledge(snapshot) {
   $('#user-alert').hidden = true;
 }
 function updateAlert(snapshot) {
+  if (paper) return;
   const container = $('#user-alert');
   if (seenCount == null) {
     try { seenCount = Number(localStorage.getItem('oslo-team-seen-users')) || 0; } catch { seenCount = 0; }
@@ -729,7 +753,7 @@ function updateAlert(snapshot) {
   if (!container.hidden && container.dataset.count === String(snapshot.count)) return;
   container.dataset.count = String(snapshot.count);
   const wallet = !/^(email|phone):/.test(user.wallet_id);
-  const title = delta > 1 ? delta + (wallet ? ' new wallets' : ' new · ' + label(user.kind)) : user.kind === 'wallet_connected' ? 'New wallet connected' : label(user.kind);
+  const title = delta > 1 ? delta + ' new users' : user.kind === 'wallet_connected' ? 'New wallet connected' : label(user.kind);
   const detail = short(user.wallet_id) + (wallet ? ' · ' + user.venue : '') + ' · ' + new Date(user.at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
   renderNotice(container, title, detail, delta > 1 ? 'Review new users →' : 'View activity →', async () => {
     if (delta > 1) return showFirstUse().catch(e => toast(e.message));
@@ -741,7 +765,7 @@ function updateAlert(snapshot) {
 
 let polling = false;
 async function refreshUsers() {
-  if (WSID !== 'team' || document.hidden || polling) return;
+  if (!user?.role || paper || WSID !== 'team' || document.hidden || polling) return;
   polling = true;
   try {
     const seq = revision;
@@ -794,7 +818,7 @@ async function loadInbox() {
   desk.update(users.map(u=>({
     person:u.person,id:u.wallet_id,name:u.person.name || u.person.x || short(u.wallet_id),amount:u.usd,
     owner:u.person.pic,kind:u.kind,venue:u.venue,asset:u.asset,at:u.at,
-    activity:[label(u.kind),u.asset,u.usd != null && Number(u.usd) ? '$' + Number(u.usd).toFixed(2).replace(/\.00$/, '') : null,
+    activity:[label(u.kind),u.asset,u.usd != null && Number(u.usd) ? '$' + Number(u.usd).toLocaleString('en-US',{maximumFractionDigits:2}) : null,
       u.connections ? u.connections + (u.connections===1?' visit':' visits') : /^(email|phone):/.test(u.wallet_id) ? null : u.venue,
       new Date(u.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}),u.person.pic].filter(Boolean).join(' · '),group:u.venue
   })),firstUse,contacts,agent);

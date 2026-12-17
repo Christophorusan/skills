@@ -1,0 +1,87 @@
+/* An illustration, with no app controls. Keep the frame still during assignment. */
+#demo {
+  display:grid;grid-template-columns:184px 1fr;overflow:hidden;
+  background:#202125;border:1px solid #3a3b41;border-radius:15px;
+  font-size:14px;line-height:1.45;margin:26px 0 10px;box-shadow:0 10px 30px #0002;
+  pointer-events:none;user-select:none;-webkit-user-select:none
+}
+#demo small,.demo-caption {display:block;color:var(--mute);font-size:12px}
+#demo .rail {background:#17181b;padding:20px 10px;border-right:1px solid var(--line)}
+#demo .rail strong,#demo .rail small {padding:0 10px}
+#demo .rail small {margin-bottom:15px}
+#demo .rail div+small {margin:20px 0 5px;text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+#demo .rail div {display:flex;align-items:center;gap:6px;padding:7px 10px;color:var(--soft)}
+#demo .rail .current {background:#28292e;color:var(--ink);font-weight:580;border-radius:7px;box-shadow:inset 3px 0 var(--yellow)}
+#demo .rail i {font-style:normal;color:#91baff;font-weight:600}
+#demo .rail div+div i {color:var(--mint)}
+#demo .rail div+div+div i {color:var(--lav)}
+#demo .rail span {margin-left:auto;font-size:11px;background:var(--yellow);color:#18191b;padding:2px 6px;border-radius:20px}
+#demo .desk-title,#demo .person,#demo .owner-line,#demo .picker>div,#demo .assigned {display:flex;align-items:center;gap:11px}
+#demo .desk-title {padding:15px 23px;justify-content:space-between;border-bottom:1px solid var(--line)}
+#demo .desk-title strong {font-size:17px;letter-spacing:-.025em}
+#demo .priority-contact {padding:20px 23px 0}
+#demo .priority-contact b {font-size:18px;letter-spacing:-.02em}
+#demo .person img {border-radius:50%;object-fit:cover;flex:none}
+#demo .priority-contact img {border-radius:13px}
+#demo .type {margin-left:auto;font-size:12px;color:var(--mint);background:#233c35;padding:4px 9px;border-radius:6px;font-weight:520}
+#demo .priority-contact p {margin:16px 0;line-height:1.55;text-wrap:pretty}
+#demo .owner-line {justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
+#demo .owner-slot {position:relative;display:grid;align-items:center;text-align:right;min-height:28px}
+#demo .owner-slot>span {grid-area:1 / 1;justify-self:end}
+#demo .initial {color:var(--mute);opacity:0}
+#demo .assigned {gap:7px;color:var(--ink);font-weight:550}
+#demo .assigned span:last-child {color:var(--mint)}
+#demo .picker {position:absolute;z-index:1;right:-6px;top:30px;min-width:140px;background:#292a31;opacity:0;border:1px solid #414248;padding:5px;border-radius:12px;box-shadow:0 8px 24px #0006;transform-origin:top right}
+#demo .picker>div {height:34px;padding:0 9px;color:var(--ink);border-radius:7px}
+#demo .avatar {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--lav);color:#1b1826;font:600 11px system-ui}
+#demo .picker>div:nth-child(2) .avatar {background:#99ccff}
+#demo .picker>div:nth-child(3) .avatar {background:#ffde85}
+#demo .pointer {position:absolute;top:12px;right:6px;opacity:0;z-index:2;filter:drop-shadow(0 1px 2px #0005)}
+#demo .desk>.person {border-top:1px solid var(--line);padding:13px 23px}
+#demo .activity {margin-left:auto;text-align:right;font-size:13px;font-weight:550}
+#demo .activity small {font-weight:400}
+.demo-caption {text-align:center;margin:0 auto 34px;font-size:13px}
+@media(max-width:700px) {
+  #demo {display:block}
+  #demo .rail {display:none}
+  #demo .desk-title,#demo .desk>.person {padding:13px 15px}
+  #demo .priority-contact {padding:16px 15px 0}
+  #demo .type {font-size:11px;padding:3px 6px}
+  #demo .person {gap:9px}
+  #demo .priority-contact img {width:40px;height:40px}
+  #demo .desk>.person img {width:32px;height:32px}
+  #demo .desk-title strong,#demo .priority-contact b {font-size:16px}
+  #demo .activity,#demo .person small {font-size:11.5px}
+  .demo-caption {font-size:12px;margin-bottom:25px}
+}
+@media(max-width:355px) {
+  #demo .desk-title,#demo .desk>.person {padding:12px 10px}
+  #demo .priority-contact {padding:14px 10px 0}
+  #demo .desk-title small {font-size:11px}
+  #demo .person small {font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #demo.rehearse .owner-slot {--duration:4.8s}
+  #demo.rehearse .pointer {animation:owner-point var(--duration) both}
+  #demo.rehearse .picker {animation:owner-menu var(--duration) both}
+  #demo.rehearse .picker>div:first-child {animation:owner-choice var(--duration) both}
+  #demo.rehearse .initial {animation:owner-empty var(--duration) both}
+  #demo.rehearse .assigned {animation:owner-set var(--duration) both}
+}
+@keyframes owner-point {
+  0%,18% {transform:translate(-110px,48px);opacity:0}
+  27% {opacity:1}
+  36%,42%,46% {transform:translate(-13px,0)}
+  44% {transform:translate(-13px,0) scale(.82)}
+  61%,69%,73% {transform:translate(-45px,42px);opacity:1}
+  71% {transform:translate(-45px,42px) scale(.82)}
+  90%,100% {transform:translate(-110px,68px);opacity:0}
+}
+@keyframes owner-menu {
+  0%,44%,77%,100% {opacity:0;transform:translateY(-4px) scale(.95)}
+  49%,72% {opacity:1;transform:none}
+}
+@keyframes owner-choice {0%,55%{background:transparent}61%,100%{background:#49445d}}
+@keyframes owner-empty {0%,71%{opacity:1}75%,100%{opacity:0}}
+@keyframes owner-set {0%,74%{opacity:0;transform:translateY(3px)}80%,100%{opacity:1;transform:none}}
+#demo.rehearse:not(.in-frame) .owner-slot * {animation-play-state:paused}

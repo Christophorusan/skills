@@ -15,29 +15,30 @@ const stageBg = s => { if (ORDER.includes(s)) return `var(--s-${s}, ${PALETTE[OR
 function startHere(esc, what) {
   return `<div class="os-tile os-start-here"><h3>Nothing to show yet</h3>
     <p class="muted">${esc(what)}</p>
-    <p><button class="btn primary" data-sample="load">Try it with sample data</button> <button class="btn" data-agent-task="contacts">Use my own data with my agent</button></p>
-    <p class="muted">Sample data is a fictional coffee shop, marked "Sample". Remove it in one click when you're ready.</p></div>`;
+    <p><button class="btn primary" data-sample="load">Explore Hyperliquid</button> <button class="btn" data-agent-task="contacts">Use my own data with my agent</button></p>
+    <p class="muted">Explore a fictional Hyperliquid team. Its data stays separate from your workspace.</p></div>`;
 }
 const sampleBar = (esc, on) => on ? `<div class="os-sample-bar"><span>Sample data is on. These people are fictional.</span><button class="os-link" data-sample="remove">Remove sample</button></div>` : '';
 
 function draftFor(item, business) {
   const first = (item.name || '').replace(/^Sample /, '').split(' ')[0] || 'there';
   const sign = business ? `\n\n${business}` : '';
-  if (item.draft === 'thanks') return `Hi ${first}, thanks for coming in${item.lastAction?.what ? ` (${item.lastAction.what.split(' · ').slice(1).join(', ')})` : ''}. It was great to have you. Anything we can do better next time?${sign}`;
-  if (item.draft === 'back') return `Hi ${first}, it's been a while! We'd love to see you again. Is there anything new you'd like us to have?${sign}`;
+  if (item.draft === 'thanks') return `Hi ${first}, thanks for trying us out. Was there anything you found confusing or wanted help with?${sign}`;
+  if (item.draft === 'back') return `Hi ${first}, it's been a while! What could we improve to make it worth coming back?${sign}`;
   return `Hi ${first}, just following up on our last conversation. Is this still something you're interested in? Happy to answer any questions.${sign}`;
 }
 
 export async function renderFollowups(el, ctx) {
   const { api, esc, openPerson, business } = ctx;
-  const [f, info] = await Promise.all([api('/api/followups?limit=3'), api('/api/agent'), loadOrder(api)]);
+  el.onoslochange = () => renderFollowups(el, ctx);
+  const [f, info] = await Promise.all([api('/api/followups?limit=50'), api('/api/agent'), loadOrder(api)]);
   const sample = await hasSample(api);
   if (!f.items.length) {
     el.innerHTML = info.counts.contacts ? `${sampleBar(esc, sample)}<div class="os-tile"><h3>You're caught up</h3><p class="muted">Nobody needs a follow-up by these rules right now.</p><p><button class="btn" data-goto="outreachlist">See who to reach next</button></p>${rules(esc, f)}</div>`
       : startHere(esc, 'Follow-ups appear when you have contacts or customers: who to reach out to, why, and what to say.');
     return bind(el, ctx);
   }
-  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${f.items.length} of ${f.total} who need a follow-up · newest first</p>
+  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${f.items.length === f.total ? f.total : 'First '+f.items.length+' of '+f.total} ${f.total === 1 ? 'follow-up' : 'follow-ups'} · sorted by priority</p>
     ${f.items.map((i, n) => `<article class="os-tile os-follow" data-i="${n}">
       <div class="os-follow-top"><b>${esc(i.name)}</b>${i.company ? `<span class="muted">${esc(i.company)}</span>` : ''}<span class="pill" style="background:${stageBg(i.stage)}">${esc(label(i.stage))}</span></div>
       <p class="os-reason">${esc(i.reason)}</p>
@@ -46,7 +47,7 @@ export async function renderFollowups(el, ctx) {
         <span>Last action</span><span>${i.lastAction ? `${esc(i.lastAction.what)} · ${esc(ago(i.lastAction.at))}` : '–'}</span>
         <span>Source</span><span>${esc(i.source ? label(i.source).replace('protocol webhook', 'sent to Oslo') : 'Unknown')}</span></div>
       <details class="os-evidence"><summary>Evidence (${i.evidence.length})</summary>${i.evidence.map(e => `<div>${esc(when(e.at))} · ${esc(e.what)} <span class="muted">· ${esc(label(e.source).replace('protocol webhook', 'sent to Oslo'))}</span></div>`).join('') || '<div class="muted">No events yet.</div>'}</details>
-      <div class="os-actions"><button class="btn" data-open="${esc(i.key)}" data-wallet="${esc(i.email ? 'email:' + i.email : '')}">Assign or move stage</button> <button class="btn" data-draft="${n}">Draft a reply</button></div>
+      <div class="os-actions"><button class="btn" data-open="${esc(i.key)}" data-wallet="${esc(i.activityWallet || (i.email ? 'email:' + i.email : ''))}">Assign or move stage</button> <button class="btn" data-draft="${n}">Draft a reply</button></div>
       <div class="os-draft" hidden><textarea class="os-prompt" aria-label="Draft reply">${esc(draftFor(i, business))}</textarea>
         <p class="muted">Oslo never sends. Copy it, edit it and send it yourself.</p><button class="btn" data-copy-draft>Copy draft</button></div>
     </article>`).join('')}
@@ -66,12 +67,12 @@ export async function renderWorking(el, ctx, window = '90') {
   const range = window === 'all' ? 'All time' : `${when(w.since)} – ${when(w.until)}`;
   el.innerHTML = `${sampleBar(esc, sample)}<div class="os-chips">${choose}</div>
     <p class="os-hint">${esc(range)} · ${w.total.leads} new ${w.total.leads === 1 ? 'lead' : 'leads'} · percentages are of each source's leads</p>
-    <div class="os-tile"><table class="os-table"><thead><tr><th>Source</th><th>Leads</th><th>Conversations</th><th>Customers</th><th>Spent</th></tr></thead><tbody>
+    <div class="os-tile"><table class="os-table"><thead><tr><th>Source</th><th>Leads</th><th>Conversations</th><th>Users</th><th>Volume</th></tr></thead><tbody>
       ${w.rows.map(r => `<tr><td>${esc(label(r.source))}</td><td>${r.leads}</td><td>${r.conversations} <span class="muted">· ${pct(r.conversations, r.leads)}</span></td><td>${r.customers} <span class="muted">· ${pct(r.customers, r.leads)}</span></td><td>${usd(r.revenue)}</td></tr>`).join('')}
       <tr class="os-total"><td>All sources</td><td>${w.total.leads}</td><td>${w.total.conversations} <span class="muted">· ${pct(w.total.conversations, w.total.leads)}</span></td><td>${w.total.customers} <span class="muted">· ${pct(w.total.customers, w.total.leads)}</span></td><td>${usd(w.total.revenue)}</td></tr>
     </tbody></table></div>
-    <div class="os-tile"><h3>Existing customers</h3><p>${w.existing.customers} ${w.existing.customers === 1 ? 'customer' : 'customers'} from before this period · ${w.existing.activeInWindow} active in it. Counted separately, so they never inflate new-lead numbers.</p></div>
-    <details class="os-rules"><summary class="muted">What the numbers mean</summary><ul>${Object.entries(w.definitions).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v)}</li>`).join('')}</ul><p class="muted">"Unknown" means the import had no source column. Ask your agent to add sources when you bring contacts in.</p></details>`;
+    <div class="os-tile"><h3>Existing users</h3><p>${w.existing.customers} ${w.existing.customers === 1 ? 'customer' : 'customers'} from before this period · ${w.existing.activeInWindow} active in it. Counted separately, so they never inflate new-lead numbers.</p></div>
+    <details class="os-rules"><summary class="muted">How Oslo counts leads</summary><ul>${Object.entries(w.definitions).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v)}</li>`).join('')}</ul><p class="muted">"Unknown" means the import had no source column. Ask your agent to add sources when you bring contacts in.</p></details>`;
   bindWindow(el, ctx); bind(el, ctx);
 }
 const bindWindow = (el, ctx) => el.querySelectorAll('[data-window]').forEach(b => b.onclick = () => renderWorking(el, ctx, b.dataset.window));
@@ -82,9 +83,10 @@ export async function renderLeads(el, ctx) {
   const found = contacts.filter(c => (c.tags || []).includes('research'));
   const ideal = prefs?.setup?.ideal || '';
   el.innerHTML = `<div class="os-tile"><h3>Your ideal customer</h3>
-      <textarea class="os-ideal" maxlength="280" placeholder="e.g. Offices with 20 to 100 people within a mile of the shop that order coffee for meetings">${esc(ideal)}</textarea>
+      <textarea class="os-ideal" maxlength="280" placeholder="e.g. Perps protocols that could integrate our exchange">${esc(ideal)}</textarea>
       <p><button class="btn" data-save-ideal>Save</button> <button class="btn primary" data-agent-task="leads">Have my agent find leads like this</button></p>
       <p class="muted">Your agent searches public sources and adds each match as an unverified prospect with its evidence, a link and the date. Nobody is contacted.</p></div>
+    ${ctx.crypto ? '<div class="os-tile"><h3>Hyperliquid</h3><p class="muted">Check a trade or identify a vault leader before adding a prospect.</p><button class="btn" data-goto="discover">Browse traders</button> <button class="btn" data-goto="vaults">Browse vaults</button></div>' : ''}
     <div class="os-tile"><h3>Found by research ${found.length ? `<small class="muted">· ${found.length}</small>` : ''}</h3>
       ${found.length ? found.map(c => `<div class="os-lead"><b>${esc(c.company || c.name)}</b> <span class="os-tag todo">Unverified</span> <span class="muted">· added ${esc(when(c.created_at))}</span></div>`).join('')
         : '<p class="muted">None yet. New prospects stay separate from your existing customers and are marked unverified until you check them.</p>'}</div>`;
@@ -111,10 +113,13 @@ function contactTable(esc, rows) {
 function bindTable(el, ctx) {
   const t = el.querySelector('.os-ctable'); if (!t) return;
   const picks = [...t.querySelectorAll('[data-pick]')], bar = t.querySelector('.os-cbar'), del = t.querySelector('[data-del]');
+  // The public example does not allow deleting contacts.
+  if (ctx.paper) del.hidden = true;
   const chosen = () => picks.filter(x => x.checked).map(x => x.dataset.pick);
-  const sync = () => { const n = chosen().length; bar.hidden = !n; t.querySelector('[data-n]').textContent = `${n} selected`; del.dataset.sure = ''; del.textContent = 'Delete'; t.querySelector('[data-all]').checked = n && n === picks.length; };
+  const all = t.querySelector('[data-all]');
+  const sync = () => { const n = chosen().length; bar.hidden = !n; t.querySelector('[data-n]').textContent = `${n} selected`; del.dataset.sure = ''; del.textContent = 'Delete'; all.checked = n > 0 && n === picks.length; all.indeterminate = n > 0 && n < picks.length; };
   picks.forEach(x => x.onchange = sync);
-  t.querySelector('[data-all]').onchange = e => { picks.forEach(x => x.checked = e.target.checked); sync(); };
+  all.onchange = e => { picks.forEach(x => x.checked = e.target.checked); sync(); };
   t.querySelector('[data-clear]').onclick = () => { picks.forEach(x => x.checked = false); sync(); };
   del.onclick = async () => {
     const ids = chosen(); if (!ids.length) return;
@@ -127,36 +132,54 @@ function bindTable(el, ctx) {
 
 export async function renderAllContacts(el, ctx) {
   const { api, esc } = ctx;
-  const [list, sample] = await Promise.all([api('/api/contacts'), hasSample(api), loadOrder(api)]);
+  el.onoslochange = () => renderAllContacts(el, ctx);
+  const [list] = await Promise.all([api('/api/contacts'), loadOrder(api)]);
+  const sample = list.some(c => c.tags?.includes('sample'));
   if (!list.length) { el.innerHTML = startHere(esc, 'Your contacts appear here. Your agent brings them in from a spreadsheet, a CRM or your phone.'); return bind(el, ctx); }
-  const rows = list.map(c => ({ key: c.id, name: c.name || c.email || c.phone || 'Unnamed', wallet: c.email ? 'email:' + c.email : '', stage: c.stage, owner: c.owner,
+  const rows = list.map(c => ({ key: c.id, name: c.name || c.email || c.phone || 'Unnamed', stage: c.stage, owner: c.owner,
     detail: [c.company, c.email, c.source && 'from ' + label(c.source), c.opted_out && 'do not contact'].filter(Boolean).join(' · ') }));
-  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${list.length}${list.length >= 1000 ? '+ (newest 1000)' : ''} contacts · tick rows to delete them</p>${contactTable(esc, rows)}`;
+  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${ctx.paper?'Team shortlist · ':''}${list.length}${list.length >= 1000 ? '+ (newest 1000)' : ''} contacts${ctx.paper ? "" : " · tick rows to delete them"}</p>${contactTable(esc, rows)}`;
   bindOpen(el, ctx); bindTable(el, ctx); bind(el, ctx);
 }
 
+// Illustrative Hyperliquid overview only. Actual group membership and imports stay untouched.
+const overview = new Map(Object.entries({
+ 'New users':36200,'Power users':96840,'Top volume':400000,'Going quiet':186400,
+ 'In conversation':3640,'Not activated':48000,'Market makers':1850,
+ 'BTC traders':214800,'HYPE traders':156400,'RWA traders':48500,'Hypurr holders':612
+}));
 export async function renderGroups(el, ctx, open = null) {
+  const selection = open;
+  el.onoslochange = () => renderGroups(el, ctx, selection);
   const only = open && typeof open === 'object' ? open.only : null;
   if (only) open = only;
   const { api, esc } = ctx;
   const [g, sample] = await Promise.all([api('/api/customer-groups'), hasSample(api), loadOrder(api)]);
-  if (!g.total) { el.innerHTML = startHere(esc, `Groups sort your ${g.people.toLowerCase()} by what they do: new, regulars, big spenders, at risk, and people who haven't bought yet.`); return bind(el, ctx); }
+  if (!g.total) { el.innerHTML = startHere(esc, `After you import contacts, group them by activity, volume and first use.`); return bind(el, ctx); }
+  const groupSize = x => ctx.paper && overview.has(x.name) ? overview.get(x.name).toLocaleString('en-US') : x.count;
   const sel = g.groups.find(x => x.id === open);
   if (only) {
     if (!sel) { el.innerHTML = '<p class="os-empty">This group no longer exists. Rename or remove the channel.</p>'; return; }
-    el.innerHTML = `<p class="os-hint">${sel.count} ${esc(g.people.toLowerCase())} · ${esc(sel.rule)}${sel.count > 50 ? ' · showing 50' : ''}</p>${sel.members.length ? contactTable(esc, sel.members) : '<p class="muted">Nobody right now.</p>'}`;
+    el.innerHTML = `<p class="os-hint">${ctx.paper ? "Team shortlist · " : ""}${sel.count} ${esc(g.people.toLowerCase())} · ${esc(sel.rule)}${sel.count > 50 ? ' · showing 50' : ''}</p>${sel.members.length ? contactTable(esc, sel.members) : ctx.paper ? '<p class="muted">No matching contacts on the team shortlist. The overview shows simulated totals.</p>' : '<p class="muted">Nobody right now.</p>'}`;
     bindOpen(el, ctx); bindTable(el, ctx); return;
   }
-  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${g.total} ${esc(g.people.toLowerCase())} · ${g.buyers} have bought from you</p>
+  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${ctx.paper ? '2,048,000 contacts · 2,000,000 traders · 48,000 prospects · Simulated totals' : `${g.total} ${esc(g.people.toLowerCase())} · ${g.buyers} with a recorded activation`}</p>
     <div class="os-groups">${g.groups.map(x => `<button class="os-tile os-group ${x.id === open ? 'on' : ''}" data-group="${x.id}">
-      <span class="os-count">${x.count}</span><b>${ctx.pinned?.(x.id) ? '<i class="os-hash">#</i> ' : ''}${esc(x.name)}</b><small>${esc(x.rule)}</small>
-      <span class="os-faces">${x.members.slice(0, 5).map(m => face(esc, m)).join('')}${x.count > 5 ? `<small>+${x.count - 5}</small>` : ''}</span></button>`).join('')}</div>
-    ${sel ? `<div class="os-tile"><h3>${esc(sel.name)} <small class="muted">· ${sel.count}${sel.count > 50 ? ', showing 50' : ''}</small></h3><p class="muted">${esc(sel.rule)}</p>
+      <span class="os-count">${groupSize(x)}</span><b>${ctx.pinned?.(x.id) ? '<i class="os-hash">#</i> ' : ''}${esc(x.name)}</b><small>${esc(x.rule)}</small>
+      <span class="os-faces">${x.members.slice(0, 5).map(m => face(esc, m)).join('')}${!ctx.paper && x.count > 5 ? `<small>+${x.count - 5}</small>` : ''}</span></button>`).join('')}</div>
+    ${sel ? `<div class="os-tile" data-group-detail><h3>${esc(sel.name)} <small class="muted">· ${ctx.paper?'Team shortlist · ':''}${sel.count}${sel.count > 50 ? ', showing 50' : ''}</small></h3><p class="muted">${esc(sel.rule)}</p>
       <p>${ctx.pinned?.(sel.id) ? '<span class="os-tag">In Channels</span>' : `<button class="btn" data-pin="${esc(sel.id)}">Pin as a channel</button>`}</p>
-</div>${sel.members.length ? contactTable(esc, sel.members) : '<p class="muted">Nobody right now.</p>'}` : ''}
-    <p class="muted">${esc(g.note)} <button class="os-link" data-agent-task="channel">Add a group with my agent →</button></p>`;
-  el.querySelectorAll('[data-group]').forEach(b => b.onclick = () => renderGroups(el, ctx, b.dataset.group === open ? null : b.dataset.group));
-  el.querySelector('[data-pin]')?.addEventListener('click', async e => { e.target.disabled = true; await ctx.pinGroup(sel); });
+</div>${sel.members.length ? contactTable(esc, sel.members) : ctx.paper ? '<p class="muted">No matching contacts on the team shortlist. The overview shows simulated totals.</p>' : '<p class="muted">Nobody right now.</p>'}` : ''}
+    <p class="muted">${ctx.paper?'Groups overlap. Open a group to see examples from the team shortlist.':esc(g.note)} <button class="os-link" data-agent-task="channel">Add a group with my agent →</button></p>`;
+  el.querySelectorAll('[data-group]').forEach(b => b.onclick = async () => {
+    await renderGroups(el, ctx, b.dataset.group === open ? null : b.dataset.group);
+    el.querySelector('[data-group-detail]')?.scrollIntoView({block:'center'});
+  });
+  el.querySelector('[data-pin]')?.addEventListener('click', async e => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    try { await ctx.pinGroup(sel); } finally { button.disabled = false; }
+  });
   bindOpen(el, ctx); bindTable(el, ctx); bind(el, ctx);
 }
 
@@ -170,9 +193,9 @@ export async function renderRanking(el, ctx, list = 'customers', by = 'value', c
   if (!r.total && list === 'customers' && !chosen && (await api('/api/agent')).counts.contacts) return renderRanking(el, ctx, 'prospects', 'value');
   if (!r.total) {
     const hasContacts = list === 'customers' && (await api('/api/agent')).counts.contacts;
-    el.innerHTML = tabs + (hasContacts ? `<div class="os-tile"><h3>No purchases yet</h3><p class="muted">This ranks ${esc(r.people.toLowerCase())} who have bought from you. It fills in once your orders, bookings, payments or trades reach Oslo. Activity elsewhere shows under Prospects.</p><button class="btn" data-agent-task="events">Send purchases with my agent</button></div>`
-      : list === 'customers' ? startHere(esc, `Your ${r.people.toLowerCase()} ranked by what they spend, how recently they came and who's slipping away. It fills in once orders, bookings or payments reach Oslo.`)
-      : `<div class="os-tile"><h3>No prospects yet</h3><p class="muted">Prospects are contacts who haven't bought yet, ranked by activity your agent sends in from elsewhere and whether you can reach them.</p><button class="btn" data-agent-task="leads">Find prospects with my agent</button></div>`);
+    el.innerHTML = tabs + (hasContacts ? `<div class="os-tile"><h3>No activations yet</h3><p class="muted">This list fills in after your first verified activation.</p><button class="btn" data-agent-task="events">Connect my protocol</button></div>`
+      : list === 'customers' ? startHere(esc, `See users ranked by protocol volume, recency and how long they’ve been away.`)
+      : `<div class="os-tile"><h3>No prospects yet</h3><p class="muted">Prospects are contacts with no recorded activation, ranked by activity your agent sends in from elsewhere and whether you can reach them.</p><button class="btn" data-agent-task="leads">Find prospects with my agent</button></div>`);
   } else {
     el.innerHTML = `${sampleBar(esc, sample)}${tabs}<p class="os-hint">${r.total} ${list === 'customers' ? esc(r.people.toLowerCase()) : list === 'priority' ? 'contacts' : 'prospects'}${r.total > r.rows.length ? `, top ${r.rows.length}` : ''} · ${esc(r.how)}</p>
       <div class="os-tile os-mlist">${r.rows.map(m => row(esc, m, `<span class="os-rank">${list !== 'customers' ? `<b>${m.score}</b>/100` : '#' + m.rank}</span>`)).join('')}</div>`;
@@ -187,33 +210,78 @@ export async function renderRanking(el, ctx, list = 'customers', by = 'value', c
 export async function renderOutreach(el, ctx, segment = 'everyone', stage = null) {
   const { api, esc } = ctx;
   const q = new URLSearchParams({ segment, ...(stage ? { stage } : {}) });
+  const request = el.outreachRequest = Symbol();
   const [r, sample] = await Promise.all([api('/api/outreach?' + q), hasSample(api), loadOrder(api)]);
-  const chips = `<div class="os-chips">${r.segments.filter(x => x.count || x.id === r.segment || ['everyone', 'users', 'notyet'].includes(x.id)).map(x => `<button class="os-chip ${x.id === r.segment ? 'on' : ''}" data-seg="${esc(x.id)}">${esc(x.name)} <small>${x.count}</small></button>`).join('')}</div>`;
+  if (request !== el.outreachRequest) return;
+  const extra = r.segments.filter(x => x.id.includes(':'));
+  const chips = `<div class="os-chips os-segments">${r.segments.filter(x => !x.id.includes(':') && (x.count || x.id === r.segment || ['everyone','users','notyet'].includes(x.id))).map(x => `<button class="os-chip ${x.id === r.segment ? 'on' : ''}" aria-pressed="${x.id === r.segment}" data-seg="${esc(x.id)}">${esc(x.name)} <small>${x.count}</small></button>`).join('')}
+    ${extra.length ? `<select aria-label="Groups and tags" class="os-chip ${r.segment.includes(':') ? 'on' : ''}" data-group-filter><option value="everyone">Groups &amp; tags</option>${extra.map(x => `<option value="${esc(x.id)}" ${x.id === r.segment ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select>` : ''}</div>`;
   const order = [...ORDER.filter(s => r.stages[s]), ...Object.keys(r.stages).filter(s => !ORDER.includes(s))];
-  const strip = order.length > 1 ? `<div class="os-stagestrip">${order.map(s => `<button class="pill ${stage === s ? 'on' : ''}" style="background:${stageBg(s)}" data-stage="${esc(s)}">${esc(label(s))} <b>${r.stages[s]}</b></button>`).join('')}${stage ? '<button class="os-link" data-stage="">All stages</button>' : ''}</div>` : '';
+  const strip = order.length > 1 ? `<div class="os-stagestrip">${order.map(s => `<button class="pill ${stage === s ? 'on' : ''}" style="--stage:${stageBg(s)}" aria-pressed="${stage === s}" data-stage="${esc(s)}">${esc(label(s))} <b>${r.stages[s]}</b></button>`).join('')}${stage ? '<button class="os-link" data-stage="">All stages</button>' : ''}</div>` : '';
   if (!r.total && segment === 'everyone' && !stage) { el.innerHTML = startHere(esc, `Everyone you could reach, best fit first, with what they're worth and the stage they're at.`); return bind(el, ctx); }
   el.innerHTML = `${sampleBar(esc, sample)}${chips}${strip}
-    <p class="os-hint">${r.total} ${r.total === 1 ? 'person' : 'people'}${stage ? ' at ' + esc(label(stage)) : ''}, best fit first.${r.total > r.rows.length ? ` Showing ${r.rows.length}.` : ''} Click a person for their card and next steps.</p>
-    ${r.rows.length ? `<div class="os-otable" role="table"><div class="os-orow os-ohead" role="row"><span>Name</span><span>Fit</span><span>Value</span><span>Stage</span></div>
+    ${r.total > r.rows.length ? `<p class="os-hint">Showing the top ${r.rows.length} of ${r.total} by fit.</p>` : ''}
+    ${r.rows.length ? `<div class="os-otable" role="table"><div class="os-orow os-ohead" role="row"><span>${ctx.paper?'Shortlist':'Name'} · ${r.total}</span><span>Fit ↓</span><span>Value</span><span>Stage</span><span class="os-owner">Owner</span></div>
     ${r.rows.map(m => `<button class="os-orow" role="row" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">
-      <span class="os-oname">${face(esc, m)}<span><b>${esc(m.name)}</b><small>${[m.handle && m.name !== '@' + m.handle ? '@' + esc(m.handle) : '', m.company ? esc(m.company) : '', m.wallet && !m.wallet.startsWith('email:') ? esc(m.wallet.split(':').pop().replace(/^(.{6}).*(.{4})$/, '$1…$2')) : '', m.followup ? `<em>${esc(m.followup)}</em>` : ''].filter(Boolean).join(' · ') || (m.user ? esc(m.detail || '') : '')}</small></span></span>
-      <span title="${esc(m.why)}"><i class="os-fit ${m.fit >= 70 ? 'hi' : m.fit >= 40 ? 'mid' : ''}">${m.fit}/100</i></span>
+      <span class="os-oname">${face(esc, m)}<span><b>${esc(m.name)}</b><small>${m.followup ? `<em>${esc(m.followup)}</em>` : [m.handle && m.name !== '@' + m.handle ? '@' + esc(m.handle) : '', m.company ? esc(m.company) : '', m.user && m.detail ? esc(m.detail) : m.wallet && !m.wallet.startsWith('email:') ? esc(m.wallet.split(':').pop().replace(/^(.{9}).*(.{4})$/, '$1…$2')) : ''].filter(Boolean).join(' · ') || (m.user ? esc(m.detail || '') : '')}</small></span></span>
+      <span title="${esc(m.why)}"><i class="os-fit ${m.fit >= 70 ? 'hi' : m.fit >= 40 ? 'mid' : ''}">${m.fit}<small>/100</small></i></span>
       <span title="${esc(m.valueKind)}">${usd(m.value)}${m.value ? `<small>${esc(m.valueKind)}</small>` : ''}</span>
-      <span><span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span>${m.user ? `<small class="os-user">${esc(r.people.replace(/s$/, '').toLowerCase())}</small>` : ''}</span></button>`).join('')}</div>`
+      <span><span class="pill" style="--stage:${stageBg(m.stage)};background:var(--stage)">${esc(label(m.stage))}</span><small class="os-user">${m.user ? esc(r.people.replace(/s$/, '').toLowerCase()) : ''}</small><small class="os-narrow-owner">${esc(m.owner || 'Unassigned')}</small></span>
+      <span class="os-owner ${m.owner ? '' : 'muted'}">${esc(m.owner || 'Unassigned')}</span></button>`).join('')}</div>`
     : '<p class="os-empty">Nobody here right now.</p>'}
     <details class="os-how"><summary class="muted">How fit and value work</summary><p class="muted">${esc(r.how)}</p></details>
     <p><button class="btn" data-goto="leads">Find new people like your best ${esc(r.people.toLowerCase())}</button></p>`;
+  el.onoslochange = () => renderOutreach(el, ctx, r.segment, stage);
+  el.querySelector('[data-group-filter]')?.addEventListener('change', e => renderOutreach(el, ctx, e.target.value));
   el.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => renderOutreach(el, ctx, b.dataset.seg, null));
-  el.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => renderOutreach(el, ctx, r.segment, b.dataset.stage || null));
+  el.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => renderOutreach(el, ctx, r.segment, b.dataset.stage === stage ? null : b.dataset.stage || null));
   bindOpen(el, ctx); bind(el, ctx);
 }
 
+export async function renderMarkets(el, ctx, channel) {
+  const {api, esc} = ctx;
+  if (channel === 'competitor-fees') {
+    el.innerHTML = `<div class="os-market-report">
+      <h3>Cost of a ${usd(200000)} BTC perp trade</h3>
+      <p class="os-hint">Compare taker orders of the same size at the same time and fee tier. Keep funding separate.</p>
+      <div class="os-tile os-cost">
+        <small>Worked example · fictional quote</small>
+        <div class="os-cost-line"><span>Trading fee</span><b>3 bps</b><span>$60</span></div>
+        <div class="os-cost-line"><span>Slippage</span><b>2 bps</b><span>$40</span></div>
+        <div class="os-cost-line"><b>Execution cost</b><b>5 bps</b><b>$100</b></div>
+      </div>
+      <h3>Venue comparison</h3>
+      <div class="os-tile os-cost">${['Hyperliquid','dYdX','GMX'].map(name=>`<div class="os-quote"><b>${name}</b><span>Quote needed</span></div>`).join('')}</div>
+      <p class="os-hint">Awaiting comparable fee and execution data.</p></div>`;
+    return;
+  }
+  const {snapshot, trades} = await api('/api/hyperliquid-example');
+  const docs = 'https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals';
+  const metric = (label, value) => `<div><small>${label}</small><b>${value}</b></div>`;
+  const measure = (value, total) => `<td>${usd(value)}<span class="os-market-bar" aria-hidden="true"><i style="width:${Math.min(100,100*value/total)}%"></i></span></td>`;
+  el.innerHTML = `<div class="os-market-report">
+    <p class="os-hint">${channel ? 'Hyperliquid baseline · ' : ''}Public market snapshot · ${esc(snapshot.at)} · <a href="${docs}">Hyperliquid API</a></p>
+    <div class="os-tile os-figures">${metric('24h perp volume',usd(snapshot.volume))}${metric('Open interest',usd(snapshot.oi))}</div>
+    <div class="os-tile os-market-list"><table aria-label="Selected perpetual markets">
+      <thead><tr><th scope="col">Market</th><th scope="col">24h volume</th><th scope="col">Open interest</th></tr></thead>
+      <tbody>${snapshot.markets.map(m => `<tr><th scope="row">${esc(m.market)}-PERP</th>${measure(m.volume,snapshot.volume)}${measure(m.oi,snapshot.oi)}</tr>`).join('')}</tbody>
+    </table><small>Bars show each market’s share of the default perp DEX total. Open interest uses mark prices.</small></div>
+    ${channel ? '<p>Compare dYdX and GMX using the same 24-hour window and open interest timestamp.</p><p class="muted">Awaiting comparable venue data.</p>' : `
+    <h3>Simulated audience · last 7 days</h3>
+    <div class="os-tile os-figures">${metric('Active trader wallets','183,000')}${metric('Depositing wallets','57,800')}</div>
+    <h3>Team shortlist · example trades</h3>
+    <div class="os-feed">${trades.map(t=>`<button class="os-trade" data-open="${esc(t.wallet_id)}" data-wallet="${esc(t.wallet_id)}"><b>${esc(t.wallet_id.split(':').pop().replace(/^(.{9}).*(.{4})$/,'$1…$2'))}</b> traded <strong>${usd(t.usd)}</strong> in <strong style="white-space:nowrap">${esc(t.asset)}-PERP</strong><small>${esc(ago(t.at))}</small></button>`).join('') || '<p class="os-hint">No trades on the shortlist in the last seven days.</p>'}</div>`}
+    </div>`;
+  bindOpen(el,ctx);
+}
+
 export async function renderWeek(el, ctx) {
+  if (ctx.paper) return renderMarkets(el,ctx);
   const { api, esc } = ctx;
   const [w, cfg, sample] = await Promise.all([api('/api/week'), api('/api/config'), hasSample(api)]);
   ORDER = cfg.stages;
   const total = Object.values(w.stages).reduce((a, b) => a + b, 0);
-  if (!total) { el.innerHTML = startHere(esc, `Every week: ${w.money.toLowerCase()}, new ${w.people.toLowerCase()}, who came back and who you contacted, against the week before.`); return bind(el, ctx); }
+  if (!total) { el.innerHTML = startHere(esc, `Once you import activity, compare new users, returning users, volume and outreach with the week before.`); return bind(el, ctx); }
   const fmt = (m, v) => m.kind === 'money' ? usd(v) : String(v);
   const delta = m => m.previous == null ? '' : m.value === m.previous ? 'same as last week' : `${m.value > m.previous ? 'up' : 'down'} from ${fmt(m, m.previous)}`;
   const order = [...cfg.stages.filter(s => w.stages[s]), ...Object.keys(w.stages).filter(s => !cfg.stages.includes(s))];
@@ -229,24 +297,30 @@ export async function renderWeek(el, ctx) {
 export async function renderGuide(el, ctx, open = null) {
   const { api, esc } = ctx;
   const [g, info] = await Promise.all([api('/api/guide'), api('/api/agent')]);
-  const cur = open || g.chapters.find(c => !c.done)?.id || 'yours';
+  const cur = open || (info.simulated ? 'organize' : g.chapters.find(c => !c.done)?.id || 'yours');
   const body = await chapterBody(cur, ctx, info);
-  el.innerHTML = `<p class="os-hint">${g.done} of ${g.total} done · each step ticks itself off when Oslo sees it working. Skip any step and come back later.</p>
+  el.innerHTML = `<p class="os-hint">${g.done} of ${g.total} steps complete. Pick up where you left off.</p>
     <div class="os-guidebar"><span style="width:${Math.round(100 * g.done / g.total)}%"></span></div>
     <ol class="os-guide">${g.chapters.map((c, n) => `<li class="os-tile ${c.done ? 'done' : ''} ${c.id === cur ? 'open' : ''}">
-      <button class="os-ghead" data-ch="${c.id}"><i aria-hidden="true">${c.done ? '✓' : n + 1}</i><span><b>${esc(c.title)}</b><small>${esc(c.about)}</small></span><small class="muted">${esc(c.detail)}</small></button>
+      <button class="os-ghead" aria-expanded="${c.id === cur}" data-ch="${c.id}"><i aria-hidden="true">${c.done ? '✓' : n + 1}</i><span><b>${esc(c.title)}</b><small>${esc(c.about)}</small></span><small class="muted">${ctx.paper && c.id==='contacts'?'2,048,000 simulated contacts':esc(c.detail)}</small></button>
       ${c.id === cur ? `<div class="os-gbody">${body}</div>` : ''}</li>`).join('')}</ol>`;
   el.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => renderGuide(el, ctx, b.dataset.ch === cur ? '__none' : b.dataset.ch));
   const again = () => renderGuide(el, ctx, cur);
-  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ({ agent: ctx.openAgent, tools: ctx.openTools, theme: () => { ctx.theme(); again(); } })[b.dataset.go]?.());
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ({ invite:()=>document.querySelector('[data-os=team]')?.click(), agent: ctx.openAgent, tools: ctx.openTools, theme: () => { ctx.theme(); again(); } })[b.dataset.go]?.());
   // Organize: what matters (up to 3) and suggested groups.
-  el.querySelectorAll('[data-factor]').forEach(b => b.onchange = () => { const on = el.querySelectorAll('[data-factor]:checked'); if (on.length > 3) b.checked = false; });
+  el.querySelectorAll('[data-factor]').forEach(b => b.onchange = () => { const on = el.querySelectorAll('[data-factor]:checked'); if (on.length > 3) { b.checked = false; ctx.toast('Choose up to three. Deselect one to replace it.'); }
+    const source = el.querySelector('[data-source-choice]');
+    if (source) source.hidden = !el.querySelector('[data-factor][value="source"]:checked'); });
   el.querySelector('[data-save-priority]')?.addEventListener('click', async e => {
     const factors = [...el.querySelectorAll('[data-factor]:checked')].map(x => x.value), source = el.querySelector('[data-psource]')?.value || null;
     try { await api('/api/organize', { action: 'priority', factors, source: factors.includes('source') ? source : null }); ctx.toast('Saved. Outreach now sorts by what matters to you.'); await ctx.changed(); } catch (err) { ctx.toast(err.message); }
   });
   el.querySelectorAll('[data-addgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'addGroup', group: JSON.parse(b.dataset.addgroup) }); ctx.toast('Group saved in Contacts'); await ctx.changed(); });
   el.querySelectorAll('[data-rmgroup]').forEach(b => b.onclick = async () => { await api('/api/organize', { action: 'removeGroup', id: b.dataset.rmgroup }); again(); });
+  el.querySelector('[data-save-pipeline]')?.addEventListener('click',async()=>{
+    const stages=el.querySelector('[data-pipeline]').value.split(',').map(x=>x.trim().toLowerCase().replace(/\s+/g,'_')).filter(Boolean);
+    try {await api('/api/stages',{stages});ctx.toast('Pipeline saved');await ctx.changed();}catch(error){ctx.toast(error.message);}
+  });
   el.querySelector('[data-save-alerts]')?.addEventListener('click', async () => { await api('/api/alerts', { on: [...el.querySelectorAll('[data-alert]:checked')].map(x => x.value) }); ctx.toast('Saved. Alerts show in Explore.'); await ctx.changed(); });
   el.querySelector('[data-finish]')?.addEventListener('click', async () => { await api('/api/guide', { action: 'finish' }); ctx.toast('Setup finished. Change anything any time.'); await ctx.changed(); });
   bindOpen(el, ctx); bind(el, ctx);
@@ -256,30 +330,33 @@ async function chapterBody(id, ctx, info) {
   const { api, esc } = ctx, btn = (attr, t, primary) => `<button class="btn ${primary ? 'primary' : ''}" ${attr}>${esc(t)}</button>`;
   if (id === 'backend') {
     const local = info.workspace.storage.kind === 'local';
-    return `<div class="os-kv"><span>Your data</span><span>${local ? `On this computer, in <code>${esc(info.workspace.storage.dir)}</code>. Nothing leaves it unless you connect something.` : 'In your shared Postgres database.'}</span>
-      <span>Your agent</span><span>Claude Code or Codex on this computer is the remote control: it imports, connects tools and changes settings through Oslo's API, asking you first.</span></div>
-      <p>${btn('data-go="agent"', 'Connect my agent', true)} ${btn('data-agent-task="cloud"', 'Share with my team instead')}</p>
-      <p class="muted">Done when your agent checks in. A team can move to shared Postgres later without losing anything.</p>`;
+    return `<div class="os-kv"><span>Storage</span><span>${info.simulated?'Temporary demo. Restarts clear all examples.':local ? `On this computer · <code>${esc(info.workspace.storage.dir)}</code>` : 'Shared Postgres database'}</span>
+      <span>Agent</span><span>Use ChatGPT with Codex, Claude Code or a Groq-powered agent with terminal access. A chat window alone cannot run Oslo.</span></div>
+      <p>${btn('data-agent-task="verify"', 'Copy setup task', true)} ${btn('data-agent-task="cloud"', 'Supabase or AWS setup')}</p>
+      <p class="muted">A check-in confirms access at that moment. You can work locally and move to shared storage later.</p>`;
   }
-  if (id === 'contacts') return `<p>Your agent finds your contacts wherever they are (a spreadsheet, a CRM, your phone), maps the columns and shows you the first rows before importing.</p>
-      <p>${btn('data-agent-task="contacts"', 'Bring in contacts with my agent', true)} ${info.counts.contacts ? '' : btn('data-sample="load"', 'Try with sample data')}</p>`;
+  if (id === 'contacts') return `<p>Start with a CRM export, a spreadsheet or an approved email contact list. Preview five rows, duplicates and opt-outs before import. Use a wallet or stable account ID to match activity.</p>
+      <p>${btn('data-agent-task="contacts"', 'Bring in contacts with my agent', true)} ${info.counts.contacts ? '' : btn('data-sample="load"', 'Open the Hyperliquid demo')}</p>`;
   if (id === 'organize') {
     const o = await api('/api/organize'), on = o.priority?.factors || [];
     const sources = o.suggestions.filter(x => x.field === 'source').map(x => x.value);
-    return `<h4>1. What matters most in your list?</h4><p class="muted">Pick up to three. Oslo turns them into a Priority score, so the long list sorts itself.</p>
+    return `<h4>1. How should Oslo rank contacts?</h4><p class="muted">Choose up to three factors for the fit score in Outreach.</p>
       <div class="os-tracks">${Object.entries(o.factors).map(([k, t]) => `<label><input type="checkbox" data-factor value="${k}" ${on.includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div>
-      ${sources.length || o.priority?.source ? `<p class="muted">Source to favour: <select data-psource>${[...new Set([o.priority?.source, ...sources].filter(Boolean))].map(v => `<option ${v === o.priority?.source ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></p>` : ''}
-      <p>${btn('data-save-priority', 'Save what matters', true)}</p>
-      <h4>2. Groups for the long list</h4><p class="muted">Suggested from your ${o.total} contacts. Saved groups appear in Contacts, Groups, next to the built-in ones.</p>
+      ${sources.length || o.priority?.source ? `<p class="muted" data-source-choice ${on.includes('source') ? '' : 'hidden'}>Priority source <select data-psource>${[...new Set([o.priority?.source, ...sources].filter(Boolean))].map(v => `<option ${v === o.priority?.source ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></p>` : ''}
+      <p>${btn('data-save-priority', 'Save priorities', true)}</p>
+      <h4>2. Save a group</h4><p class="muted">Open Contacts → Groups to pin a group as a channel.</p>
       ${o.groups.length ? `<div class="os-saved">${o.groups.map(x => `<span class="os-chip on">${esc(x.name)} <button class="os-x" data-rmgroup="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">×</button></span>`).join('')}</div>` : ''}
-      ${o.suggestions.length ? `<div class="os-suggest">${o.suggestions.map(x => `<button class="os-chip" data-addgroup='${esc(JSON.stringify(x))}'>+ ${esc(x.name)} <b>${x.count}</b></button>`).join('')}</div>` : '<p class="muted">No suggestions yet. Bring in contacts with sources, tags or owners and they appear here.</p>'}
-      <h4>3. Stages and owners</h4><p class="muted">Your stages came from your sector. Ask your agent to rename or add them, or to share out owners.</p>
-      <p>${btn('data-agent-task="stages"', 'Change stages with my agent')}</p>`;
+      ${o.suggestions.length ? `<details class="os-suggestions" ${o.groups.length ? '' : 'open'}><summary>Suggested groups (${o.suggestions.length})</summary><div class="os-suggest">${o.suggestions.map(x => `<button class="os-chip" data-addgroup='${esc(JSON.stringify(x))}'>+ ${esc(x.name)} <b>${x.count}</b></button>`).join('')}</div></details>` : '<p class="muted">No suggestions yet. Bring in contacts with sources, tags or owners and they appear here.</p>'}
+      <h4>3. Stages and owners</h4><p class="muted">${info.workspace.stages.filter(x=>x!=='excluded').map(x=>esc(label(x))).join(' → ')}. Assign an owner on each contact card.</p>
+      <p>${btn('data-agent-task="stages"', 'Change stages with my agent')}</p>
+      <details class="os-stage-edit"><summary>Edit stages</summary><label>Separate names with commas<input data-pipeline maxlength="480" value="${esc(info.workspace.stages.filter(x=>x!=='excluded').map(label).join(', '))}"></label>
+      <small>Keep Prospect and Activated. Stages with contacts must stay until you move those contacts.</small>
+      <p>${btn('data-save-pipeline','Save stages',true)}</p></details>`;
   }
   if (id === 'connectors') {
     const sector = (await api('/api/sectors')).find(x => x.name === info.workspace.sector);
-    return `<p>Your agent connects to where people <b>buy, book or sign up</b> (your API, database, checkout or a tool like Stripe) and sends the data in, so Oslo knows who your users are. Signals from elsewhere come in the same way. Oslo only shows what arrives.</p>
-      <p>${btn('data-agent-task="tool"', 'Have my agent connect a source', true)} ${btn('data-go="tools"', 'See your sources')}</p>
+    return `<p>Track <b>${esc(info.firstEvent?.event?.replaceAll('_',' ') || 'your first event')}</b> on <b>${esc(info.firstEvent?.source || 'your protocol')}</b>. Connect a read-only export, API or indexer. Check one authorized record before enabling sync. Arkham labels and activity elsewhere are research signals.</p>
+      <p>${btn('data-agent-task="events"', 'Connect my protocol', true)} ${btn('data-agent-task="enrich"', 'Add Arkham or Nansen')} ${btn('data-go="tools"', 'See your sources')}</p>
       ${sector?.signals?.length ? `<p class="muted">Signals worth connecting for ${esc(sector.name.toLowerCase())}:</p><ul class="os-siglist">${sector.signals.map(([, n, a]) => `<li><b>${esc(n)}</b> <span class="muted">· ${esc(a)}</span></li>`).join('')}</ul>
 ` : ''}`;
   }
@@ -289,8 +366,8 @@ async function chapterBody(id, ctx, info) {
       <div class="os-tracks">${Object.entries(a.names).map(([k, t]) => `<label><input type="checkbox" data-alert value="${k}" ${a.on.includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div>
       <p>${btn('data-save-alerts', 'Save alerts', true)}</p>`;
   }
-  return `<p>Everything works now. Make it yours: pin what you look at most to Home, add channels for the lists you care about, choose a look.</p>
-    <p>${btn('data-agent-task="channel"', 'Add a channel or change Home with my agent')} ${btn('data-go="theme"', 'Switch light or black')}</p>
+  return `<p>Pin a list to Home, add channels for your team and choose a theme. Your changes stay in this workspace.</p>
+    <p>${info.simulated?'':btn('data-go="invite"', 'Invite teammates')} ${btn('data-agent-task="channel"', 'Add a channel or change Home with my agent')} ${btn('data-go="theme"', 'Switch light or dark')}</p>
     <p>${btn('data-finish', 'Finish setup', true)}</p><p class="muted">You can reopen this guide from Workspace setup.</p>`;
 }
 
@@ -327,7 +404,7 @@ export async function renderBackendData(el, ctx) {
     ${tile('tools', 'Sources', 'What feeds this workspace and whether it works. Your agent connects new ones.', '')}
     ${tile('agent', 'Your agent', 'The remote control: tasks to import, connect and change settings.', check ? 'Connected' : 'Not connected')}
     ${tile('yours', 'Your data', 'Where it lives, what an agent can see, backup and restore.', `${info.counts.contacts} contacts · ${info.counts.events} events`)}
-    ${tile('inbox', info.firstEvent ? `New ${label(info.firstEvent.event).replace(/^first /, '')}s` : 'First events', 'Each first order, booking or signup as it arrives, with who it belongs to.', '')}
+    ${tile('inbox', info.firstEvent ? `New ${label(info.firstEvent.event).replace(/^first /, '')}s` : 'First events', 'Your first-use event for each new user, with who it belongs to.', '')}
     ${tile('guide', 'Setup guide', 'The six setup steps, any time.', g ? `${g.done}/${g.total}` : '')}
     ${ctx.crypto ? tile('rankings', 'Wallet explorer', 'Rank wallets by goals and on-chain activity.', '') : ''}
   </div>`;
@@ -341,9 +418,9 @@ export async function showYourData({ panel, api, esc, toast }) {
   panel(`<h3>Your data</h3>
     <div class="os-kv"><span>Where it lives</span><span>${local ? `On this computer: <code>${esc(info.workspace.storage.dir)}</code>` : 'Your Postgres database (DATABASE_URL in app/.env)'}</span>
       <span>What's in it</span><span>${info.counts.contacts} contacts · ${info.counts.events} events</span>
-      <span>Online?</span><span>No. Oslo runs on this computer at <code>${esc(location.origin)}</code>. Nothing is sent anywhere unless you or your agent connect a tool.</span></div>
+      <span>Access</span><span>${info.shared?"Team sign-in":"This computer"} · <code>${esc(location.origin)}</code></span></div>
     <h4>What a connected agent can see</h4>
-    <p class="muted">A coding agent on this computer can call Oslo's API, so it can read and change anything here while it runs. Its check-in shares only the workspace name and counts. Contact details need an explicit request, and every task asks before changing anything.</p>
+    <p class="muted">A coding agent with access can use the Oslo API, so it can read and change anything here while it runs. Its check-in shares only the workspace name and counts. Contact details need an explicit request, and every task asks before changing anything.</p>
     <div class="os-check ${check ? 'ok' : ''}">${check ? `Last check: <b>${esc(check.agent)}</b> · ${esc(new Date(check.at).toLocaleString())}` : 'No agent has checked in.'}</div>
     <h4>Disconnect</h4>
     <p class="muted">Close the agent's session: Oslo has no account link to revoke. To stop tools sending events, delete <code>OSLO_PROTOCOL_EVENTS_KEY</code> from <code>app/.env</code> and restart, and a new key is made. Disconnect agent-built tools from Connect a tool. Stop Oslo with <code>node scripts/launch.mjs --stop</code>.</p>
@@ -367,6 +444,7 @@ function bind(el, ctx) {
   el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => ctx.go?.(b.dataset.goto));
   el.querySelectorAll('[data-sample]').forEach(b => b.onclick = async () => {
     b.disabled = true;
+    if (b.dataset.sample === 'load') return location.assign('/?ws=demo');
     try { const r = await ctx.api('/api/sample', { action: b.dataset.sample }); ctx.toast(b.dataset.sample === 'load' ? `Sample loaded: ${r.contacts} people, ${r.events} orders` : `Sample removed`); await ctx.changed(); }
     catch (e) { ctx.toast(e.message); b.disabled = false; }
   });

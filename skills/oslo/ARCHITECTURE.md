@@ -1,4 +1,4 @@
-# Oslo architecture
+# Oslo architecture\n\n> Design notes for the longer-term toolkit. For the current crypto pilot, use [the skill](SKILL.md), [schema](references/schema.sql) and [access guide](references/team-access.md).
 
 One framework any protocol can set up. Read this before changing the data model, adding a list,
 or building a new widget. `SKILL.md` says how to set Oslo up; this file says how it is built.

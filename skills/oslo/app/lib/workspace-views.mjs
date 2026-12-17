@@ -10,13 +10,14 @@ const TALKING = ['contacted', 'replied', 'in_conversation', 'in_talks', 'warmed'
   'meeting_booked', 'proposal', 'onboarding', 'intro_call', 'trial', 'viewing', 'offer', 'trial_class'];
 // Stages that mean someone already uses or buys your product.
 // Includes every sector's buying stages (public/sectors.js) and the "lapsed" ones: they bought once.
-const CUSTOMER = ['customer', 'first_trade', 'recurring', 'onboarded', 'regular', 'tried_us', 'won', 'past',
+const CUSTOMER = ['activated', 'customer', 'first_trade', 'recurring', 'onboarded', 'regular', 'tried_us', 'won', 'past',
   'member', 'active', 'paying', 'first_order', 'repeat', 'vip', 'closed', 'enrolled', 'alumni', 'first_gift', 'regular_donor', 'major_donor',
   'first_purchase', 'superfan', 'lapsed', 'dormant', 'churned'];
 // Only events for your own product count as buying. Activity on other venues (a trade on another exchange,
 // a balance) is a signal about the person, never a purchase from you.
-const OWN = /^(first_)?(order|booking|purchase|payment|sale|signup|subscription|deposit_to_us)/;
-const ownOf = (ev, kind) => ev.filter(e => e.kind === kind || OWN.test(e.kind));
+const ownOf = (ev, rule) => rule ? ev.filter(e =>
+  e.venue.toLowerCase() === rule.venue && (e.kind.toLowerCase() === rule.kind ||
+    (['first_order','first_booking'].includes(rule.kind) && e.kind.toLowerCase()===rule.kind.slice(6)))) : [];
 const nameOf = c => c.name || (c.x_handle ? '@' + c.x_handle : null) || (c.wallets?.[0] ? c.wallets[0].split(':').pop().replace(/^(.{6}).*(.{4})$/, '$1…$2') : 'Unnamed');
 const DAY = 86400000;
 const days = (a, b = Date.now()) => Math.max(0, Math.floor((b - new Date(a).getTime()) / DAY));
@@ -25,13 +26,12 @@ const since = n => n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
 const money = v => { v = Number(v || 0); return !v ? '' : ' · ' + (v >= 1e9 ? '$' + (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? '$' + Math.round(v / 1e3) + 'k' : '$' + v.toFixed(2)); };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-async function ruleKind(db) { return (await db.query('select kind from oslo.first_use_rules where workspace_id = $1', [WS])).rows[0]?.kind || null; }
 async function people(db) {
-  const kind = await ruleKind(db);
+  const rule = (await db.query('select venue, kind from oslo.first_use_rules where workspace_id = $1', [WS])).rows[0];
   const { rows: contacts } = await db.query('select * from oslo.contacts where workspace_id = $1', [WS]);
   const ids = [...new Set(contacts.flatMap(c => c.wallets || []))];
   const { rows: events } = ids.length ? await db.query(
-    'select event_id, wallet_id, kind, asset, usd, at, source from oslo.events where wallet_id = any($1) order by at desc', [ids]) : { rows: [] };
+    'select event_id, wallet_id, venue, kind, asset, usd, at, source from oslo.events where wallet_id = any($1) order by at desc', [ids]) : { rows: [] };
   const { rows: stages } = await db.query('select contact_id, from_stage, to_stage, by, at from oslo.stage_events where workspace_id = $1 order by at desc', [WS]);
   const byWallet = new Map();
   for (const e of events) (byWallet.get(e.wallet_id) || byWallet.set(e.wallet_id, []).get(e.wallet_id)).push(e);
@@ -45,7 +45,7 @@ async function people(db) {
       st[0] && { at: st[0].at, what: `Moved to ${label(st[0].to_stage)}${st[0].by ? ' by ' + st[0].by : ''}`, source: 'Oslo' },
       c.last_activity_at && { at: c.last_activity_at, what: 'Last activity in your import', source: 'your import' }
     ].filter(Boolean).sort((a, b) => new Date(b.at) - new Date(a.at));
-    return { c, ev, own: ownOf(ev, kind), st, last: touches[0] || null };
+    return { c, ev, own: ownOf(ev, rule), external: ev.filter(e => e.venue.toLowerCase() !== rule?.venue), st, last: touches[0] || null };
   });
 }
 
@@ -54,25 +54,25 @@ export async function followUps(db, { limit = 3 } = {}) {
   for (const { c, ev, own, st, last } of await people(db)) {
     if (c.opted_out || c.stage === 'excluded') continue;
     const base = { key: c.id, contactId: c.id, name: nameOf(c), company: c.company, owner: c.pic, stage: c.stage, source: c.source || ev[ev.length - 1]?.source || null,
-      email: c.email, lastAction: last, evidence: [...ev.slice(0, 4).map(e => ({ at: e.at, what: `${cap(label(e.kind))}${e.asset ? ' · ' + e.asset : ''}${money(e.usd)}`, source: e.source })),
+      email: c.email, activityWallet: own[0]?.wallet_id || ev[0]?.wallet_id, lastAction: last, evidence: [...ev.slice(0, 4).map(e => ({ at: e.at, what: `${cap(label(e.kind))}${e.asset ? ' · ' + e.asset : ''}${money(e.usd)}`, source: e.source })),
         ...st.slice(0, 3).map(s => ({ at: s.at, what: `Stage ${label(s.from_stage || 'new')} → ${label(s.to_stage)}`, source: s.by || 'Oslo' }))]
         .sort((a, b) => new Date(b.at) - new Date(a.at)) };
     const quiet = last ? days(last.at) : null;
     if (own.length && !c.pic && days(own[0].at) <= 14)
-      items.push({ ...base, priority: 1, age: days(own[0].at), reason: `New ${label(own[0].kind)} ${since(days(own[0].at))} and nobody owns this customer yet`, next: 'Assign an owner and say thanks', draft: 'thanks' });
+      items.push({ ...base, priority: 1, age: days(own[0].at), reason: `New ${label(own[0].kind)} ${since(days(own[0].at))} · nobody owns this follow-up yet`, next: 'Assign an owner and say thanks', draft: 'thanks' });
     else if (TALKING.includes(c.stage) && quiet != null && quiet >= 7)
       items.push({ ...base, priority: 2, age: quiet, reason: `${cap(label(c.stage))}, nothing for ${quiet} days`, next: 'Send a short follow-up', draft: 'nudge' });
     else if (CUSTOMER.includes(c.stage) && own.length && days(own[0].at) >= 30)
       items.push({ ...base, priority: 3, age: days(own[0].at), reason: `${cap(label(c.stage))}, last ${label(own[0].kind)} ${days(own[0].at)} days ago`, next: 'Invite them back', draft: 'back' });
     else if (!CUSTOMER.includes(c.stage) && !TALKING.includes(c.stage) && c.stage !== 'excluded' && own.length)
-      items.push({ ...base, priority: 4, age: days(own[0].at), reason: `Bought or signed up but still marked ${label(c.stage)}`, next: 'Move to customer and say thanks', draft: 'thanks' });
+      items.push({ ...base, priority: 4, age: days(own[0].at), reason: `Activated but still marked ${label(c.stage)}`, next: 'Review the activation and update their stage', draft: 'thanks' });
   }
   items.sort((a, b) => a.priority - b.priority || a.age - b.age);
   return { total: items.length, items: items.slice(0, limit), rules: [
     'New activity in the last 14 days with no owner',
     'In conversation (contacted, replied, in talks) with nothing for 7+ days',
     'Customer whose last order was 30+ days ago',
-    'Prospect who already bought or signed up'], note: 'Only orders, bookings, payments, signups or the event you watch count, never activity elsewhere. People who opted out are never listed.' };
+    'Prospect with an activation event'], note: 'Only your selected event on your protocol counts. People who opted out are never listed.' };
 }
 
 // Funnel by source. Leads are people added in the window (prospects, not people who were already customers).
@@ -95,16 +95,16 @@ export async function working(db, { window = 90 } = {}) {
     const row = g(c.source || ev[ev.length - 1]?.source?.replace('protocol webhook', 'sent to Oslo') || 'unknown');
     row.leads++;
     const bought = CUSTOMER.includes(c.stage) || own.length > 0;
-    const talked = bought || TALKING.includes(c.stage) || st.some(s => TALKING.includes(s.to_stage));
-    if (talked || bought) row.conversations++;
+    const talked = TALKING.includes(c.stage) || st.some(s => TALKING.includes(s.to_stage));
+    if (talked) row.conversations++;
     if (bought) { row.customers++; row.revenue += spent; }
   }
   const rows = [...groups.values()].sort((a, b) => b.customers - a.customers || b.leads - a.leads);
   const total = rows.reduce((t, r) => ({ leads: t.leads + r.leads, conversations: t.conversations + r.conversations, customers: t.customers + r.customers, revenue: t.revenue + r.revenue }), { leads: 0, conversations: 0, customers: 0, revenue: 0 });
   return { window, since: since.toISOString(), until: new Date().toISOString(), rows, total, existing: { customers: existing, activeInWindow: returning },
     definitions: { leads: 'people added in this period who were not already customers',
-      conversations: 'of those leads, people you contacted or who bought', customers: 'of those leads, people who bought from you or reached a customer stage (activity elsewhere does not count)',
-      spent: 'orders and payments for your own product in this period' } };
+      conversations: 'leads who reached an outreach stage', customers: 'leads who activated or reached a user stage',
+      spent: 'USD value of your activation events in this period' } };
 }
 
 // --- Customer groups, ranking and the weekly report ------------------------------------------------------------
@@ -113,11 +113,12 @@ export async function working(db, { window = 90 } = {}) {
 const spentOf = (own, from = 0) => own.filter(e => new Date(e.at).getTime() >= from).reduce((s, e) => s + Number(e.usd || 0), 0);
 const reachable = c => !!(c.email || c.phone || c.x_handle || c.telegram);
 const brief = ({ c, own }) => ({ key: c.id, name: nameOf(c), handle: c.x_handle || null, stage: c.stage, owner: c.pic, company: c.company,
-  wallet: c.email ? 'email:' + c.email : c.wallets?.[0] || null,
-  detail: own.length ? `${own.length} ${own.length === 1 ? 'purchase' : 'purchases'} · last ${since(days(own[0].at))}${money(spentOf(own))}` : (c.company || label(c.stage)) });
+  wallet: own[0]?.wallet_id || c.wallets?.find(w => !w.startsWith('email:')) || (c.email ? 'email:' + c.email : c.wallets?.[0] || null),
+  detail: own.length ? `${own.length} ${label(own[0].kind)+(own.length===1?'':'s')} · last ${since(days(own[0].at))}${money(spentOf(own))}` : (c.company || label(c.stage)) });
 
 // A saved group is a simple rule over contact fields, picked from Organize's suggestions or added by an agent.
 export const groupTest = r => p => r.field === 'source' ? (p.c.source || '') === r.value : r.field === 'tag' ? (p.c.tags || []).includes(r.value)
+  : r.field === 'tradedAsset' ? p.own.some(e => ['trade','fill'].includes(e.kind) && e.asset === r.value)
   : r.field === 'stage' ? p.c.stage === r.value : r.field === 'noowner' ? !p.c.pic : r.field === 'owner' ? p.c.pic === r.value
   : r.field === 'company' ? !!p.c.company : r.field === 'unreachable' ? !reachable(p.c) : false;
 export async function customerGroups(db, sector, custom = []) {
@@ -128,12 +129,12 @@ export async function customerGroups(db, sector, custom = []) {
   const cut = spend.length ? spend[Math.max(0, Math.ceil(spend.length * 0.2) - 1)] : Infinity;
   const word = (sector?.people || 'Customers').toLowerCase();
   const defs = [
-    ['new', n.new || 'New this month', `First purchase in the last ${g.newDays || 30} days`, p => p.own.length && days(p.own[p.own.length - 1].at) <= (g.newDays || 30)],
-    ['regulars', n.regulars || 'Regulars', `${g.regularMin || 3}+ purchases in the last ${g.regularDays || 90} days`, p => p.own.filter(e => days(e.at) <= (g.regularDays || 90)).length >= (g.regularMin || 3)],
-    ['big', n.big || 'Big spenders', `Top 20% of ${word} by total spent`, p => spend.length && spentOf(p.own) >= cut && spentOf(p.own) > 0],
-    ['atrisk', n.atrisk || 'At risk', `Bought before, nothing for ${g.atRiskDays || 60}+ days`, p => p.own.length && days(p.own[0].at) >= (g.atRiskDays || 60)],
+    ['new', n.new || 'New this month', `First activation in the last ${g.newDays || 30} days`, p => p.own.length && days(p.own[p.own.length - 1].at) <= (g.newDays || 30)],
+    ['regulars', n.regulars || 'Regulars', `${g.regularMin || 3}+ events in the last ${g.regularDays || 90} days`, p => p.own.filter(e => days(e.at) <= (g.regularDays || 90)).length >= (g.regularMin || 3)],
+    ['big', n.big || 'Big spenders', `Top 20% of ${word} by protocol volume`, p => spend.length && spentOf(p.own) >= cut && spentOf(p.own) > 0],
+    ['atrisk', n.atrisk || 'At risk', `Last active at least ${g.atRiskDays || 60}+ days`, p => p.own.length && days(p.own[0].at) >= (g.atRiskDays || 60)],
     ['talking', n.talking || 'In conversation', 'In a conversation stage (contacted, replied, in talks…)', p => TALKING.includes(p.c.stage)],
-    ['never', n.never || 'Never bought', 'In your contacts with no purchase yet', p => !p.own.length && !CUSTOMER.includes(p.c.stage)]
+    ['never', n.never || 'Never bought', 'No recorded activation yet', p => !p.own.length && !CUSTOMER.includes(p.c.stage)]
   ];
   return { people: sector?.people || 'Customers', total: all.length, buyers: buyers.length, checkedAt: new Date(now).toISOString(),
     groups: [...defs, ...custom.map(r => [r.id, r.name, r.about || r.name, groupTest(r), true])].map(([id, name, rule, test, saved]) => { const m = all.filter(test); return { id, name, rule, saved: !!saved, count: m.length, members: m.slice(0, 50).map(brief) }; }),
@@ -143,11 +144,11 @@ export async function customerGroups(db, sector, custom = []) {
 // Customers: best by value, most recent or most at risk. Prospects: people who haven't bought from you, ranked by
 // their activity elsewhere (a signal you sent in) and whether you can reach them. Every row says why it's there.
 // What matters, chosen in Organize: each factor scores 0-1, the chosen ones are averaged into 0-100.
-export const FACTORS = { spent: 'Spent with you', recent: 'Recent activity', often: 'Comes often', elsewhere: 'Activity elsewhere', reach: 'Can reach them', source: 'From a source you choose' };
+export const FACTORS = { spent: 'Protocol volume', recent: 'Recent activity', often: 'Frequent activity', elsewhere: 'Activity elsewhere', reach: 'Contact available', source: 'Selected source' };
 function priorityOf(all, factors, source) {
   const maxSpent = Math.max(1, ...all.map(p => spentOf(p.own))), maxCount = Math.max(1, ...all.map(p => p.own.length));
   const d90 = Date.now() - 90 * DAY;
-  const otherOf = p => p.ev.filter(e => !p.own.includes(e) && new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
+  const otherOf = p => p.external.filter(e => new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
   const maxOther = Math.max(1, ...all.map(otherOf));
   return all.map(p => {
     const lastAt = p.last?.at;
@@ -156,7 +157,7 @@ function priorityOf(all, factors, source) {
       source: source && (p.c.source || '') === source ? 1 : 0 };
     const used = factors.filter(f => f in parts);
     const score = used.length ? Math.round(100 * used.reduce((s, f) => s + parts[f], 0) / used.length) : 0;
-    const why = used.map(f => `${FACTORS[f].replace('From a source you choose', 'from ' + (source || 'source')).toLowerCase()} ${Math.round(parts[f] * 100)}`).join(' · ');
+    const why = used.map(f => `${(f==='spent' && p.own.some(e=>/^(first_)?order$/.test(e.kind)) ? 'Spent with you' : FACTORS[f]).replace('Selected source', 'from ' + (source || 'source')).toLowerCase()} ${Math.round(parts[f] * 100)}`).join(' · ');
     return { ...brief(p), score, why };
   });
 }
@@ -168,7 +169,7 @@ export async function ranking(db, { by = 'value', list = 'customers', limit = 10
     rows = priorityOf(all, factors.length ? factors : ['spent', 'recent', 'reach'], source);
   } else if (list === 'prospects') {
     rows = all.filter(p => !p.own.length && !CUSTOMER.includes(p.c.stage)).map(p => {
-      const other = p.ev.filter(e => !p.own.includes(e));
+      const other = p.external;
       const value = other.filter(e => new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
       const last = other[0]?.at || p.c.last_activity_at || null;
       const score = Math.round(100 * Math.min(1, Math.log10(1 + value) / 8) * 0.6 + 100 * (last ? Math.max(0, 1 - days(last) / 90) : 0) * 0.25 + (reachable(p.c) ? 15 : 0));
@@ -180,16 +181,16 @@ export async function ranking(db, { by = 'value', list = 'customers', limit = 10
       const value = spentOf(p.own), count = p.own.length, last = p.own[0].at, gap = days(last);
       const every = count >= 2 ? days(p.own[count - 1].at, new Date(last).getTime()) / (count - 1) : null;
       const late = every != null && gap > Math.max(7, every * 1.5);
-      const score = by === 'recent' ? -gap : by === 'risk' ? (late ? gap / every * Math.log2(2 + value) : gap * 0.01) : value + count;
-      const why = `${count} ${count === 1 ? 'purchase' : 'purchases'}${money(value)} · last ${since(gap)}${late ? ` · usually every ${Math.max(1, Math.round(every))} days` : ''}`;
+      const score = by === 'recent' ? -gap : by === 'risk' ? (late ? gap / Math.max(1,every) * Math.log2(2 + value) : gap * 0.01) : value + count;
+      const why = `${count} ${label(p.own[0].kind)+(count===1?'':'s')}${money(value)} · last ${since(gap)}${late ? ` · usually every ${Math.max(1, Math.round(every))} days` : ''}`;
       return { ...brief(p), score, value, last, count, why };
     });
   }
   rows.sort((a, b) => b.score - a.score);
   return { list, by, people: sector?.people || 'Customers', total: rows.length, rows: rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r })),
-    how: list === 'priority' ? `Priority: what you said matters most (${(factors.length ? factors : ['spent', 'recent', 'reach']).map(f => FACTORS[f]).join(', ')}), each 0-100, averaged. Change it in Setup, Organize.`
-      : list === 'prospects' ? 'Prospects: no purchase from you yet. Score = activity elsewhere in 90 days (60%), how recent (25%), and whether you can reach them (15%). Activity elsewhere is a signal, never a purchase.'
-      : { value: 'Value: total spent with you, then number of purchases.', recent: 'Recent: most recent purchase first.', risk: 'At risk: people who bought more than once and have gone quiet the longest, weighted by what they spend.' }[by] };
+    how: list === 'priority' ? `Priority: what you said matters most (${(factors.length ? factors : ['spent', 'recent', 'reach']).map(f => FACTORS[f]).join(', ')}), each 0-100, averaged. Change it in Setup → Audiences & stages.`
+      : list === 'prospects' ? 'Prospects: no activation recorded. Score = activity elsewhere in 90 days (60%), how recent (25%), and whether you can reach them (15%). Activity elsewhere is a separate signal.'
+      : { value: 'Value: total protocol volume, then number of activations.', recent: 'Recent: latest protocol activity first.', risk: 'At risk: repeat users who have gone quiet, weighted by volume.' }[by] };
 }
 
 // Outreach, laid out like Oslo Mori: one list of everyone you could reach, best fit first, with value and stage.
@@ -226,13 +227,13 @@ export async function outreach(db, { segment = 'everyone', stage = null, limit =
   for (const p of inSeg) stages[p.c.stage] = (stages[p.c.stage] || 0) + 1;
   const rows = inSeg.filter(p => !stage || p.c.stage === stage).map(p => {
     const user = isUser(p), f = fit.get(p.c.id) || { score: 0, why: '' };
-    const value = user ? spentOf(p.own) : p.ev.filter(e => !p.own.includes(e) && new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
-    return { ...brief(p), user, fit: f.score, why: f.why, value, valueKind: user ? 'with you' : 'elsewhere, 90 days', followup: due.get(p.c.id) || null };
+    const value = user ? spentOf(p.own) : p.external.filter(e => new Date(e.at).getTime() >= d90).reduce((s, e) => s + Number(e.usd || 0), 0);
+    return { ...brief(p), user, fit: f.score, why: f.why, value, valueKind: user ? 'on protocol' : 'elsewhere, 90 days', followup: due.get(p.c.id) || null };
   }).sort((a, b) => b.fit - a.fit || b.value - a.value);
   return { segment: cur[0], stage, people: word, segments: segs.map(([id, name, test]) => ({ id, name, count: all.filter(test).length })),
     stages, total: rows.length, rows: rows.slice(0, limit),
-    how: factors.length ? `Fit = what you said matters most (${factors.map(f => FACTORS[f]).join(', ')}), 0-100. Change it in Setup, Organize.`
-      : `Fit, 0-100: for ${word.toLowerCase()}, spent with you, recent and how often; for everyone else, activity elsewhere, recent and whether you can reach them. Value is spent with you for ${word.toLowerCase()}, activity elsewhere in 90 days for everyone else (a signal, never a purchase).` };
+    how: factors.length ? `Fit = what you said matters most (${factors.map(f => FACTORS[f]).join(', ')}), 0-100. Change it in Setup → Audiences & stages.`
+      : `Fit, 0-100: for ${word.toLowerCase()}, protocol volume, recent and how often; for everyone else, activity elsewhere, recent and whether you can reach them. Value is protocol volume for ${word.toLowerCase()}, activity elsewhere in 90 days for everyone else (a separate signal).` };
 }
 
 // This week vs last week, in the sector's words. Nothing here is estimated.
@@ -250,7 +251,7 @@ export async function weekReport(db, sector) {
   return { since: new Date(w1).toISOString(), until: new Date(now).toISOString(), money: sector?.money || 'Revenue', people: sector?.people || 'Customers',
     metrics: [m(sector?.money || 'Revenue', sum(w1, now), sum(w2, w1), 'money'), m(`New ${(sector?.people || 'customers').toLowerCase()}`, newBuyers(w1, now), newBuyers(w2, w1)),
       m('Came back', returning, null), m('Contacted', contacted(w1, now), contacted(w2, w1)), m('Added to contacts', added(w1, now), added(w2, w1))],
-    stages, note: `Last 7 days compared with the 7 days before. ${sector?.money || 'Revenue'} and new ${(sector?.people || 'customers').toLowerCase()} count only your own orders, bookings, payments or signups.` };
+    stages, note: `Last 7 days compared with the 7 days before. ${sector?.money || 'Revenue'} and new ${(sector?.people || 'customers').toLowerCase()} count only the selected activation event on your protocol.` };
 }
 
 // --- Own your data ---------------------------------------------------------------------------------------------
@@ -277,7 +278,7 @@ export async function restoreWorkspace(db, data) {
       for (const r of rows) {
         const row = 'workspace_id' in r ? { ...r, workspace_id: WS } : { ...r };
         const cols = Object.keys(row).filter(k => /^[a-z_]+$/.test(k));
-        const vals = cols.map(k => row[k] !== null && typeof row[k] === 'object' && !Array.isArray(row[k]) ? JSON.stringify(row[k]) : row[k]);
+        const vals = cols.map(k => t==='settings' && k==='value' ? JSON.stringify(row[k]) : row[k] !== null && typeof row[k] === 'object' && !Array.isArray(row[k]) ? JSON.stringify(row[k]) : row[k]);
         const res = await tx.query(`insert into oslo.${t} (${cols.join(',')}) values (${cols.map((_, i) => '$' + (i + 1)).join(',')}) on conflict do nothing returning 1`, vals);
         count += res.rows.length;
       }

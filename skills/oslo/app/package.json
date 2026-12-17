@@ -9,8 +9,8 @@
     "import": "node scripts/import-contacts.mjs",
     "score": "node scripts/score.mjs",
     "refresh": "node scripts/refresh.mjs",
-    "start": "node server.mjs",
-    "test": "node scripts/smoke-test.mjs && node scripts/hyperliquid-test.mjs && node scripts/connectors-test.mjs && node scripts/coffee-shop-test.mjs && node scripts/connector-test.mjs && node scripts/workspace-test.mjs",
+    "start": "node start.mjs",
+    "test": "node scripts/smoke-test.mjs && node scripts/hyperliquid-test.mjs && node scripts/connectors-test.mjs && node scripts/coffee-shop-test.mjs && node scripts/connector-test.mjs && node scripts/workspace-test.mjs && node scripts/crypto-test.mjs",
     "send-event": "node scripts/send-event.mjs",
     "demo": "node ../scripts/launch.mjs --dir .."
   },
