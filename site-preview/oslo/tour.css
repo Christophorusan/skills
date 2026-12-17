@@ -1,0 +1,11 @@
+/* Tours over screenshots. */
+.shot.tour-on{position:relative}
+.tour-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.tour-layer[hidden]{display:none}
+.t-cursor{position:absolute;left:60%;top:70%;opacity:0;transition:left .8s cubic-bezier(.3,.1,.2,1),top .8s cubic-bezier(.3,.1,.2,1),opacity .4s;filter:drop-shadow(0 1px 2px #0006)}
+.t-cursor.show{opacity:1}
+.t-cursor svg{display:block;transition:scale .1s}
+.t-cursor.down svg{scale:.82}
+.shot img{transition:opacity .25s}
+.shot img.swap{opacity:.35}
+@media(prefers-reduced-motion:reduce){.tour-layer{display:none}}
