@@ -32,8 +32,14 @@ async function main(){
   if(status.workspace?.id!=='team'||!status.oslo||status.simulated)throw Error('Could not verify the team workspace.');
   if(task==='check') {
     const g=await api('guide');
-    const pending=g.chapters.filter(c=>!c.done).map(({id,title,about})=>({id,title,about}));
-    if(!status.workspace.saved) pending.unshift({id:'welcome',title:'Complete workspace setup in the browser',about:'Choose a name, product, first event and stages.'});
+    // Each pending step says exactly how an agent finishes it, so nobody has to read the server code.
+    const how={backend:'Run this check with --agent "<your name>".',contacts:'node scripts/handoff.mjs contacts <file.csv>, show the preview, then rerun with --apply <review>.',
+      organize:'node scripts/handoff.mjs organize to see suggestions, then priority <factors> and group <field[:value]> "<name>" once the user picks.',
+      connectors:'node scripts/handoff.mjs events <file.json> with real events from the protocol, or connect a live feed as described in references/indexers.md.',
+      triggers:'node scripts/handoff.mjs alerts <ids> after the user chooses. Options: '+'first, quiet, big, added, signal.',
+      yours:'node scripts/handoff.mjs finish once the user is happy with Home and channels.'};
+    const pending=g.chapters.filter(c=>!c.done).map(({id,title,about})=>({id,title,about,how:how[id]}));
+    if(!status.workspace.saved) pending.unshift({id:'welcome',title:'Complete workspace setup in the browser',about:'Choose a name, product, first event and stages.',how:'Open '+status.url+' and ask the user to answer the three setup questions (about a minute). Then run this check again.'});
     return print({url:status.url,storage:status.storage?.kind, pending,workspace:status.workspace,firstEvent:status.firstEvent,counts:status.counts,
       progress:g.done+'/'+g.total,next:pending[0]?.title||'All checks completed'});
   }
@@ -49,7 +55,17 @@ async function main(){
     fs.writeFileSync(out,csv,{mode:0o600,flag:'wx'});
     return print({scope:d.scope,organizations:rows.map(r=>r.name),file:out,imported:0});
   }
-  if(!['contacts','events'].includes(task)||!arg) throw Error('Use check, sources, leads, contacts <csv> or events <json>.');
+  // Setup steps 3, 5 and 6. Each one changes only settings, never contacts or events.
+  if(task==='organize'){ const o=await api('organize'); return print({factors:o.factors,priority:o.priority,saved:o.groups,suggestions:o.suggestions,
+    next:'Ask the user which 1 to 3 factors matter and which groups to keep. Then: priority spent,recent and group tag:kol "KOLs".'}); }
+  if(task==='priority'){ if(!arg) throw Error('Use priority <1 to 3 of: spent, recent, often, elsewhere, reach, source>.');
+    await api('organize',{action:'priority',factors:arg.split(','),source:get('--source')}); return print({saved:arg.split(','),progress:(await api('guide')).done+'/6'}); }
+  if(task==='group'){ if(!arg||!out||out.startsWith('--')) throw Error('Use group <field[:value]> "<name>". Fields: source, tag, stage, noowner, owner, company, unreachable.');
+    const [field,...v]=arg.split(':'); const r=await api('organize',{action:'addGroup',group:{field,value:v.join(':')||null,name:out}}); return print({saved:out,id:r.id,progress:(await api('guide')).done+'/6'}); }
+  if(task==='alerts'){ if(!arg) throw Error('Use alerts <ids>, for example alerts first,quiet. Options: first, quiet, big, added, signal.');
+    await api('alerts',{on:arg.split(',')}); return print({on:arg.split(','),progress:(await api('guide')).done+'/6'}); }
+  if(task==='finish'){ await api('guide',{action:'finish'}); return print({finished:true,progress:(await api('guide')).done+'/6'}); }
+  if(!['contacts','events'].includes(task)||!arg) throw Error('Use check, sources, leads, contacts <csv>, events <json>, organize, priority, group, alerts or finish.');
   const raw=read(arg);
   const bind=JSON.stringify([task,base,status.workspace.name,status.firstEvent,status.workspace.stages,raw]);
   const hash=createHash('sha256').update(bind).digest('hex').slice(0,16);
@@ -76,7 +92,9 @@ async function main(){
         (amount!=null&&(!Number.isFinite(amount)||amount<0)))throw Error('Check event '+(ids.size+1)+' for a unique ID, identity, venue, kind, amount and original timestamp.');
     ids.add(e.id.trim());
   }
+  const since=Date.parse(rule.since||0), early=events.filter(e=>e.kind===rule.event&&Date.parse(e.at)<since).length;
   if(!apply) return print({workspace:status.workspace.name,rule,count:events.length,matching:events.filter(e=>e.kind===rule.event).length,
+    ...(early?{history:early,note:early+' matching event(s) are from before the rule started ('+rule.since+'). They are saved as history: they mark returning users but raise no alert.'}:{}),
     preview:events.slice(0,5).map(({kind,asset,venue,at})=>({kind,asset,venue,at})),review:hash});
   const key=remote?process.env.OSLO_PROTOCOL_EVENTS_KEY:read(path.join(home,'app','.env')).match(/^OSLO_PROTOCOL_EVENTS_KEY=(.+)$/m)?.[1]?.trim();
   if(!key)throw Error('No protocol key configured.');
