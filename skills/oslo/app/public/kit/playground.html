@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="pop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oslo · UI kit</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="playground.css">
+</head>
+<body>
+<header id="tools">
+  <div role="group" aria-label="Playground">
+    <button data-mode="workspace" aria-pressed="true">Workspace</button>
+    <button data-mode="components" aria-pressed="false">Components</button>
+    <button data-mode="rules" aria-pressed="false">Rules</button>
+  </div>
+  <div>
+    <select id="product" aria-label="Example product"></select>
+    <button id="theme">Light theme</button>
+  </div>
+</header>
+<main class="os-desk" id="example"></main>
+<dialog id="profile" aria-labelledby="profileName"></dialog>
+<script type="module" src="playground.js"></script>
+</body>
+</html>

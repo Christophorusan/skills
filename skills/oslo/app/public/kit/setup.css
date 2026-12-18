@@ -1,0 +1,93 @@
+/* Shared welcome sheet and setup actions. */
+body:has(.os-welcome[open]){overflow:hidden}
+dialog.os-welcome{color-scheme:dark;box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;width:min(520px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;color:#f5f6f6;background:#15181b;border:1px solid #383d42;border-radius:20px;box-shadow:0 28px 120px #0009;font:14px/1.45 Inter,system-ui,sans-serif}
+.os-welcome::backdrop{background:#080b10b8;backdrop-filter:blur(5px)}
+.os-intake{display:grid;gap:16px;padding:26px 30px 28px;margin:0}
+.os-w-top,.os-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.os-w-top{color:#a6afb5;font-size:12px}
+.os-w-top strong{flex:1;font-size:15px;color:#edeeee;letter-spacing:-.02em}
+.os-intake button,.os-desk .os-steps button,.os-desk .os-pins button{font:inherit;color:inherit;border:none;background:none;padding:0;cursor:pointer;text-align:left}
+.os-w-top [data-exit]{font-size:22px;line-height:22px;text-align:center;width:30px;height:30px;border-radius:9px;background:#25292d}
+.os-progress{height:3px;background:#303539;border-radius:3px}
+.os-progress span{display:block;height:100%;background:#9cf6df;border-radius:inherit}
+.os-intake h2{font:600 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.04em;margin:6px 0 0;color:#fff;outline:none}
+.os-intake p{font-size:14px;line-height:1.5;color:#b0b9bd;margin:-9px 0 3px}
+.os-intake fieldset{display:grid;gap:8px;border:0;padding:0;margin:2px 0 4px}
+.os-intake .os-provider-grid{grid-template-columns:1fr 1fr}
+.os-intake legend,.os-intake .os-name{font-size:13px;font-weight:550;padding:0}
+.os-intake legend{margin-bottom:9px}
+.os-name input{display:block;width:100%;font:400 16px/1.5 system-ui;padding:12px 14px;border-radius:9px;border:1px solid #41484e;background:#101215;color:#fff;margin-top:7px;box-sizing:border-box}
+.os-intake input:focus-visible,.os-intake button:focus-visible,.os-desk button:focus-visible{outline:2px solid #9cf6df;outline-offset:2px}
+.os-intake .os-choice{display:flex;align-items:center;gap:12px;border:1px solid #353a3f;padding:13px 14px;border-radius:11px;cursor:pointer;background:#1b1e22}
+.os-choice svg{color:#b0bec0;flex:none}.os-choice img,.os-pins img{flex:none;object-fit:contain;border-radius:50%}
+.os-choice span{flex:1}.os-choice b,.os-steps b{font-weight:560}
+.os-choice:hover,.os-intake .os-choice:has(input:checked){border-color:#70c4b1;background:#1b2b29}
+.os-choice:has(input:checked) svg{color:#9cf6df}
+.os-choice input{accent-color:#9cf6df;margin:0;width:16px;height:16px;flex:none}
+.os-choice small,.os-steps small,.os-plan small,.os-example small,.os-pins small{display:block;font-size:12px;color:#aeb6bc;margin-top:2px}
+.os-provider-grid .os-choice{padding:12px 10px;gap:9px;font-size:13px}
+.os-intake [role=alert]{color:#ffae8c}.os-intake [role=alert]:empty{display:none}
+.os-intake [data-back]{color:#bec9cc}
+.os-intake [type=submit]{border-radius:9px;padding:12px 20px;background:#9cf6df;color:#11201e;font-weight:600}
+.os-intake button:hover{filter:brightness(1.1)}
+.os-intake button:disabled{opacity:.6}
+.os-desk .os-steps,.os-desk .os-plan{border:1px solid var(--od-border);background:var(--od-panel);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.os-steps>div:first-child,.os-plan{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.os-steps>div:first-child button,.os-pins button:last-child{font-size:12px;color:var(--od-mint)}
+.os-steps>div+div{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.os-desk .os-steps>div+div button,.os-desk .os-pins button{display:flex;gap:10px;align-items:center;border-radius:9px;border:1px solid var(--od-border);padding:12px;background:var(--od-raise);font-size:13px}
+.os-desk .os-steps>div+div button:hover,.os-desk .os-pins button:hover{border-color:#70c4b1}
+.os-steps button span:first-child{border-radius:50%;width:24px;height:24px;display:grid;place-items:center;background:#213d36;color:var(--od-mint);flex:none}
+.os-pins{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.os-desk .os-pins button{font-size:12px;padding:7px 10px;gap:7px}
+.os-desk .os-pins button:last-child{background:transparent;color:var(--od-mint);border-color:transparent}
+.os-pins small{margin:0;font-size:11px}
+.os-plan textarea,#os-feed-text{width:100%;height:130px;font:13px/1.4 system-ui;resize:vertical}
+#os-upload{display:grid;gap:15px;margin-top:20px;overflow-wrap:anywhere}
+#os-upload input{display:block;margin-top:6px;width:100%;padding:12px 8px;border-radius:8px;border:1px dashed #444}
+.os-example{border-bottom:1px solid #35393e;padding:12px 0}
+.os-feed-status{font-size:13px;color:var(--muted)}
+@media(max-width:900px){.os-steps>div+div{grid-template-columns:1fr}}
+@media(max-width:580px){
+  .os-intake{padding:18px;gap:12px}.os-intake h2{font-size:23px}
+  .os-intake .os-provider-grid{grid-template-columns:1fr}.os-intake .os-choice{padding:11px}
+  .os-provider-grid .os-choice{padding:8px 12px}.os-intake [type=submit]{padding:11px 14px}
+}
+
+
+.os-desk .os-list{container-type:inline-size;min-width:0}
+.os-desk .row .pill{font-size:11px}
+.os-desk .row .nm small,.os-desk .row .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os-desk .os-plan>div,.os-intake p{overflow-wrap:anywhere}
+.os-desk .os-plan b{font-weight:550}
+@container (max-width:490px){.os-desk .row{grid-template-columns:26px minmax(0,1fr) 54px 28px auto;gap:6px;padding:8px 0}.os-desk .row .pill{max-width:90px;overflow:hidden;text-overflow:ellipsis}}
+@container (max-width:350px){.os-desk .row{grid-template-columns:26px minmax(0,1fr) auto auto;gap:4px}.os-desk .row .av{grid-row:span 2}.os-desk .row .nm{grid-row:span 2}.os-desk .row .pill{grid-column:3/-1;justify-self:end}}
+#os-event-field[hidden]{display:none}
+#event-type{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px;border-radius:8px;font:inherit}
+
+/* Home is always a dark surface, including stage pills and slide-over panels. */
+body.os-home-open{color-scheme:dark;--bg:#101113;--card:#1b1d20;--ink:#f1f3f3;--muted:#aab2b6;--line:#32363d;--soft:#282d32;--accent:#9cf6df;--tint:#1b3531;--good:#76dabb;--warn:#ff957d;
+  --s-prospect:#30363b;--s-warmed:#453922;--s-contacted:#243964;--s-replied:#174451;--s-in_talks:#3a2e58;--s-in_conversation:#3a2e58;--s-customer:#1e452f;--s-community:#1d463d;--s-excluded:#482b30}
+.os-home-open .btn.primary:hover{color:var(--bg)}
+.os-home-open #first-use-settings .link{display:block;margin:10px 0}
+#os-upload .os-example small{color:var(--muted)}
+.os-desk .row .nm b,.os-desk .row .nm small{text-transform:none;letter-spacing:normal}
+.os-desk .row .val,.os-desk .row .fit{font-size:12px}
+/* What to keep track of: chips (dark default for the article; the app's mori.css makes them light). */
+.os-tracks{display:flex;flex-wrap:wrap;gap:8px}
+.os-tracks label{display:inline-flex;align-items:center;padding:7px 13px;border-radius:999px;background:#25292d;cursor:pointer;font-size:14px;color:#dfe3e4}
+.os-tracks label:has(input:checked){background:#9cf6df;color:#11201e}
+.os-tracks input{position:absolute;opacity:0;pointer-events:none}
+.os-tracks label:has(input:focus-visible){outline:2px solid #9cf6df;outline-offset:2px}
+.os-intake .os-hint-line{font-size:12.5px;color:#aeb6bc;margin:-6px 0 0}
+.os-name .muted{font-weight:400;color:#aeb6bc}
+/* Step-by-step welcome: progress dots, sector cards, stage path */
+.os-wizard .os-w-top{display:flex;align-items:center;gap:12px}.os-wizard .os-w-top strong{flex:1}
+.os-dots{display:flex;gap:6px}.os-dots i{width:7px;height:7px;border-radius:50%;background:#3a3d42}.os-dots i.on{background:#9cf6df}
+.os-sectors{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:52vh;overflow:auto}
+.os-sectors label{display:flex;flex-direction:column;gap:2px;padding:11px 13px;border-radius:12px;background:#25292d;color:#dfe3e4;cursor:pointer}
+.os-sectors label small{color:#9aa0a4;font-size:12px}.os-sectors input,.os-tracks input{position:absolute;opacity:0;pointer-events:none}
+.os-sectors label:has(input:checked){background:#9cf6df;color:#11201e}.os-sectors label:has(input:checked) small{color:#2b4a44}
+.os-sectors label:has(input:focus-visible),.os-tracks label:has(input:focus-visible){outline:2px solid #9cf6df;outline-offset:2px}
+.os-stagepath{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}.os-stagepath i{color:#9aa0a4;font-style:normal}
+.os-stagepath .pill{background:#25292d;color:#dfe3e4;text-transform:capitalize}

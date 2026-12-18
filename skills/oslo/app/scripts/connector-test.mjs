@@ -1,6 +1,7 @@
 // Agent-built connectors, end to end on a fresh database (SAMPLE DATA): the tool template copied into a custom
 // folder loads, previews without writing, imports orders onto the right customers, proves itself, adds nothing on
 // a second import, can be disconnected, and a broken connector never takes Oslo down.
+import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,7 +14,10 @@ const custom = path.join(dir, 'custom');
 fs.cpSync(path.join(app, 'lib/connectors/_tool-template'), path.join(custom, 'counter-pos'), { recursive: true });
 fs.mkdirSync(path.join(custom, 'broken-tool'));
 fs.writeFileSync(path.join(custom, 'broken-tool', 'connector.mjs'), 'export const manifest = { id: "Bad Id" };');
-const PORT = 4500 + Math.floor(Math.random() * 300);
+const socket = createServer();
+await new Promise((resolve,reject)=>socket.once('error',reject).listen(0,'127.0.0.1',resolve));
+const PORT = socket.address().port;
+await new Promise(resolve=>socket.close(resolve));
 const key = 'connector-test-key-' + 'x'.repeat(24);
 const env = { ...process.env, OSLO_DEMO_DIR: path.join(dir, 'demo'), OSLO_DATA_DIR: path.join(dir, 'team'), OSLO_CONNECTORS_DIR: custom,
   PORT: String(PORT), DATABASE_URL: '', OSLO_PROTOCOL_EVENTS_KEY: key };
@@ -27,7 +31,7 @@ const pos = async () => (await get('/api/connectors')).find(c => c.id === 'count
 
 try {
   srv = spawn(process.execPath, ['server.mjs'], { cwd: app, env, stdio: 'ignore' });
-  for (let i = 0; i < 200; i++) { try { if ((await fetch(base + '/api/workspaces')).ok) break; } catch {} await new Promise(r => setTimeout(r, 150)); }
+  for (let i = 0; i < 200; i++) { try { if ((await get('/api/workspaces')).some(w=>w.id==='team')) break; } catch {} await new Promise(r => setTimeout(r, 150)); }
   await post('/api/home', { prefs: { widgets: ['contacts'], channels: [], zone: 'UTC', setup: { name: 'Fern & Fig Coffee (sample)', track: 'orders' } } });
   await post('/api/contacts/import', { action: 'import', csv: fs.readFileSync(path.join(app, 'fixtures/coffee-shop/contacts.csv'), 'utf8') });
 

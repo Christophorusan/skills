@@ -224,6 +224,6 @@ button:disabled{opacity:.48;cursor:default}
 
 /* First load and arrival notices: never a blank screen, never a page that jumps. */
 .boot{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--mute,#888);font-size:14px;background:var(--bg,#1b1c1f);z-index:70}
-#user-alert:not([hidden]),body.os-home-open #user-alert:not([hidden]){position:fixed;top:16px;right:16px;left:auto;width:min(420px,calc(100% - 32px));max-width:none;margin:0;z-index:60;box-shadow:0 12px 32px #0006;animation:alert-in .25s ease-out}
+#user-alert:not([hidden]),body.os-home-open #user-alert:not([hidden]){position:fixed;top:auto;bottom:16px;right:16px;left:auto;width:min(420px,calc(100% - 32px));max-width:none;margin:0;z-index:60;box-shadow:0 12px 32px #0006;animation:alert-in .25s ease-out}
 @keyframes alert-in{from{opacity:0;transform:translateY(-6px)}}
 @media(prefers-reduced-motion:reduce){#user-alert:not([hidden]){animation:none}}

@@ -60,7 +60,7 @@ export const SECTORS = [
   { id: 'crypto', name: 'Crypto', examples: 'Protocol, exchange, wallet, DAO',
     kinds: [['defi', 'DeFi protocol'], ['exchange', 'Exchange'], ['perps','Perpetuals'], ['lend','Lending'], ['options', 'Options'], ['wallet', 'Wallet'], ['l1', 'L1 or L2'], ['dao', 'DAO or community']],
     person: 'wallet', people: 'Wallets', users: 'Users', track: 'wallets', moment: 'First trade or deposit',
-    stages: ['prospect', 'contacted', 'replied', 'in_talks', 'activated', 'recurring', 'excluded'],
+    stages: ['prospect', 'contacted', 'replied', 'in_talks', 'converted', 'excluded'],
     groups: G({ regularMin: 20, regularDays: 90, atRiskDays: 30, names: { new: 'New users', regulars: 'Power users', big: 'Top volume', atrisk: 'Going quiet', never: 'Not activated' } }),
     money: 'Volume', signals: [['trades', 'Trades elsewhere', 'Volume on other venues, like Rysk or Hyperliquid'], ['whales', 'New whales', 'Large new wallets in your market'], ['expiring', 'Expiring positions', 'Options or loans ending soon']], ideal: 'Wallets trading options elsewhere with $100k+ in volume' },
   { id: 'education', name: 'Education', examples: 'School, course, tutoring, bootcamp',

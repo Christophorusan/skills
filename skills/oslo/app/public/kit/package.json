@@ -1,0 +1,13 @@
+{
+  "name": "@oslo/workspace-ui",
+  "version": "0.1.0",
+  "description": "Oslo workspace components, themes and self-contained example data",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./styles.css": "./styles.css",
+    "./examples": "./examples.js"
+  },
+  "files": ["*.js", "*.css", "playground.html"]
+}

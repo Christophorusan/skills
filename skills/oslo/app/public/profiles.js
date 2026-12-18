@@ -1,3 +1,5 @@
+import { renderActivity } from './kit/index.js';
+export { renderActivity };
 
 export const profiles = [
   {
@@ -245,22 +247,6 @@ function element(tag, text, className) {
   if (className) node.className = className;
   node.textContent = text;
   return node;
-}
-
-// Incoming values include user-defined event types and venues. Render as plain text.
-export function renderActivity(container, events) {
-  const list = element('ol', '', 'oslo-activity');
-  for (const e of events) {
-    const item = element('li', '');
-    const kind = e.kind.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
-    const value = e.usd == null || e.kind === 'wallet_connected' ? '' :
-      Number(e.usd).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2, minimumFractionDigits: 0 });
-    const date = e.relativeTime || new Date(e.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    item.append(element('b', [kind, e.asset, value].filter(Boolean).join(' · ')),
-      element('span', [e.venue, date, e.source].filter(Boolean).join(' · ')));
-    list.append(item);
-  }
-  container.replaceChildren(list);
 }
 
 export function renderNotice(container, title, detail, action, onOpen, onDismiss) {

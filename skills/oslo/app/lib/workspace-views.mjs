@@ -10,7 +10,7 @@ const TALKING = ['contacted', 'replied', 'in_conversation', 'in_talks', 'warmed'
   'meeting_booked', 'proposal', 'onboarding', 'intro_call', 'trial', 'viewing', 'offer', 'trial_class'];
 // Stages that mean someone already uses or buys your product.
 // Includes every sector's buying stages (public/sectors.js) and the "lapsed" ones: they bought once.
-const CUSTOMER = ['activated', 'customer', 'first_trade', 'recurring', 'onboarded', 'regular', 'tried_us', 'won', 'past',
+const CUSTOMER = ['converted','activated', 'customer', 'first_trade', 'recurring', 'onboarded', 'regular', 'tried_us', 'won', 'past',
   'member', 'active', 'paying', 'first_order', 'repeat', 'vip', 'closed', 'enrolled', 'alumni', 'first_gift', 'regular_donor', 'major_donor',
   'first_purchase', 'superfan', 'lapsed', 'dormant', 'churned'];
 // Only events for your own product count as buying. Activity on other venues (a trade on another exchange,

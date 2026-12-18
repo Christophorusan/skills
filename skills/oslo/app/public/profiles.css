@@ -121,14 +121,6 @@
 .oslo-notice span { display: block; font-size: 12px; margin-top: 2px; }
 .oslo-notice button { font: inherit; color: inherit; font-weight: 600; border: 0; background: transparent; cursor: pointer; padding: 5px; }
 .oslo-notice button[aria-label] { font-size: 20px; }
-.oslo-activity { list-style: none; padding: 0 0 0 7px; margin: 16px 0; }
-.oslo-activity li { position: relative; padding: 0 0 15px 18px; font-size: 14px; overflow-wrap: anywhere; }
-.oslo-activity li:last-child { padding-bottom: 0; }
-.oslo-activity li:not(:last-child)::before { content: ''; position: absolute; left: 0; top: 10px; bottom: -10px; width: 1px; background: var(--profile-border, var(--line)); }
-.oslo-activity li::after { content: ''; position: absolute; left: -4px; top: 6px; width: 9px; height: 9px; background: var(--profile-border, var(--line)); border-radius: 50%; }
-.oslo-activity li:first-child::after { background: light-dark(#179460, #65d9ac); }
-.oslo-activity b { font-weight: 550; }
-.oslo-activity span { display: block; font-size: 12px; margin-top: 3px; color: var(--profile-muted, var(--muted)); }
 @media (max-width: 615px) {
   .profile-tour .tour-wallet { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; padding: 14px; border: 0; border-bottom: 1px solid var(--profile-border); }
   .profile-tour .tour-wallet h3 { margin-top: 3px; }

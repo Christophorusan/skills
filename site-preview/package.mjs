@@ -5,12 +5,15 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import {kitFiles, buildKit} from './kit.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const out=path.join(root,'site-preview/oslo/Oslo-Crypto.zip');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'oslo-kit-'));
 const files=execFileSync('git',['ls-files','-z','--','skills/oslo/'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
-const required=['app/public/discover.js','app/public/hl-snapshot.js','scripts/hyperliquid-directory.mjs','Start here.txt','scripts/handoff.mjs','app/start.mjs','app/fixtures/paper.mjs','app/lib/access.mjs','app/public/access.js','app/scripts/crypto-test.mjs','SKILL.md','app/package-lock.json'];
+const required=[...kitFiles.map(name=>'app/public/kit/'+name),'app/public/discover.js','app/public/hl-snapshot.js','scripts/hyperliquid-directory.mjs','Start here.txt','scripts/handoff.mjs','app/start.mjs','app/fixtures/paper.mjs','app/lib/access.mjs','app/public/access.js','app/scripts/crypto-test.mjs','SKILL.md','app/package-lock.json'];
 try{
+  execFileSync(process.execPath,[path.join(root,'site-preview/check-kit.mjs')],{stdio:'inherit'});
+  buildKit(path.dirname(out));
   const names=new Set([...files.map(f=>f.slice('skills/oslo/'.length)).filter(name=>name!=='Open Oslo.command'), ...required, 'LICENSE']);
   for(const name of [...names].sort()){
     const from=name==='LICENSE'?path.join(root,name):path.join(root,'skills/oslo',name);

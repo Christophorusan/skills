@@ -76,6 +76,7 @@ async function applySectorStages(w) {
 const setSetting = (w, key, value) => w.db.query("insert into oslo.settings (workspace_id, key, value) values ($1,$2,$3) on conflict (workspace_id,key) do update set value=excluded.value, updated_at=now()", [WS, key, JSON.stringify(value)]);
 const sectorFor = async w => sectorOf((await getHome(w))?.setup?.sector);
 // One local scheduler, independent of the number of widgets or browser tabs.
+let focus = null;
 let ticking = false;
 setInterval(async () => {
   if (ticking) return;
@@ -232,8 +233,31 @@ const routes = {
     return { saved: true, stages: w.config.stages };
   },
   // One call for a coding agent on this computer: is this the real workspace, is it saved, and what's in it.
+  'GET /api/focus': async w => !access.shared && w.id==='team' && focus && Date.now()-focus.at<30000 ? focus : {},
+  'POST /api/focus': async (w,b,u,req) => {
+    if(access.shared || w.id!=='team' || req.user.role!=='owner') throw err(403,'Local owner only.');
+    if(!['guide','home','contacts','outreach','explore','backend','analytics','reports','arrivals','savedContacts'].includes(b.page)) throw err(400,'Unknown page.');
+    return focus={page:b.page,at:Date.now()};
+  },
+  'GET /api/analytics': async (w,b,u) => {
+    const days=u.searchParams.get('days')==='7'?7:30;
+    const {rows}=await w.db.query(`
+      with activity as (
+        select e.wallet_id, e.at, lower(e.kind) as kind, e.usd
+        from oslo.events e join oslo.first_use_rules r on r.workspace_id=$1 and r.venue=lower(e.venue)
+        where e.source <> 'fixture' and e.at between now()-$2::int * interval '1 day' and now()
+      )
+      select wallet_id, count(*) over () - 1 as active, count(*)::int as events, max(at) as latest,
+        count(*) filter(where kind in ('trade','fill'))::int as trades,
+        count(*) filter(where kind in ('trade','fill') and usd is null)::int as missing,
+        sum(usd) filter(where kind in ('trade','fill')) as volume
+      from activity group by grouping sets ((),(wallet_id))
+      order by grouping(wallet_id) desc, volume desc nulls last, wallet_id limit 21`,[WS,days]);
+    const wallets=rows.filter(r=>r.wallet_id!=null);
+    return {days,total:rows.find(r=>r.wallet_id==null),active:Number(rows[0].active),wallets};
+  },
   'GET /api/agent': async (w, _, u, req) => agentReport(w, req, u.searchParams.get('details') === '1'),
-  'GET /api/contacts': async w => (await w.db.query(`select id, name, email, phone, company, source, stage, pic as owner, tags, opted_out, last_activity_at, created_at
+  'GET /api/contacts': async w => (await w.db.query(`select id, name, email, phone, wallets, x_handle, company, source, stage, pic as owner, tags, opted_out, last_activity_at, created_at
     from oslo.contacts where workspace_id = $1 order by created_at desc limit 1000`, [WS])).rows,
   'GET /api/sectors': async () => cryptoOnly ? [sectorOf('crypto')] : SECTORS,
   'GET /api/customer-groups': async w => customerGroups(w.db, await sectorFor(w), (await getSettings(w))['guide:groups'] || []),
@@ -251,8 +275,8 @@ const routes = {
     if(w.demo || w.config._ownStages) throw err(409, 'The workspace configuration file manages these stages.');
     const stages = b.stages;
     if(!Array.isArray(stages) || stages.length<2 || stages.length>16 || stages.some(t=>typeof t!=='string' || !/^[a-z][a-z0-9_]{0,29}$/.test(t)) ||
-       !stages.includes('prospect') || !stages.includes('activated') || new Set(stages).size!==stages.length)
-      throw err(400,'Use up to 16 unique stages. Keep Prospect and Activated.');
+       !stages.includes('prospect') || (!stages.includes('activated') && !stages.includes('converted')) || new Set(stages).size!==stages.length)
+      throw err(400,'Use up to 16 unique stages. Keep Prospect and Converted or an existing Activated stage.');
     const used = await w.db.query('select distinct stage from oslo.contacts where workspace_id=$1',[WS]);
     if(used.rows.some(r=>r.stage!=='excluded'&&!stages.includes(r.stage))) throw err(409,'Move contacts out of a stage before removing it.');
     const next=[...stages.filter(t=>t!=='excluded'),'excluded'];
@@ -457,7 +481,8 @@ http.createServer(async (req, res) => {
       if (webhook) authorizeProtocolEvents(req.headers.authorization);
       const publicRoute = ['/api/login','/api/session'].includes(u.pathname);
       const requested = req.headers['x-oslo-workspace'] || u.searchParams.get('ws') || (webhook || publicRoute || cryptoOnly ? 'team' : 'demo');
-      const id = cryptoOnly && requested==='demo'?'paper':requested;
+      if (cryptoOnly && requested !== 'team') throw err(404,'This installation only serves your team.');
+      const id = requested;
       if (webhook && id !== 'team') throw err(403,'Use the team endpoint.');
       if (!webhook) {
         req.user=await auth.session(req);
@@ -481,4 +506,4 @@ http.createServer(async (req, res) => {
     res.writeHead(e.status || 500, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: access.shared && !e.status ? 'Request failed. Check your server configuration.' : e.message }));
   }
-}).listen(PORT, HOST, () => console.log(`Oslo on http://127.0.0.1:${PORT} (${cryptoOnly?'team, fictional Hyperliquid':'toolkit'})`));
+}).listen(PORT, HOST, () => console.log(`Oslo on http://127.0.0.1:${PORT} (${cryptoOnly?'team':'toolkit'})`));

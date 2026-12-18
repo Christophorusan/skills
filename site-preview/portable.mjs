@@ -36,7 +36,12 @@ html = html.replace('<script>', () => `<script>
 window.osloScreens = ${JSON.stringify(screens)};
 const skillZip = Uint8Array.from(atob(${JSON.stringify(zip)}), character => character.charCodeAt(0));
 const downloadUrl = URL.createObjectURL(new Blob([skillZip], {type: 'application/zip'}));
-for (const link of document.querySelectorAll('a[download]')) link.href = downloadUrl;
+const kitDownload = URL.createObjectURL(new Blob([Uint8Array.from(atob(${JSON.stringify(read('Oslo-UI-Kit.zip').toString('base64'))}), c=>c.charCodeAt(0))], {type:'application/zip'}));
+for (const link of document.querySelectorAll('a[download]')) link.href = link.download==='Oslo-UI-Kit.zip' ? kitDownload : downloadUrl;
+const standalone = URL.createObjectURL(new Blob([document.querySelector('iframe.intro').srcdoc], {type:'text/html'}));
+for (const link of document.querySelectorAll('a[href="kit.html"]')) link.href = standalone;
 `);
+const frame = read('kit.html').toString().replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+html = html.replaceAll('src="kit.html"', () => 'srcdoc="' + frame + '"');
 fs.writeFileSync(destination, html);
 console.log(destination);

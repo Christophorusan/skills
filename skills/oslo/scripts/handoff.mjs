@@ -30,6 +30,19 @@ async function main(){
   }
   const status=await api('agent');
   if(status.workspace?.id!=='team'||!status.oslo||status.simulated)throw Error('Could not verify the team workspace.');
+  if(task==='focus') return print(await api('focus',{page:arg}));
+  if(task==='init'){
+    if(remote || status.workspace.saved) throw Error('Initialize only an empty local workspace.');
+    const {name,kind,activation,website,goal,ideal}=JSON.parse(read(arg));
+    if(!name || !kind || !activation)throw Error('Confirm name, kind and activation first.');
+    const prefs=await api('home');
+    if(prefs?.setup)throw Error('Workspace already configured.');
+    await api('home',{prefs:{...(prefs||{zone:'UTC',widgets:['next','contacts','arrivals'],channels:[]}),
+      setup:{sector:'crypto',track:'wallets',name,kind,activation,website,goal,ideal}}});
+    await api('focus',{page:'guide'});
+    const saved=await api('agent');
+    return print({workspace:saved.workspace,firstEvent:saved.firstEvent,next:'Run check and agree on data sources.'});
+  }
   if(task==='check') {
     const g=await api('guide');
     // Each pending step says exactly how an agent finishes it, so nobody has to read the server code.
@@ -39,11 +52,11 @@ async function main(){
       triggers:'node scripts/handoff.mjs alerts <ids> after the user chooses. Options: '+'first, quiet, big, added, signal.',
       yours:'node scripts/handoff.mjs finish once the user is happy with Home and channels.'};
     const pending=g.chapters.filter(c=>!c.done).map(({id,title,about})=>({id,title,about,how:how[id]}));
-    if(!status.workspace.saved) pending.unshift({id:'welcome',title:'Complete workspace setup in the browser',about:'Choose a name, product, first event and stages.',how:'Open '+status.url+' and ask the user to answer the three setup questions (about a minute). Then run this check again.'});
-    return print({url:status.url,storage:status.storage?.kind, pending,workspace:status.workspace,firstEvent:status.firstEvent,counts:status.counts,
+    if(!status.workspace.saved) pending.unshift({id:'welcome',title:'Confirm the workspace with your agent',how:'Agree on name, kind and activation, then run node scripts/handoff.mjs init <approved.json>.'});
+    return print({url:status.url,storage:status.workspace.storage?.kind, pending,workspace:status.workspace,firstEvent:status.firstEvent,counts:status.counts,
       progress:g.done+'/'+g.total,next:pending[0]?.title||'All checks completed'});
   }
-  if(!status.workspace.saved)throw Error('Complete workspace setup in the browser first.');
+  if(!status.workspace.saved)throw Error('Confirm your setup and run init first.');
   if(task==='sources') return print((await api('connectors')).filter(x=>x.id!=='example-lend').map(x=>({id:x.id,available:x.available,needs:x.missing,lastSync:x.run?.last_success||null,error:x.run?.error||null})));
   if(task==='leads'){
     if(!arg||!out||out.startsWith('--')) throw Error('Use leads Derivatives <new.csv> to prepare an organization shortlist.');

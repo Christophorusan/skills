@@ -164,48 +164,105 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
 @media(min-width:1100px){.col{position:relative}.aside{position:absolute;right:-170px;width:150px;margin:0;transform:translateY(-1.4em)}}
 </style>
 <link rel="stylesheet" href="followups.css">
-<link rel="stylesheet" href="demo-live.css">
-<link rel="stylesheet" href="tour.css">
+
+
+<style>html { zoom: 0.8; }</style>
 </head>
 <body>
 <nav class="toc" aria-label="Sections">
  <a href="#top">Oslo</a>
 <a href="#start"><span>01</span>Getting started</a>
-<a href="#get"><span>02</span>What you get</a>
-<a href="#data"><span>03</span>Your data</a>
-<a href="#inside"><span>04</span>What’s in it</a>
-<a href="#teaches"><span>05</span>What the skill teaches</a>
-<a href="#find"><span>06</span>Finding people</a>
-<a href="#rank"><span>07</span>Segments and fit</a>
-<a href="#trig"><span>08</span>Triggers</a>
-<a href="#draft"><span>09</span>Messages</a>
-<a href="#experiments"><span>10</span>Experiments</a>
-<a href="#partners"><span>11</span>Partners and channels</a>
-<a href="#ask"><span>12</span>Asking</a>
-<a href="#fit"><span>13</span>Workspaces</a>
-<a href="#health"><span>14</span>Data health</a>
-<a href="#agent"><span>15</span>How the agent works</a>
-<a href="#checks"><span>16</span>Why checks matter</a>
-<a href="#making"><span>17</span>Making Oslo</a>
-<a href="#product"><span>18</span>Fitting your product</a>
+<a href="#try"><span>02</span>See it working</a>
+<a href="#pieces"><span>03</span>Three pieces</a>
+<a href="#get"><span>04</span>What you get</a>
+<a href="#setup"><span>05</span>Setting up your workspace</a>
+<a href="#data"><span>06</span>Your data and integrations</a>
+<a href="#find"><span>07</span>Explore and discover</a>
+<a href="#people"><span>08</span>Customers and companies</a>
+<a href="#rank"><span>09</span>Audiences and ranking</a>
+<a href="#trig"><span>10</span>Channels and signals</a>
+<a href="#draft"><span>11</span>Outreach and relationships</a>
+<a href="#measure"><span>12</span>Marketing and analytics</a>
+<a href="#competition"><span>13</span>Understanding competitors</a>
+<a href="#team"><span>14</span>Working with your team</a>
+<a href="#agent"><span>15</span>Working with AI agents</a>
+<a href="#fit"><span>16</span>Making Oslo yours</a>
+<a href="#privacy"><span>17</span>Data ownership and privacy</a>
+<a href="#inside"><span>18</span>How it works</a>
 <a href="#limits"><span>19</span>Limitations</a>
-<a href="#now"><span>20</span>For now</a>
-</nav>
-<main id="top">
+<a href="#now"><span>20</span>For now</a></nav><main id="top">
 <header class="brand"><img src="logos/oslo.jpg" width="36" height="36" alt=""><h1>Oslo</h1><a href="#start">Set up Oslo ↓</a></header>
-<section class="col">
- <p class="lead"><b>Oslo is a skill that helps your agent run growth for a crypto team.</b></p>
- <p>It helps you find the audience that fits your crypto protocol, and keeps track of your protocol’s growth and live market insights.</p>
- 
-</section>
+<section class="col"><p class="lead"><b>Oslo is a skill that helps your agent build and run a growth workspace for your company.</b></p>
+<p>Tell your agent what your company does. It sets up Oslo around your products, connects your data and helps you understand your customers, competitors and what's driving growth. The workspace is yours to run and change.</p></section>
+<iframe class="intro kit-frame" name="oslo-hero" title="Fictional Hyperliquid trades with a first trade alert" tabindex="-1" sandbox="allow-scripts" src="kit.html"></iframe>
+<div class="col kit-jump"><a href="#try">See the stats ↓</a></div>
+<style>
+.kit-frame{display:block;width:100%;height:685px;border:1px solid #38393d;border-radius:18px;background:#1b1c1f}
+.intro.kit-frame{pointer-events:none;height:336px;margin:34px auto 14px}
+.kit-jump{font-size:14px;margin-bottom:36px;text-align:center}
+.kit-jump a{color:var(--lav)}
+#playground{scroll-margin-top:18px}
+.kit-frame[name=oslo-guide]{height:615px}
+@media(max-width:720px){.kit-frame[name=oslo-guide]{height:735px}.kit-frame{height:760px}.intro.kit-frame{height:370px}}
+.stages b{display:inline-block;background:#aca3f3;border-radius:20px;padding:3px 10px;font-size:13px;color:#131317;margin:4px 0}.stages b:nth-child(2){background:#89baff}.stages b:nth-child(3){background:#ffd23f}.stages b:nth-child(4){background:#fddde0}.stages b:last-child{background:#83e8be}
+</style><details class="col chapters"><summary>In this guide</summary><a href="#start"><span>01</span>Getting started</a>
+<a href="#try"><span>02</span>See it working</a>
+<a href="#pieces"><span>03</span>Three pieces</a>
+<a href="#get"><span>04</span>What you get</a>
+<a href="#setup"><span>05</span>Setting up your workspace</a>
+<a href="#data"><span>06</span>Your data and integrations</a>
+<a href="#find"><span>07</span>Explore and discover</a>
+<a href="#people"><span>08</span>Customers and companies</a>
+<a href="#rank"><span>09</span>Audiences and ranking</a>
+<a href="#trig"><span>10</span>Channels and signals</a>
+<a href="#draft"><span>11</span>Outreach and relationships</a>
+<a href="#measure"><span>12</span>Marketing and analytics</a>
+<a href="#competition"><span>13</span>Understanding competitors</a>
+<a href="#team"><span>14</span>Working with your team</a>
+<a href="#agent"><span>15</span>Working with AI agents</a>
+<a href="#fit"><span>16</span>Making Oslo yours</a>
+<a href="#privacy"><span>17</span>Data ownership and privacy</a>
+<a href="#inside"><span>18</span>How it works</a>
+<a href="#limits"><span>19</span>Limitations</a>
+<a href="#now"><span>20</span>For now</a></details><section class="col" id="start"><h2>Getting started</h2>
+<p id="setupIntro">Paste this link into a coding agent like Codex or Claude Code.</p>
+<noscript><p><a href="./setup.md">Open the agent setup instructions</a></p></noscript>
+<p id="offlineIntro" hidden><a href="Oslo-Crypto.zip" download="Oslo-Crypto.zip">Download the Oslo skill ↓</a> and open the extracted folder in Codex or Claude Code.</p>
+<div class="install" hidden>
+ <code id="setupLink"></code>
+ <button type="button" id="copyLink" title="Copy link" aria-label="Copy setup link">
+  <svg class="copy-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16" stroke-linecap="round"/></svg>
+  <svg class="done" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span id="linkHelp" role="status" aria-live="polite"></span>
+ </button>
+</div>
+<p>Your agent checks the download and opens Oslo in your browser. You’ll need a coding agent with terminal access on your computer, Node.js 20 or newer and npm. A regular chat can explain the process. Installation requires access to your machine.</p>
+<p>A fresh workspace starts empty. The examples below show what you can build once you connect your own data.</p></section>
+
+<hr>
+<section class="col" id="try"><h2>See it working</h2>
+<p>This is a fictional Hyperliquid team one week in. The numbers at the top are trade volume, active accounts and trades. Select a bar to open the account behind it: its trades, its profile and who on the team looks after it.</p>
+<p>Switch products to see the same workspace for an exchange or a lending protocol. Open <b>Components</b> for the parts your agent reuses, or <b>Rules</b> for how the setup changes with the product.</p></section>
+<figure id="playground"><iframe class="kit-frame" name="oslo-playground" title="Oslo UI kit and product examples" sandbox="allow-scripts" src="kit.html"></iframe><figcaption>Fictional accounts and activity. Your workspace starts empty. <a href="kit.html" target="_blank" rel="noopener">Open playground ↗</a> · <a href="Oslo-UI-Kit.zip" download="Oslo-UI-Kit.zip">Download UI kit</a></figcaption></figure>
+<hr>
+<section class="col" id="pieces"><h2>Three pieces</h2>
+<p>Oslo is three pieces that work together.</p>
+<ul>
+ <li><b>The skill.</b> Instructions your agent reads. It picks the example closest to your product, builds from it, then checks the running app to confirm each step worked.</li>
+ <li><b>The kit.</b> The reusable parts: colours, type, cards, buttons, tables and charts. The example above and your own workspace use the same kit, so what you see here is what you get. <a href="Oslo-UI-Kit.zip" download="Oslo-UI-Kit.zip">Download the kit</a>.</li>
+ <li><b>This page.</b> You open it, look at the examples and give your agent one link. Everything else happens on your computer.</li>
+</ul></section>
+<hr>
+<section class="col" id="get"><h2>What you get</h2>
+<p>Imagine you work on growth at Hyperliquid. You want to find trading partners, see which wallets made a first trade and know who owes someone a reply. Here’s how those tasks fit together.</p></section>
 <figure id="demo" role="img" aria-label="Example Hyperliquid workspace. Borsa is the top partner prospect, with Nia assigned to review it. NMTD and Kirby appear below as trader profiles.">
  <div class="rail" aria-hidden="true">
   <strong>Hyperliquid</strong><small>Example workspace</small>
-  <div>Follow-ups</div>
+  <div>Home</div><div>Explore</div>
   <small>Channels</small>
   <div><i>#</i> Trades</div>
   <div><i>#</i> Deposits</div>
-  <div><i>#</i> Partners</div>
+  <div><i>#</i> Analytics</div>
   <small>Audiences</small>
   <div class="current">Contacts <span>2.05M</span></div>
   <div>Outreach</div><div>Reports</div>
@@ -245,68 +302,22 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
   </div>
  </div>
 </figure>
-<p class="demo-caption">The team ranking and assignment are simulated. <a href="#operator">See the public traders and vaults ↓</a></p>
-<section class="col why"><p>I’ve done this job by hand for a long time. A spreadsheet of wallets, a dashboard in one tab, Telegram in another, and a list of people I meant to get back to. None of it is hard, but it’s scattered, and the follow-up is what slips. Oslo puts it in one place that your agent sets up and keeps running.</p></section>
-
+<p class="demo-caption">Independent illustration. Audience size, ranking and assignments are simulated. <a href="#operator">See the public traders and vaults ↓</a></p>
 <script type="module" src="followups.js"></script>
-<script type="module" src="demo-live.js"></script>
-<details class="col chapters"><summary>In this guide</summary><a href="#start"><span>01</span>Getting started</a>
-<a href="#get"><span>02</span>What you get</a>
-<a href="#data"><span>03</span>Your data</a>
-<a href="#inside"><span>04</span>What’s in it</a>
-<a href="#teaches"><span>05</span>What the skill teaches</a>
-<a href="#find"><span>06</span>Finding people</a>
-<a href="#rank"><span>07</span>Segments and fit</a>
-<a href="#trig"><span>08</span>Triggers</a>
-<a href="#draft"><span>09</span>Messages</a>
-<a href="#experiments"><span>10</span>Experiments</a>
-<a href="#partners"><span>11</span>Partners and channels</a>
-<a href="#ask"><span>12</span>Asking</a>
-<a href="#fit"><span>13</span>Workspaces</a>
-<a href="#health"><span>14</span>Data health</a>
-<a href="#agent"><span>15</span>How the agent works</a>
-<a href="#checks"><span>16</span>Why checks matter</a>
-<a href="#making"><span>17</span>Making Oslo</a>
-<a href="#product"><span>18</span>Fitting your product</a>
-<a href="#limits"><span>19</span>Limitations</a>
-<a href="#now"><span>20</span>For now</a></details>
-<hr>
-<section class="col" id="start">
-<h2>Getting started</h2>
-<p id="setupIntro">Paste this link into a coding agent like Codex or Claude Code.</p>
-<noscript><p><a href="./setup.md">Open the agent setup instructions</a></p></noscript>
-<p id="offlineIntro" hidden><a href="Oslo-Crypto.zip" download="Oslo-Crypto.zip">Download the Oslo skill ↓</a> and open the extracted folder in Codex or Claude Code.</p>
-<div class="install" hidden>
- <code id="setupLink"></code>
- <button type="button" id="copyLink" title="Copy link" aria-label="Copy setup link">
-  <svg class="copy-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16" stroke-linecap="round"/></svg>
-  <svg class="done" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <span id="linkHelp" role="status" aria-live="polite"></span>
- </button>
-</div>
-<p>Then tell it what counts as a new user for you:</p>
-<div class="snippet"><pre>We're a perps exchange. A new user is someone's first trade. Show me who traded this week and who went quiet.</pre></div>
-<p>The agent downloads Oslo, checks the file and opens it in your browser, with a Hyperliquid demo next to your own empty workspace. It all runs on your computer. You don’t need an account or API keys to start.</p>
-<p>It won’t know your product on the first pass. Expect a few rounds of “no, a deposit counts, not a sign-up” before the lists look right.<span class="aside">fair warning</span></p>
-<details><summary>What happens next?</summary>
- <ol class="route">
-  <li><b>Choose where your data lives.</b> Try Oslo locally or use a shared workspace. For a team, your agent walks you through Supabase, email sign-in and a secure web address.</li>
-  <li><b>Define a new user.</b> Name your protocol and choose the first event you care about, like a deposit or a trade.</li>
-  <li><b>Bring in your contacts.</b> Choose a file. Review the columns, duplicates and a small sample before anything is imported.</li>
-  <li><b>Organize your audience.</b> Choose what matters, save a group and adjust the stages your team uses.</li>
-  <li><b>Connect your protocol.</b> Your agent checks an approved feed with you. Verify a first event before switching on alerts or inviting teammates.</li>
- </ol>
- </details>
- <details><summary>What access does my agent need?</summary><p>Use an agent that can open links, work with files and run commands locally. Oslo needs Node.js 20+ and npm. If your agent can’t fetch links, <a href="Oslo-Crypto.zip" download="Oslo-Crypto.zip">download the skill</a> and open the extracted folder in a coding agent. Keep credentials out of chat.</p></details>
-</section>
 
 <hr>
-<section class="col" id="get">
-<h2>What you get</h2>
-<p>A private workspace with <b>Contacts</b> for grouping wallets, <b>Outreach</b> for assigning follow-ups, <b>Reports</b> for checking activity and <b>Channels</b> for lists your team watches together.</p>
-<p>Open <b>Set up Oslo</b> to see what’s connected and what still needs your attention. Your own workspace starts empty. The Hyperliquid example opens separately.</p>
-</section>
-<figure><picture class="shot"><source media="(max-width:690px)" srcset="shots/phone-guide.png" width="390" height="1248"><img src="shots/guide.png" width="1230" height="882" alt="Setup guide" loading="lazy"></picture><figcaption>Choose what matters to your team.</figcaption></figure>
+<section class="col" id="setup"><h2>Setting up your workspace</h2>
+<p>Keep Oslo open next to your agent. Start with one product and one question. For a perps exchange, when does someone become a user? A deposit shows intent. A filled order shows they traded.</p>
+<p>Confirm the product and event with your agent. It saves the workspace and opens the guide. Pick storage, preview contacts, organize your audience and verify one real event. You can pause agent navigation from the sidebar and come back later.</p></section>
+<figure><iframe class="kit-frame" name="oslo-guide" title="Explore a fictional setup guide" sandbox="allow-scripts" src="kit.html"></iframe><figcaption>Open a step to see what your agent checks. This example uses fictional data.</figcaption></figure>
+<hr>
+<section class="col" id="data"><h2>Your data and integrations</h2>
+<p>Start with an approved export or a read-only source. Your agent should explain what each integration adds, what it costs and which permissions it needs. You decide what to connect.</p>
+<p>Preview five rows, duplicates and opt-outs before importing. For a live feed, have your backend send events with a stable ID, the account, the original time and the action. Import history first so a returning trader isn’t greeted as new.</p></section>
+
+<hr>
+<section class="col" id="find"><h2>Explore and discover</h2>
+<p>You can start researching before you have a customer list. Pick an account below. Compare its monthly volume with one actual execution. A single BTC trade tells you what this account traded once. To find regular BTC traders you need more history.</p></section>
 <section class="col" style="margin-top:36px" id="operator">
  <h2>A Hyperliquid operator’s workspace</h2>
  <p>Open <b>Contacts → Discover</b> to browse six accounts from the <a href="https://app.hyperliquid.xyz/leaderboard">Hyperliquid leaderboard</a> and five public <a href="https://app.hyperliquid.xyz/vaults">vaults</a>. Switch views below to compare trading volume, see who runs a vault or explore the simulated team’s groups and channels.</p>
@@ -324,45 +335,10 @@ body{padding-top:32px}.lead{font-size:19px}hr{margin:34px auto}
  <figcaption id="operator-caption" aria-live="polite">Public snapshot · 17 Dec 2026. Each trade is one execution. Monthly volume covers the entire account.</figcaption>
 </figure>
 
-<hr>
-<section class="col" id="data">
-<h2>Your data</h2>
-<p>Oslo starts on your computer. Your workspace is a small Postgres database in a folder next to the app, so you can try everything without an account.</p>
-<p>When your team wants in, your agent moves it to Supabase: a shared Postgres database with email sign-in, behind a secure web address. It walks you through each part, one at a time, and checks the shared workspace before anything is imported.</p>
-<p>There are no connect buttons. Tell your agent where your data lives, like your protocol’s API, a Dune query or a spreadsheet, and it builds the connection, tests it on one real record and adds it to <b>Backend</b>. That’s where you see each source and when it last updated.<span class="aside">the job ran isn’t the same as the data is fresh</span></p>
-<p>The skill keeps current state, not daily copies: one row per wallet, with history saved when a number moves more than 20%.</p>
-<p>Contacts tell Oslo who you know. Your protocol tells it what they did. Pick one identifier, like a wallet on a specific chain or an internal account ID, that both sources can use.</p>
-<ol class="route"><li><b>Preview a few contacts.</b> Check the column mapping, owners, duplicates and opt-outs before approving the import.</li><li><b>Connect your protocol.</b> Give your agent access to an approved export, read-only API or backend feed. Start with the history you have. A wallet connection must come from your app.</li><li><b>Verify one event.</b> Find the same trade in the source and in Oslo. Match the account, time, market, size and event ID. Check the next delivery before treating the feed as live.</li></ol>
-<p>For an exchange with private accounts, keep the customer ID internal. A public wallet label alone cannot establish which account traded.</p>
-</section>
 
 <hr>
-<section class="col" id="inside">
-<h2>What’s in it</h2>
-<details open><summary><b>SKILL.md</b> · The instructions</summary><p>The agent reads this first. It explains how to launch Oslo, verify the right workspace and resume after a break.</p></details>
-<details><summary><b>scripts/</b> · The setup tools</summary><p>The launcher opens the app. The handoff check reports the workspace, record counts and unfinished steps. The import tools preview files before writing.</p></details>
-<details><summary><b>app/</b> · The product</summary><p>The browser interface, storage, connectors and separate Hyperliquid example live here. Your agent can extend them for your team.</p></details>
-<details><summary><b>references/</b> · The operating guides</summary><p>These cover team access, identity, fit, experiments, messages and data health. Your agent reads the relevant guide as it works.</p></details>
-</section>
-
-<hr>
-<section class="col" id="teaches">
-<h2>What the skill teaches</h2>
-<p>The skill is built around one sentence:</p>
-<p class="lead"><b>Decide what a valuable user does before you rank anyone.</b><span class="aside">the whole skill, really</span></p>
-<p>Lyra made one large trade. Orbit traded repeatedly. A team helping new traders get started might choose Lyra. A team trying to retain regular traders would look at Orbit. Both teams can use the same data.</p>
-<p><a href="#product">Try changing the product ↓</a></p>
-</section>
-
-<hr>
-<section class="col" id="find">
-<h2>Finding people</h2>
-
-<p>Looking for BTC traders? In <b>Contacts → Discover → Traders</b>, search for BTC. Open NMTD to inspect <a href="https://app.hyperliquid.xyz/explorer/tx/0xc837f0746fe6952ac9b1044b2f2816020c98005a0ae9b3fc6c009bc72eea6f15">a $154,033 BTC fill</a> on 17 December. The leaderboard alias and profile picture alone can’t tell you who controls the wallet.</p>
-<p>Looking for a partner? Switch to <b>Vaults</b>. Open Growi HF and compare the vault address with its leader’s wallet. Oslo uses the leader’s address for the contact.</p>
-<p>In your own workspace, the owner can choose <b>Review trader for import</b> or <b>Review leader for import</b>, then <b>Save contact</b>. Oslo checks for duplicates and saves the source. Your protocol’s events determine when that prospect becomes a user.</p>
-<p>For more leads, open <b>Outreach → Find new leads</b>. Your agent can check other wallets with the data sources you authorize. Below, see what an earlier SOL trade tells you about NMTD.</p>
-</section>
+<section class="col" id="people"><h2>Customers and companies</h2>
+<p>Open a contact to check their activity, links, owner and notes. The profile walkthrough below uses public examples and simulated scenarios. Keep a vault’s leader separate from the depositors. Treat a public handle as a clue until you verify who controls the wallet.</p><p>Company fields are available today. Linked company profiles with employees and separately verified assets are planned.</p></section>
 <section class="profile-tour" id="public-profiles" style="margin:26px auto"></section>
 <script type="module">
 import { mountExample } from './profiles.js';
@@ -370,36 +346,15 @@ mountExample(document.querySelector('#public-profiles'), {hyperliquidOnly:true,p
 </script>
 
 <hr>
-<section class="col" id="rank">
-<h2>Segments and fit</h2>
-<p><b>A segment decides who belongs. Fit decides who comes first.</b> For BTC traders, start with wallets that traded BTC perps in the selected period. To find repeat users, prioritize trading on separate days over a single large order.</p>
-<p>Pick a group and switch between seven and thirty days. The holder group stays fixed because it comes from an imported snapshot.</p>
-</section>
-<section id="audience" class="aud">
-<header><img src="logos/hyperliquid.webp" width="25" height="25" alt=""><b>Hyperliquid / Audience</b><a href="https://www.sec.gov/Archives/edgar/data/1682639/000110465926126428/hypd-20260930x10q.htm">Oct 2026 · Hyperion DeFi filing ↗</a></header>
-<div class="audstats"><div><b>2,048,000</b><small>Demo contacts · 2M traders + 48k prospects</small></div><div><b>≈2.0M</b><small>Reported marketplace users since launch · Oct 2026</small></div></div>
-<div class="audmain">
-<div><div class="period"><b>Demo groups</b><button data-days="7">7D</button><button data-days="30">30D</button></div><div id="segments"></div></div>
-<div aria-live="polite"><small id="aud-rule"></small><h2 id="aud-name"></h2><p id="aud-event"></p><a id="aud-action"></a></div>
-</div>
-<footer>Simulated group sizes and wallet activity. Groups can overlap.</footer>
-</section>
-<section class="col" id="priorities">
- <h2>Set your priorities</h2>
- <p>Under <b>Audiences &amp; stages</b>, pick up to three priorities. This team chose protocol volume, recent activity and whether a contact route is available. Open <b>Outreach</b> to see how that changes the order.</p>
- <p>A group answers a question you’ll ask again. Open <b>Contacts → Groups</b>, select <b>Market makers</b> in the demo and choose <b>Pin as a channel</b>. You can now open that list from the sidebar.</p>
-</section>
-<figure><picture class="shot" id="contacts-shot"><source media="(max-width:690px)" srcset="shots/phone-contacts.png" width="390" height="909"><img src="shots/contacts.png" width="1230" height="882" alt="Contact groups" loading="lazy"></picture><figcaption>Group sizes are simulated. The avatars show examples from the team shortlist.</figcaption></figure>
-<section class="col" style="margin-top:24px">
- <p><b>BTC traders</b>, <b>HYPE traders</b> and <b>RWA traders</b> group wallets by the markets they traded. <b>Hypurr holders</b> uses an imported collection tag. Pin any of these audiences to the sidebar.</p>
-
+<section class="col" id="rank"><h2>Audiences and ranking</h2>
+<p>Try switching products. The same accounts change places because each business values different behavior.</p><div class="lesson"><div class="options" id="products"><button>Perps</button><button>Lending</button><button>Options</button></div><div aria-live="polite" id="priority"></div><small>Illustrative 30-day history · Separate from your workspace</small></div>
+<p>In your own workspace, choose a first event, a repeat behavior and a time window. Have the agent show the evidence for the top and bottom matches. If a field is missing, connect it or choose another rule before saving.</p>
+<p>Volume can help you find activity. To estimate contribution to revenue, bring in fees, rebates and incentives. Keep the ability to contact someone separate from how valuable their activity is.</p>
 </section>
 
 <hr>
-<section class="col" id="trig">
-<h2>Triggers</h2>
-<p>Two events can matter for different reasons. A first trade tells you when a wallet became active. A large trade may deserve a review even if the wallet has traded for years.</p>
- <p>Open <b>New users → First-use trigger</b>. For this example the protocol ID is <code>hyperliquid</code> and the action is <b>Trades</b>. Saving the rule tells Oslo what to look for. Your app or indexer still needs to send the events.</p>
+<section class="col" id="trig"><h2>Channels and signals</h2>
+<p>Use the + beside Channels to save a view for the team. Try Trades, Deposits or a group that needs an owner. The example below shows how to test a threshold before adding a custom rule.</p> <p>Open <b>New users → First-use trigger</b>. For this example the protocol ID is <code>hyperliquid</code> and the action is <b>Trades</b>. Saving the rule tells Oslo what to look for. Your app or indexer still needs to send the events.</p>
  <p>Look for the trader in <b>New users</b>. Open the wallet to check the asset, time and source. If your feed only goes back a week, you know it’s the first trade you’ve seen in that week.</p>
 
 <div class="lesson" id="threshold"><small>Hyperliquid · Simulated rule</small><h3>Flag large BTC perp trades</h3>
@@ -413,193 +368,56 @@ mountExample(document.querySelector('#public-profiles'), {hyperliquidOnly:true,p
 <figure class="narrow"><div class="shot"><img src="shots/protocol.png" width="460" height="882" loading="lazy" alt="First-use trigger and new users"></div><figcaption>The demo shows 36,200 new traders in 30 days. Lyra Delta’s first BTC trade appears in the list.</figcaption></figure>
 
 <hr>
-<section class="col" id="draft">
-<h2>Messages</h2>
+<section class="col" id="draft"><h2>Outreach and relationships</h2>
+<p>Start with one shared pipeline.</p><p class="stages"><b>Prospect</b> → <b>Contacted</b> → <b>Replied</b> → <b>In talks</b> → <b>Converted</b></p>
+<p>Give a teammate ownership, record the last conversation and agree on the next follow-up. A wallet can trade while the relationship is still at Prospect. Keep those two histories separate. Check permission before contacting anyone.</p></section>
 
- <p>In <b>Outreach → Follow-ups</b>, open <b>Evidence</b> before you write. A team member can welcome Lyra after a first trade. Kite Desk last traded 37 days ago, so a better question for them is what made them stop.</p>
-<p>Check who owns the relationship and whether the person agreed to hear from you. Ask your agent for a draft. Review it before sending. See how the team assigns Lyra to Nia below.</p>
-</section>
-<figure>
- <div class="tour" role="group" aria-label="Interactive walkthrough of a fictional Hyperliquid workspace">
-  <div class="viewport"><div class="scene">
-   <img id="frame" src="shots/outreach.png" width="1230" height="882" alt="Hyperliquid demo showing the Outreach list">
-   <span id="target" aria-hidden="true" hidden></span>
-  </div></div>
-  <div class="controls"><span id="counter"></span><span id="instruction" aria-live="polite">Open Outreach and select Needs a follow-up.</span><button id="back" disabled>Back</button><button id="next">Next →</button></div>
- </div>
- <figcaption>Use Back and Next to follow the assignment in this fictional example.</figcaption>
-</figure>
-<figure><picture class="shot"><source media="(max-width:690px)" srcset="shots/phone-draft.png" width="358" height="386"><img src="shots/draft.png" width="926" height="324" loading="lazy" alt="Follow-up evidence for Lyra Delta"></picture><figcaption>Assign an owner or draft a reply. Oslo leaves sending to you.</figcaption></figure>
+<hr>
+<section class="col" id="measure"><h2>Marketing and analytics</h2>
+<p>Open <b># Analytics</b> and switch between 7 and 30 days. Review active accounts and reported volume, then open an account to check the underlying activity.</p><p>To measure a campaign, connect referral and signup data to your activation event. Compare the share who traded again a week later. Email opens alone can’t establish this. Automated campaign attribution and a content calendar are planned.</p></section>
+
+<hr>
+<section class="col" id="competition"><h2>Understanding competitors</h2>
+<p>What would the same BTC order cost elsewhere? In the <a href="#operator">example workspace</a>, choose Competitor fees. Compare the same size, side, fee tier and timestamp. Keep missing quotes blank. A scheduled competitor monitor requires additional feeds.</p></section>
+
+<hr>
+<section class="col" id="team"><h2>Working with your team</h2>
+<p>Start privately on your computer. When you’re ready to share, back up the workspace and have your agent verify a restore on your own infrastructure. A shared team needs Postgres, an HTTPS server and Supabase email authentication. Test an invite and check what a viewer can access.</p></section>
+
+<hr>
+<section class="col" id="agent"><h2>Working with AI agents</h2>
+<p>Your coding agent can check progress, preview files and take you to the right screen locally. A second agent should check the same workspace before continuing. Have one agent make changes at a time.</p><p>For a report, agree on the question, population and time window first. Ask for the sources and missing coverage alongside each recommendation.</p></section>
+
+<hr>
+<section class="col" id="fit"><h2>Making Oslo yours</h2>
+<p>A trading team might watch first fills above $100,000. An exchange might care about a second swap. A lending team might want to know who borrowed again.</p>
+<p>Switch products in the <a href="#playground">example near the top</a> to see how the same workspace changes for each one.</p></section>
 
 
 <hr>
-<section class="col" id="experiments">
-<h2>Experiments</h2>
-<p>Does a welcome note help first-time BTC traders return? Decide how to tell before you send anything.</p>
-<p>Start with eligible traders who opted in. Randomly split them into two groups. Offer one group a short walkthrough and keep the usual experience for the other. Compare the share who trade on a second day within a week. Give both groups a full week and record any feed gaps.</p>
-<p>Your agent can help design the comparison. Your team approves any outreach and checks the records.</p>
-</section>
+<section class="col" id="privacy"><h2>Data ownership and privacy</h2>
+<p>You choose where records live. Keep credentials in your local environment or cloud secret store. Check which data your coding agent sends to its provider. Keep customer records and backups out of public repositories.</p></section>
 
 <hr>
-<section class="col" id="partners">
-<h2>Partners and channels</h2>
-<p>In the opening example, the team wants to reach traders through other apps. <a href="https://www.borsa.cc/">Borsa</a> ranks first because its terminal supports trading on Hyperliquid. Nia’s next step is to check whether a referral partnership makes sense.</p>
-<p>Tag each partner with a stable referral ID. Keep the first referral and activation date together so two teams don’t both claim the same introduction.</p>
-<p>Pin the <b>Market makers</b> group in Channels and assign someone to review it. Keep research in <b># Competitor fees</b> and <b># Perp DEX comparison</b>. For fees, compare the same order size, fee tier and time. Leave a missing quote blank.</p>
-<p>These channels live inside Oslo. Routing alerts to Slack or Telegram needs a separate integration.</p>
-</section>
+<section class="col" id="inside"><h2>How it works</h2>
+<p>The skill gives your agent instructions. A launcher starts the same browser interface for every team. An embedded Postgres database persists your work locally. The agent checks the running app to see which steps are complete.</p><p>Close the local server and local ingestion stops. Monitoring while your computer sleeps requires an always-on deployment.</p></section>
 
 <hr>
-<section class="col" id="ask">
-<h2>Asking</h2>
-<p>Give your agent a goal in your own words. It should ask about the parts that change the answer. Pick a goal to see the next question.</p>
-<details><summary>Bring back quiet traders</summary><p>How long does a regular trader usually go between trades? Check that the feed covers the entire quiet period before making a list.</p></details>
-<details><summary>Find potential liquidity partners</summary><p>Which markets need liquidity? Look for evidence of sustained maker activity. High taker volume alone doesn’t answer that question.</p></details>
-<details><summary>Welcome new users</summary><p>Which event marks first use? Agree on the event, check earlier history and identify who owns the follow-up.</p></details>
-</section>
-
-<hr>
-<section class="col" id="fit">
-<h2>Workspaces</h2>
-
- <p>Your local URL works on your computer. A shared workspace needs a hosted Oslo server, a shared Postgres database, HTTPS and email sign-in. Give teammates the shared URL once you’ve tested access.</p>
- <p>Once your team is set up, use <b>Team &amp; access</b> for invitations. Give someone who only needs to read reports the viewer role.</p>
-<p>Before importing anything, have the agent read back the workspace name and storage location. Keep each team’s data separate from the demo.</p>
-</section>
-
-<hr>
-<section class="col" id="health">
-<h2 id="measure">Data health</h2>
-
- <p>In <b>Reports</b>, choose a trade to open the wallet. Check the market, size and timestamp against the source. The market totals describe the whole exchange. The wallet history covers only what your team imported.</p>
-<div class="lesson"><small>Example · Feed expected every 10 minutes</small><div class="miniLine"><b>Last successful sync</b><span>09:00 UTC</span></div><div class="miniLine"><b>Time of review</b><span>09:40 UTC</span></div><p style="color:var(--yellow)">Four updates missing. Pause inactivity reviews.</p></div><p>Check the last successful delivery, the most recent event time and the oldest available record. Reconcile the gap with the source before calling a user inactive.</p>
-</section>
-
-<hr>
-<section class="col" id="agent">
-<h2>How the agent works</h2>
-<p>The agent opens the existing app, checks the workspace and reads the setup guide. It uses the first unfinished step to decide what to ask you next.</p><p>For an import, it shows a preview and waits for approval. If the file changes, it previews again. After writing, it checks the counts and opens a known record. When you return, the agent can read that state again.</p>
-</section>
-
-<hr>
-<section class="col" id="checks">
-<h2>Why checks matter</h2>
-<p>Imagine the same fill arrives twice. A second alert could send two teammates to the same trader. Have the agent replay a test event with the same ID and verify that only one event and one qualifying alert exist.</p><p>Then test a returning wallet, an opted-out contact and a trade below your size threshold. Each should follow a different rule.</p>
-</section>
-
-<hr>
-<section class="col" id="making">
-<h2>Making Oslo</h2>
-<p>Start with a task someone on your team already does by hand. For example, a teammate checks BTC trades, opens a wallet and looks for an owner. Turn that sequence into a saved group and a review step.</p><p>Keep a small example alongside each change. When the agent adjusts a rule, run the example again and inspect who moved up or down.</p>
-</section>
-
-<hr>
-<section class="col" id="product">
-<h2>Fitting your product</h2>
-<p>Try the same three fictional accounts in different products. Each tab changes the definition of value. The amounts and activity stay the same.</p>
-<div class="lesson"><div class="options" id="products"><button>Perps</button><button>Lending</button><button>Options</button></div><div aria-live="polite" id="priority"></div><small>Illustrative 30-day history · Separate from your workspace</small></div>
-<p>In your own workspace, choose a first event, a repeat behavior and a time window. Have the agent show the evidence for the top and bottom matches. If a field is missing, connect it or choose another rule before saving.</p>
-<p>Volume can help you find activity. To estimate contribution to revenue, bring in fees, rebates and incentives. Keep the ability to contact someone separate from how valuable their activity is.</p>
-</section>
-
-<hr>
-<section class="col" id="limits">
-<h2>Limitations</h2>
+<section class="col" id="limits"><h2>Limitations</h2>
  <ul>
   <li><b>Public activity is a clue.</b> Verify wallet ownership before linking a real person to an address.</li>
   <li><b>Check coverage.</b> A missing trade can mean the feed stopped. Review the last sync before calling a trader inactive.</li>
   <li><b>Keep access private.</b> Use approved credentials and keep keys and sign-in codes out of chat.</li>
   <li><b>The demo uses a fictional team.</b> Public trades and vaults are dated snapshots. Audience counts, outreach and assignments are simulated. Your own workspace starts empty.</li>
  </ul>
-
-</section>
+<p>Research snapshots can go stale. A wallet count is different from a count of unique people. The starter has one primary protocol rule per installation. Separate product dashboards, integrated team chat and automated social monitoring are future work.</p></section>
 
 <hr>
-<section class="col" id="now">
-<h2>For now</h2>
-<p>Start with one product, one source and one person responsible for follow-up. Check a known wallet together. Once the team agrees on why it belongs, expand the audience.</p><p><a href="#start">Getting started ↑</a> &nbsp; <a href="#demo">See top contacts ↑</a></p>
-</section>
-</main>
-
-<script>
+<section class="col" id="now"><h2>For now</h2>
+<p>Start small. Connect one product, verify one event, then build one audience your team will use this week.</p><a href="#start">Set up Oslo ↑</a></section>
+</main><script>
 const $ = selector => document.querySelector(selector);
-const segments = [
- ['BTC traders',82360,214800,'#89baff','Lyra Delta · Unassigned','0xfacade5…acad traded $200k in BTC perps. This was the first trade Oslo saw for this wallet.','Assign the follow-up','draft'],
- ['HYPE traders',58120,156400,'#83e8be','Orbit Desk · Nia','Three HYPE trades totaled $2.775M. Nia already owns this relationship. Check the history before starting another conversation.','Review trading activity','measure'],
- ['RWA traders',17300,48500,'#ffd564','Nova Loop · Remy','Nova traded $120k in gold perps alongside two ETH trades. Save this wallet in both groups.','See how groups work','rank'],
- ['Hypurr holders',612,612,'#c4afff','Orbit Desk · Nia','An imported holder tag links Orbit Desk to the Hypurr collection. The tag stays the same when you change the trading window.','Check imported contacts','data']
-];
-let days=30, chosen=0;
-const buttons=segments.map(([label],i)=>{
- const el=document.createElement('button');
- el.className='audrow';
- el.innerHTML='<span>'+label+'</span><b></b><i></i>';
- el.onclick=()=>{chosen=i;drawGroups()};
- $('#segments').append(el);
- return el;
-});
-function drawGroups(){
- const col=days===7?1:2;
- document.querySelectorAll('[data-days]').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.days===days)));
- buttons.forEach((btn,i)=>{
-  const count=segments[i][col];
-  btn.setAttribute('aria-pressed',String(chosen===i));
-  btn.style.setProperty('--bar',segments[i][3]);
-  btn.querySelector('b').textContent=count.toLocaleString('en-US');
-  btn.querySelector('i').style.width='max(3px,'+(100*count/segments[0][col])+'%)';
- });
- const [label,,,,name,event,action,chapter]=segments[chosen];
- $('#aud-rule').textContent=label+' · '+(chosen===3?'Holder snapshot':'Last '+days+' days')+' · Example';
- $('#aud-name').textContent=name;
- $('#aud-event').textContent=event;
- $('#aud-action').href='#'+chapter;
- $('#aud-action').textContent=action+' →';
-}
-document.querySelectorAll('[data-days]').forEach(btn=>btn.onclick=()=>{days=+btn.dataset.days;drawGroups()});
-drawGroups();
-// Coordinates in the 1230 × 882 captures of the bundled demo.
-const steps = [
- ['outreach',685,144,157,43,'Select “Needs a follow-up” to see four contacts on the team shortlist.'],
- ['due',279,272,335,62,'Open Lyra Delta. They traded today and have no owner.'],
- ['check',901,138,72,37,'Check the trade under Recent activity. Then select Assign.'],
- ['assign',919,235,182,37,'Choose Nia to take this follow-up.'],
- ['owned',1110,466,87,54,'Nia owns the follow-up. Three remain in the queue. No message was sent.']
-];
 const shot = name => window.osloScreens?.[name] || 'shots/'+name+'.png';
-const target = $('#target'), scene = $('.scene'), viewport = $('.viewport');
-let index=0;
-const phone=matchMedia('(max-width:690px)');
-const phoneTargets=[[114,230,154,41],[19,402,347,78],[130,155,58,33],[143,250,178,36],[264,712,99,31]];
-function position() {
- const narrow=phone.matches;
- const [x,y,w,h]=narrow ? phoneTargets[index] : steps[index].slice(1,5);
- const [width,height]=narrow ? [385,845] : [1230,882];
- const name=(narrow?'phone-':'')+steps[index][0];
- if ($('#frame').dataset.shot!==name) {
-   $('#frame').src=shot(name);
-   $('#frame').dataset.shot=name;
- }
- const shift=viewport.clientHeight/2-scene.clientWidth*(y+h/2)/width;
- scene.style.setProperty('--dy',Math.min(0,Math.max(viewport.clientHeight-scene.clientHeight,shift))+'px');
- Object.assign(target.style,{left:x*100/width+'%',top:y*100/height+'%',width:w*100/width+'%',height:h*100/height+'%'});
-}
-function renderStep(n) {
- index=n;
- const caption=steps[index][5];
- const last=n===steps.length-1;
- $('#frame').alt='Hyperliquid example, step '+(n+1)+'. '+caption;
- target.hidden=false;
- target.toggleAttribute('data-result',last);
- $('#counter').textContent=(n+1)+' / '+steps.length;
- $('#instruction').textContent=caption;
- $('#back').disabled=n===0;
- $('#next').textContent=last?'Replay ↺':'Next →';
- position();
-}
-$('#next').onclick=()=>renderStep((index+1)%steps.length);
-$('#back').onclick=()=>renderStep(Math.max(0,index-1));
-window.addEventListener('resize',position);
-renderStep(0);
 const workspaceViews = {
  traders: ['Six Hyperliquid accounts ranked by monthly volume with one selected fill each','Public snapshot · 17 Dec 2026. Each trade is one execution. Monthly volume covers the entire account.'],
  vaults: ['Five Hyperliquid vaults with leader addresses and total value locked','Public snapshot · 17 Dec 2026. TVL is the value held in the vault. The leader manages it.'],
@@ -708,6 +526,4 @@ addEventListener('resize',currentChapter);
 addEventListener('hashchange',currentChapter);
 currentChapter();
 </script>
-<script type="module" src="tours.js"></script>
-</body>
-</html>
+</body></html>

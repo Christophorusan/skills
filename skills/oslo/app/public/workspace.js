@@ -1,3 +1,4 @@
+import { metrics, navigationItem, pageHeader, workspaceBrand, workspaceFrame } from './kit/index.js';
 import {discover} from './discover.js';
 import { openSetup, starterWidgets, setupStrip, installPrompt, tracks, trackOf } from './setup.js?v=20261216s';
 import { sectorOf } from './sectors.js?v=20261216s';
@@ -85,13 +86,13 @@ export function mountWorkspace(root, actions = {}) {
   const demoBadges = { contacts:'2.05M', arrivals:'36.2k', trades:'183k', deposits:'57.8k', unassigned:'1.2k', 'competitor-fees':null, 'perp-dex-comparison':null };
   const badge = (id,n) => actions.paper && (isDirectory() || page==='publicProfiles') ? null :
     actions.paper && Object.hasOwn(demoBadges,id) ? demoBadges[id] : n;
-  const nav = (id,text,n) => jump(id,`<span>${text}</span>${badge(id,n) == null ? '' : `<small>${badge(id,n)}</small>`}`,'os-navitem', page === id ? 'aria-current="page"' : '');
+  const nav = (id, title, count, channel = false) =>
+    navigationItem(id, title, badge(id, count), page, channel);
   const plus = () => jump('create','+','os-plus','aria-label="Create channel" title="Create channel"');
   let name = prefs.setup?.name || actions.name || 'Hyperliquid';
   const open = () => root.querySelector('.os-main');
   root.classList.add('os-desk');
-  root.innerHTML = `<div class="os-frame"><div class="os-mobile">${jump('toggle','☰ &nbsp; Channels','os-link','aria-expanded="false"')}<b>${escape(name)}</b></div>
-    <nav class="os-rail" aria-label="Channels"></nav><div class="os-main" tabindex="-1"></div></div>`;
+  root.innerHTML = workspaceFrame(name);
   const rail = root.querySelector('.os-rail');
   const menu = root.querySelector('[data-os="toggle"]');
   function toggle(show) {
@@ -101,8 +102,8 @@ export function mountWorkspace(root, actions = {}) {
   const isDirectory=()=>page==='contacts' && contactsTab==='discover';
   function sidebar() {
     root.querySelector('.os-mobile b').textContent=name;
-    const heading = `<span><strong>${escape(name)}</strong><small>${actions.paper ? (page === 'publicProfiles' || isDirectory() ? 'Public records' : 'Simulated audience') : sample ? 'Example workspace' : 'Oslo workspace'}</small></span>`;
-    rail.innerHTML = `${actions.switcher ? jump('switch',heading+'<span>⌄</span>','os-brand','aria-label="Switch workspace"') : `<div class="os-brand">${heading}</div>`}
+    const subtitle = actions.paper ? (page === 'publicProfiles' || isDirectory() ? 'Public records' : 'Simulated audience') : sample ? 'Example workspace' : 'Oslo workspace';
+    rail.innerHTML = `${workspaceBrand(name, subtitle, !!actions.switcher)}
       ${nav('home','Home')}
       ${!sample && guiding ? nav('guide',`Set up Oslo`,`${guide.done}/${guide.total}`) : ''}
       ${actions.paper ? nav('publicProfiles','Public profiles') : ''}
@@ -110,18 +111,21 @@ export function mountWorkspace(root, actions = {}) {
       ${sample ? nav('people','Profiles',rows.length)+nav('arrivals','New users',Number(!!connection)) : ''}
       ${actions.rankings && crypto && sample ? nav('rankings','Wallet rankings ↗') : ''}
       <div class="os-section">Channels ${plus()}</div>
-      <div class="os-channels">${channels().map(c => nav(c.id,`<i>#</i> ${escape(c.name)}`,members(c).length)).join('')}</div>
+      <div class="os-channels">${!sample && crypto ? nav('analytics', 'Analytics', null, true) : ''}${channels().map(c => nav(c.id, c.name, members(c).length, true)).join('')}</div>
       ${jump('create','＋ Add channel','os-add')}
       ${!sample ? `<div class="os-section">Audiences</div>${nav('contacts','Contacts',isDirectory()?null:state.contacts.length>=200?'200+':state.contacts.length)}${nav('outreach','Outreach')}${nav('reports','Reports')}` : ''}
       <div class="os-end">
+      ${!sample && !actions.user?.shared && actions.user?.role==='owner' ? jump('follow',sessionStorage.getItem('oslo.paused')?'Resume agent navigation':'Pause agent navigation','os-navitem') : ''}
       ${!sample ? jump('connectAgent','<span>Your agent</span>','os-navitem os-agent-nav') : ''}
       ${actions.team && (!actions.paper || actions.user?.shared) ? jump('team',actions.user?.shared?'Team & access':'Invite teammates','os-navitem') : ''}
       ${sample ? nav('sources','Connectors') : nav('backend','Backend')}
       ${!sample && !guiding && guide ? nav('guide','Setup guide') : ''}
       ${jump('setup',actions.paper ? 'Open my workspace →' : sample ? 'Set up my protocol →' : 'Workspace setup','os-link')}
+      <a href="/kit/playground.html" target="_blank" rel="noopener" class="os-link">UI kit ↗</a>
       ${actions.theme ? jump('theme',document.documentElement.dataset.theme==='pop' ? 'Light theme' : 'Dark theme','os-navitem') : ''}</div>`;
   }
-  const header = (title, controls='') => `<div class="os-head"><h2>${escape(title)}</h2><div>${actions.paper&&!isDirectory()?'<span class="os-demo-label">Fictional data</span>':''}${controls}</div></div>`;
+  const header = (title, controls = '') => pageHeader(title,
+    (actions.paper && !isDirectory() ? '<span class="os-demo-label">Fictional data</span>' : '') + controls);
   const empty = text => `<p class="os-empty">${escape(text)}</p>`;
   const photo = p => p.avatar ? `<img loading="eager" width="30" height="30" src="profiles/${escape(p.avatar)}" alt="">` :
     `<span class="os-face">${escape(p.initials || p.name.slice(0,2).toUpperCase())}</span>`;
@@ -265,12 +269,29 @@ export function mountWorkspace(root, actions = {}) {
     const t = root.querySelector('[data-zone]')?.previousElementSibling;
     if (t) t.textContent = new Intl.DateTimeFormat('en-GB',{timeZone:prefs.zone,hour:'2-digit',minute:'2-digit'}).format(new Date());
   }
+  let period=30;
+  async function analytics(el){
+    try{
+      const {total,active,wallets}=await actions.api('/api/analytics?days='+period);
+      const money=x=>x==null?'—':Number(x).toLocaleString('en-US',{style:'currency',currency:'USD'});
+      el.innerHTML=`<p class="muted">Selected protocol · Last ${period} days · Imported events only</p>`+
+        (active?`${metrics([['Active accounts',active],['Trades and fills',total.trades],['Recorded trade volume',money(total.volume)]])}
+        <p class="muted">Last event ${new Date(total.latest).toLocaleString()} · ${total.missing} trades missing USD amounts. Volume excludes deposits and does not measure revenue.</p>
+        <h3>Top accounts by recorded volume</h3>
+        ${wallets.map((r,i)=>`<button data-account="${i}" class="os-navitem" style="width:100%;flex-wrap:wrap;justify-content:space-between"><span>${escape(r.wallet_id.slice(0,10))}…${escape(r.wallet_id.slice(-5))}</span><span>${r.events} events · ${money(r.volume)} ›</span></button>`).join('')}`:
+        `<div class="os-tile"><h3>No activity for this period</h3>Connect your protocol and check the first event in the setup guide. ${jump('guide','Open guide →','os-link')}</div>`);
+      el.querySelectorAll('[data-account]').forEach(b=>b.onclick=()=>actions.wallet(wallets[b.dataset.account].wallet_id));
+    }catch(e){el.textContent=e.message;}
+  }
   function paint() {
     sidebar();
     const main = open();
     clearInterval(clock);
     const c = channel(page);
-    if (actions.paper && page === 'publicProfiles') {
+    if(page==='analytics' && !sample){
+      main.innerHTML=header('# Analytics',[7,30].map(n=>jump('period:'+n,n+' days',period===n?'os-primary':'os-secondary')).join(''))+'<div class="os-content" data-metrics>Loading…</div>';
+      analytics(main.querySelector('[data-metrics]'));
+    } else if (actions.paper && page === 'publicProfiles') {
       main.innerHTML = header('Public profiles') + '<div class="os-content"><div class="profile-tour"></div></div>';
       main.querySelector('.os-demo-label')?.remove();
       mountExample(main.querySelector('.profile-tour'), { hyperliquidOnly:true, profile:'nmtd', initialGoal:'active' });
@@ -391,6 +412,12 @@ export function mountWorkspace(root, actions = {}) {
     if (!button) return;
     const [action,...rest] = button.dataset.os.split(':');
     const id = rest.join(':');
+    if(action==='period'){period=Number(id);return paint();}
+    if(action==='follow'){
+      if(sessionStorage.getItem('oslo.paused')) sessionStorage.removeItem('oslo.paused');
+      else sessionStorage.setItem('oslo.paused','1');
+      return sidebar();
+    }
     if (action==='toggle') return toggle(menu.getAttribute('aria-expanded')!=='true');
     if (action==='switch') return actions.switcher(button.getBoundingClientRect());
     toggle(false);

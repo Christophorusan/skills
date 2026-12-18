@@ -1,3 +1,4 @@
+import { avatar, contactTable, setupSteps, signalFeed, stageColor, stageFilters } from './kit/index.js';
 // Pages for the three things a business opens Oslo for, plus "Your data". Oslo shows; the agent changes.
 // Every number names its timeframe and denominator; every follow-up shows why, with evidence.
 const when = d => d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
@@ -5,18 +6,16 @@ const ago = d => { if (!d) return ''; const n = Math.floor((Date.now() - new Dat
 const usd = v => { v = Number(v || 0); return !v ? '–' : v >= 1e9 ? '$' + (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? '$' + Math.round(v / 1e3) + 'k' : '$' + v.toFixed(2); };
 const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
 const label = s => String(s || '').replaceAll('_', ' ');
-const PALETTE = ['#a99eea', '#ffd23f', '#7fb0ff', '#ff7344', '#2ec28b', '#fddde0', '#fffbc4'];
-// Stages get palette colours in the order the workspace lists them, so neighbours never share a colour.
 let ORDER = [];
 const loadOrder = async api => { try { ORDER = (await api('/api/config')).stages || []; } catch {} };
-const stageBg = s => { if (ORDER.includes(s)) return `var(--s-${s}, ${PALETTE[ORDER.indexOf(s) % PALETTE.length]})`; let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `var(--s-${s}, ${PALETTE[h % PALETTE.length]})`; };
+const stageBg = stage => stageColor(stage, ORDER);
 
 // Empty workspace: try the labelled sample, or bring your own data in through the agent.
 function startHere(esc, what) {
   return `<div class="os-tile os-start-here"><h3>Nothing to show yet</h3>
     <p class="muted">${esc(what)}</p>
-    <p><button class="btn primary" data-sample="load">Explore Hyperliquid</button> <button class="btn" data-agent-task="contacts">Use my own data with my agent</button></p>
-    <p class="muted">Explore a fictional Hyperliquid team. Its data stays separate from your workspace.</p></div>`;
+    <p><button class="btn" data-agent-task="contacts">Use my own data with my agent</button></p>
+    </div>`;
 }
 const sampleBar = (esc, on) => on ? `<div class="os-sample-bar"><span>Sample data is on. These people are fictional.</span><button class="os-link" data-sample="remove">Remove sample</button></div>` : '';
 
@@ -95,21 +94,11 @@ export async function renderLeads(el, ctx) {
 }
 
 // --- Groups, ranking, this week: the same pages for every sector, in that sector's words -------------------------
-const initials = n => String(n || '?').replace(/^Sample /, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-const face = (esc, m) => `<span class="os-face" style="background:${stageBg(m.key)}" title="${esc(m.name)}">${esc(initials(m.name))}</span>`;
-const row = (esc, m, extra = '') => `<button class="os-mrow" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">${face(esc, m)}
+const row = (esc, m, extra = '') => `<button class="os-mrow" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">${avatar(m)}
   <span><b>${esc(m.name)}</b><small>${esc(m.company && !m.detail.includes(m.company) ? m.company + ' · ' : '')}${esc(m.why || m.detail)}</small></span>${extra}<span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span></button>`;
 const bindOpen = (el, ctx) => el.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => ctx.openPerson(b.dataset.wallet || null, b.dataset.open); if (b.tagName === 'ARTICLE') b.onkeydown = e => { if (e.key === 'Enter') b.onclick(); }; });
 
 // A contact table like Clay: tick rows (or all), then delete them. Deleting asks once more and says it can't be undone.
-function contactTable(esc, rows) {
-  return `<div class="os-tile os-ctable"><div class="os-cbar" hidden><span data-n></span><button class="btn" data-del>Delete</button><button class="os-link" data-clear>Clear</button></div>
-    <table class="os-table"><thead><tr><th class="os-cb"><input type="checkbox" data-all aria-label="Select all"></th><th>Name</th><th>Details</th><th>Stage</th><th>Owner</th></tr></thead><tbody>
-    ${rows.map(m => `<tr><td class="os-cb"><input type="checkbox" data-pick="${esc(m.key)}" aria-label="Select ${esc(m.name)}"></td>
-      <td><button class="os-cname" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">${face(esc, m)}<b>${esc(m.name)}</b></button></td>
-      <td class="muted">${esc(m.detail || '')}</td><td><span class="pill" style="background:${stageBg(m.stage)}">${esc(label(m.stage))}</span></td><td>${m.owner ? esc(m.owner) : '<span class="muted">–</span>'}</td></tr>`).join('')}
-    </tbody></table></div>`;
-}
 function bindTable(el, ctx) {
   const t = el.querySelector('.os-ctable'); if (!t) return;
   const picks = [...t.querySelectorAll('[data-pick]')], bar = t.querySelector('.os-cbar'), del = t.querySelector('[data-del]');
@@ -136,9 +125,9 @@ export async function renderAllContacts(el, ctx) {
   const [list] = await Promise.all([api('/api/contacts'), loadOrder(api)]);
   const sample = list.some(c => c.tags?.includes('sample'));
   if (!list.length) { el.innerHTML = startHere(esc, 'Your contacts appear here. Your agent brings them in from a spreadsheet, a CRM or your phone.'); return bind(el, ctx); }
-  const rows = list.map(c => ({ key: c.id, name: c.name || c.email || c.phone || 'Unnamed', stage: c.stage, owner: c.owner,
+  const rows = list.map(c => ({ key: c.id, wallet:c.wallets?.length===1 ? c.wallets[0] : null, name: c.name || (c.x_handle ? '@'+c.x_handle : c.email || c.phone || c.wallets?.[0] || 'Unnamed'), stage: c.stage, owner: c.owner,
     detail: [c.company, c.email, c.source && 'from ' + label(c.source), c.opted_out && 'do not contact'].filter(Boolean).join(' · ') }));
-  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${ctx.paper?'Team shortlist · ':''}${list.length}${list.length >= 1000 ? '+ (newest 1000)' : ''} contacts${ctx.paper ? "" : " · tick rows to delete them"}</p>${contactTable(esc, rows)}`;
+  el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${ctx.paper?'Team shortlist · ':''}${list.length}${list.length >= 1000 ? '+ (newest 1000)' : ''} contacts${ctx.paper ? "" : " · tick rows to delete them"}</p>${contactTable(rows, { order: ORDER, selectable: true })}`;
   bindOpen(el, ctx); bindTable(el, ctx); bind(el, ctx);
 }
 
@@ -160,17 +149,17 @@ export async function renderGroups(el, ctx, open = null) {
   const sel = g.groups.find(x => x.id === open);
   if (only) {
     if (!sel) { el.innerHTML = '<p class="os-empty">This group no longer exists. Rename or remove the channel.</p>'; return; }
-    el.innerHTML = `<p class="os-hint">${ctx.paper ? "Team shortlist · " : ""}${sel.count} ${esc(g.people.toLowerCase())} · ${esc(sel.rule)}${sel.count > 50 ? ' · showing 50' : ''}</p>${sel.members.length ? contactTable(esc, sel.members) : ctx.paper ? '<p class="muted">No matching contacts on the team shortlist. The overview shows simulated totals.</p>' : '<p class="muted">Nobody right now.</p>'}`;
+    el.innerHTML = `<p class="os-hint">${ctx.paper ? "Team shortlist · " : ""}${sel.count} ${esc(g.people.toLowerCase())} · ${esc(sel.rule)}${sel.count > 50 ? ' · showing 50' : ''}</p>${sel.members.length ? contactTable(sel.members, { order: ORDER, selectable: true }) : ctx.paper ? '<p class="muted">No matching contacts on the team shortlist. The overview shows simulated totals.</p>' : '<p class="muted">Nobody right now.</p>'}`;
     bindOpen(el, ctx); bindTable(el, ctx); return;
   }
   el.innerHTML = `${sampleBar(esc, sample)}<p class="os-hint">${ctx.paper ? '2,048,000 contacts · 2,000,000 traders · 48,000 prospects · Simulated totals' : `${g.total} ${esc(g.people.toLowerCase())} · ${g.buyers} with a recorded activation`}</p>
     <div class="os-groups">${g.groups.map(x => `<button class="os-tile os-group ${x.id === open ? 'on' : ''}" data-group="${x.id}">
       <span class="os-count">${groupSize(x)}</span><b>${ctx.pinned?.(x.id) ? '<i class="os-hash">#</i> ' : ''}${esc(x.name)}</b><small>${esc(x.rule)}</small>
-      <span class="os-faces">${x.members.slice(0, 5).map(m => face(esc, m)).join('')}${!ctx.paper && x.count > 5 ? `<small>+${x.count - 5}</small>` : ''}</span></button>`).join('')}</div>
+      <span class="os-faces">${x.members.slice(0, 5).map(m => avatar(m)).join('')}${!ctx.paper && x.count > 5 ? `<small>+${x.count - 5}</small>` : ''}</span></button>`).join('')}</div>
     ${sel ? `<div class="os-tile" data-group-detail><h3>${esc(sel.name)} <small class="muted">· ${ctx.paper?'Team shortlist · ':''}${sel.count}${sel.count > 50 ? ', showing 50' : ''}</small></h3><p class="muted">${esc(sel.rule)}</p>
       <p>${ctx.pinned?.(sel.id) ? '<span class="os-tag">In Channels</span>' : `<button class="btn" data-pin="${esc(sel.id)}">Pin as a channel</button>`}</p>
-</div>${sel.members.length ? contactTable(esc, sel.members) : ctx.paper ? '<p class="muted">No matching contacts on the team shortlist. The overview shows simulated totals.</p>' : '<p class="muted">Nobody right now.</p>'}` : ''}
-    <p class="muted">${ctx.paper?'Groups overlap. Open a group to see examples from the team shortlist.':esc(g.note)} <button class="os-link" data-agent-task="channel">Add a group with my agent →</button></p>`;
+</div>${sel.members.length ? contactTable(sel.members, { order: ORDER, selectable: true }) : ctx.paper ? '<p class="muted">No matching contacts on the team shortlist. The overview shows simulated totals.</p>' : '<p class="muted">Nobody right now.</p>'}` : ''}
+    <p class="muted">${ctx.paper?'Groups overlap. Open a group to see examples from the team shortlist.':esc(g.note)} <button class="os-link" data-agent-task="group">Add a group with my agent →</button></p>`;
   el.querySelectorAll('[data-group]').forEach(b => b.onclick = async () => {
     await renderGroups(el, ctx, b.dataset.group === open ? null : b.dataset.group);
     el.querySelector('[data-group-detail]')?.scrollIntoView({block:'center'});
@@ -217,13 +206,13 @@ export async function renderOutreach(el, ctx, segment = 'everyone', stage = null
   const chips = `<div class="os-chips os-segments">${r.segments.filter(x => !x.id.includes(':') && (x.count || x.id === r.segment || ['everyone','users','notyet'].includes(x.id))).map(x => `<button class="os-chip ${x.id === r.segment ? 'on' : ''}" aria-pressed="${x.id === r.segment}" data-seg="${esc(x.id)}">${esc(x.name)} <small>${x.count}</small></button>`).join('')}
     ${extra.length ? `<select aria-label="Groups and tags" class="os-chip ${r.segment.includes(':') ? 'on' : ''}" data-group-filter><option value="everyone">Groups &amp; tags</option>${extra.map(x => `<option value="${esc(x.id)}" ${x.id === r.segment ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select>` : ''}</div>`;
   const order = [...ORDER.filter(s => r.stages[s]), ...Object.keys(r.stages).filter(s => !ORDER.includes(s))];
-  const strip = order.length > 1 ? `<div class="os-stagestrip">${order.map(s => `<button class="pill ${stage === s ? 'on' : ''}" style="--stage:${stageBg(s)}" aria-pressed="${stage === s}" data-stage="${esc(s)}">${esc(label(s))} <b>${r.stages[s]}</b></button>`).join('')}${stage ? '<button class="os-link" data-stage="">All stages</button>' : ''}</div>` : '';
+  const strip = order.length > 1 ? stageFilters(order, r.stages, stage) : '';
   if (!r.total && segment === 'everyone' && !stage) { el.innerHTML = startHere(esc, `Everyone you could reach, best fit first, with what they're worth and the stage they're at.`); return bind(el, ctx); }
   el.innerHTML = `${sampleBar(esc, sample)}${chips}${strip}
     ${r.total > r.rows.length ? `<p class="os-hint">Showing the top ${r.rows.length} of ${r.total} by fit.</p>` : ''}
     ${r.rows.length ? `<div class="os-otable" role="table"><div class="os-orow os-ohead" role="row"><span>${ctx.paper?'Shortlist':'Name'} · ${r.total}</span><span>Fit ↓</span><span>Value</span><span>Stage</span><span class="os-owner">Owner</span></div>
     ${r.rows.map(m => `<button class="os-orow" role="row" data-open="${esc(m.key)}" data-wallet="${esc(m.wallet || '')}">
-      <span class="os-oname">${face(esc, m)}<span><b>${esc(m.name)}</b><small>${m.followup ? `<em>${esc(m.followup)}</em>` : [m.handle && m.name !== '@' + m.handle ? '@' + esc(m.handle) : '', m.company ? esc(m.company) : '', m.user && m.detail ? esc(m.detail) : m.wallet && !m.wallet.startsWith('email:') ? esc(m.wallet.split(':').pop().replace(/^(.{9}).*(.{4})$/, '$1…$2')) : ''].filter(Boolean).join(' · ') || (m.user ? esc(m.detail || '') : '')}</small></span></span>
+      <span class="os-oname">${avatar(m)}<span><b>${esc(m.name)}</b><small>${m.followup ? `<em>${esc(m.followup)}</em>` : [m.handle && m.name !== '@' + m.handle ? '@' + esc(m.handle) : '', m.company ? esc(m.company) : '', m.user && m.detail ? esc(m.detail) : m.wallet && !m.wallet.startsWith('email:') ? esc(m.wallet.split(':').pop().replace(/^(.{9}).*(.{4})$/, '$1…$2')) : ''].filter(Boolean).join(' · ') || (m.user ? esc(m.detail || '') : '')}</small></span></span>
       <span title="${esc(m.why)}"><i class="os-fit ${m.fit >= 70 ? 'hi' : m.fit >= 40 ? 'mid' : ''}">${m.fit}<small>/100</small></i></span>
       <span title="${esc(m.valueKind)}">${usd(m.value)}${m.value ? `<small>${esc(m.valueKind)}</small>` : ''}</span>
       <span><span class="pill" style="--stage:${stageBg(m.stage)};background:var(--stage)">${esc(label(m.stage))}</span><small class="os-user">${m.user ? esc(r.people.replace(/s$/, '').toLowerCase()) : ''}</small><small class="os-narrow-owner">${esc(m.owner || 'Unassigned')}</small></span>
@@ -299,14 +288,11 @@ export async function renderGuide(el, ctx, open = null) {
   const [g, info] = await Promise.all([api('/api/guide'), api('/api/agent')]);
   const cur = open || (info.simulated ? 'organize' : g.chapters.find(c => !c.done)?.id || 'yours');
   const body = await chapterBody(cur, ctx, info);
-  el.innerHTML = `<p class="os-hint">${g.done} of ${g.total} steps complete. Pick up where you left off.</p>
-    <div class="os-guidebar"><span style="width:${Math.round(100 * g.done / g.total)}%"></span></div>
-    <ol class="os-guide">${g.chapters.map((c, n) => `<li class="os-tile ${c.done ? 'done' : ''} ${c.id === cur ? 'open' : ''}">
-      <button class="os-ghead" aria-expanded="${c.id === cur}" data-ch="${c.id}"><i aria-hidden="true">${c.done ? '✓' : n + 1}</i><span><b>${esc(c.title)}</b><small>${esc(c.about)}</small></span><small class="muted">${ctx.paper && c.id==='contacts'?'2,048,000 simulated contacts':esc(c.detail)}</small></button>
-      ${c.id === cur ? `<div class="os-gbody">${body}</div>` : ''}</li>`).join('')}</ol>`;
+  el.innerHTML = `${!info.workspace?.saved && !ctx.paper ? '<div class="os-tile"><h3>Set up your workspace with your agent</h3><p>Tell your coding agent what you’re building and what someone does first. Confirm the proposed settings there. This guide will update as you go.</p><button class="btn primary" data-go="agent">Connect an agent</button> <button class="btn" data-go="manual">Set up manually</button></div>' : ''}
+    ${setupSteps(g.chapters, cur, body)}`;
   el.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => renderGuide(el, ctx, b.dataset.ch === cur ? '__none' : b.dataset.ch));
   const again = () => renderGuide(el, ctx, cur);
-  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ({ invite:()=>document.querySelector('[data-os=team]')?.click(), agent: ctx.openAgent, tools: ctx.openTools, theme: () => { ctx.theme(); again(); } })[b.dataset.go]?.());
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ({ manual:()=>document.querySelector("[data-os=setup]")?.click(), invite:()=>document.querySelector('[data-os=team]')?.click(), agent: ctx.openAgent, tools: ctx.openTools, theme: () => { ctx.theme(); again(); } })[b.dataset.go]?.());
   // Organize: what matters (up to 3) and suggested groups.
   el.querySelectorAll('[data-factor]').forEach(b => b.onchange = () => { const on = el.querySelectorAll('[data-factor]:checked'); if (on.length > 3) { b.checked = false; ctx.toast('Choose up to three. Deselect one to replace it.'); }
     const source = el.querySelector('[data-source-choice]');
@@ -330,13 +316,13 @@ async function chapterBody(id, ctx, info) {
   const { api, esc } = ctx, btn = (attr, t, primary) => `<button class="btn ${primary ? 'primary' : ''}" ${attr}>${esc(t)}</button>`;
   if (id === 'backend') {
     const local = info.workspace.storage.kind === 'local';
-    return `<div class="os-kv"><span>Storage</span><span>${info.simulated?'Temporary demo. Restarts clear all examples.':local ? `On this computer · <code>${esc(info.workspace.storage.dir)}</code>` : 'Shared Postgres database'}</span>
+    return `<div class="os-kv"><span>Storage</span><span>${info.simulated?'Temporary demo. Restarts clear all examples.':local ? `On this computer<details><summary>Show folder</summary><code>${esc(info.workspace.storage.dir)}</code></details>` : 'Shared Postgres database'}</span>
       <span>Agent</span><span>Use ChatGPT with Codex, Claude Code or a Groq-powered agent with terminal access. A chat window alone cannot run Oslo.</span></div>
       <p>${btn('data-agent-task="verify"', 'Copy setup task', true)} ${btn('data-agent-task="cloud"', 'Supabase or AWS setup')}</p>
       <p class="muted">A check-in confirms access at that moment. You can work locally and move to shared storage later.</p>`;
   }
   if (id === 'contacts') return `<p>Start with a CRM export, a spreadsheet or an approved email contact list. Preview five rows, duplicates and opt-outs before import. Use a wallet or stable account ID to match activity.</p>
-      <p>${btn('data-agent-task="contacts"', 'Bring in contacts with my agent', true)} ${info.counts.contacts ? '' : btn('data-sample="load"', 'Open the Hyperliquid demo')}</p>`;
+      <p>${btn('data-agent-task="contacts"', 'Bring in contacts with my agent', true)} </p>`;
   if (id === 'organize') {
     const o = await api('/api/organize'), on = o.priority?.factors || [];
     const sources = o.suggestions.filter(x => x.field === 'source').map(x => x.value);
@@ -350,7 +336,7 @@ async function chapterBody(id, ctx, info) {
       <h4>3. Stages and owners</h4><p class="muted">${info.workspace.stages.filter(x=>x!=='excluded').map(x=>esc(label(x))).join(' → ')}. Assign an owner on each contact card.</p>
       <p>${btn('data-agent-task="stages"', 'Change stages with my agent')}</p>
       <details class="os-stage-edit"><summary>Edit stages</summary><label>Separate names with commas<input data-pipeline maxlength="480" value="${esc(info.workspace.stages.filter(x=>x!=='excluded').map(label).join(', '))}"></label>
-      <small>Keep Prospect and Activated. Stages with contacts must stay until you move those contacts.</small>
+      <small>Keep Prospect and Converted or your existing Activated stage. Stages with contacts must stay until you move those contacts.</small>
       <p>${btn('data-save-pipeline','Save stages',true)}</p></details>`;
   }
   if (id === 'connectors') {
@@ -382,11 +368,7 @@ export async function renderSignals(el, ctx, filter = 'all') {
   const shown = posts.filter(p => filter === 'all' || p.group === filter).slice(0, 80);
   const text = p => p.group === 'alerts' ? p.what : p.usd ? usd(p.usd) : 'New activity';
   el.innerHTML = `<div class="os-chips">${chips.map(([id, t, n]) => `<button class="os-chip ${id === filter ? 'on' : ''}" data-f="${esc(id)}">${esc(t.replace(/^./, c => c.toUpperCase()))} <small>${n}</small></button>`).join('')}</div>
-    ${shown.length ? `<div class="os-feed">${shown.map(p => `<article class="os-post" data-open="${esc(p.key)}" data-wallet="${esc(p.wallet || '')}" tabindex="0">
-      ${face(esc, p)}<div><div class="os-post-head"><b>${esc(p.name)}</b>${p.handle && p.name !== '@' + p.handle ? `<span class="muted">@${esc(p.handle)}</span>` : ''}<span class="muted">· ${esc(ago(p.at))}</span>
-        <span class="os-post-tag ${p.group === 'alerts' ? 'alert' : ''}">${esc(p.tag)}</span></div>
-      <p>${esc(text(p))}${p.source && p.group !== 'alerts' ? ` <span class="muted">on ${esc(label(p.source))}</span>` : ''}</p></div>
-      <span class="pill" style="background:${stageBg(p.stage)}">${esc(label(p.stage))}</span></article>`).join('')}</div>`
+    ${shown.length ? signalFeed(shown.map(post => ({ ...post, message: text(post), time: ago(post.at) })), ORDER)
       : `<div class="os-tile"><h3>Your feed is quiet</h3><p class="muted">${!al.on.length ? 'Switch on alerts in the setup guide, and ' : ''}connect a signal so activity from elsewhere shows up here${sg.suggested.length ? ': ' + sg.suggested.map(([, n]) => esc(n.toLowerCase())).join(', ') : ''}.</p>
         <p>${!al.on.length ? '<button class="btn" data-guide>Choose alerts</button> ' : ''}<button class="btn" data-agent-task="tool">Connect a signal with my agent</button></p></div>`}
     <p class="muted">${esc(sg.note)}</p>`;
@@ -444,8 +426,7 @@ function bind(el, ctx) {
   el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => ctx.go?.(b.dataset.goto));
   el.querySelectorAll('[data-sample]').forEach(b => b.onclick = async () => {
     b.disabled = true;
-    if (b.dataset.sample === 'load') return location.assign('/?ws=demo');
-    try { const r = await ctx.api('/api/sample', { action: b.dataset.sample }); ctx.toast(b.dataset.sample === 'load' ? `Sample loaded: ${r.contacts} people, ${r.events} orders` : `Sample removed`); await ctx.changed(); }
+    try { await ctx.api('/api/sample',{action:'remove'}); ctx.toast('Sample removed'); await ctx.changed(); }
     catch (e) { ctx.toast(e.message); b.disabled = false; }
   });
   el.querySelectorAll('[data-agent-task]').forEach(b => b.onclick = () => ctx.task(b.dataset.agentTask));

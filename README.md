@@ -12,7 +12,9 @@ node scripts/launch.mjs --open
 node scripts/handoff.mjs check --agent "Local agent"
 ```
 
-If you received the starter ZIP, unzip it and start in the `oslo` folder. The launcher opens Oslo in your browser. The launcher prints two URLs. The team starts empty. The separate Hyperliquid example has 12 fictional contacts and six users with recorded trades. No endorsement or real customer activity is implied. To open the example directly use `node scripts/launch.mjs --demo --open`.
+For a ZIP, extract the oslo folder first. The launcher opens one local team with an empty contact list. Public accounts in Discover are external research. Saving one requires review. The fictional Hyperliquid workspace appears in the article only.
+
+Read the [product specification and audit](PRODUCT.md), [interface contract](skills/oslo/references/design.md) and [release handoff](HANDOFF.md).
 
 One local workspace lives in `~/Oslo-Crypto`. Set `--dir` consistently for another installation. Use `--stop` to close a running copy. See [the agent skill](skills/oslo/SKILL.md) for the guided handoff and preview commands. A chat without local tools cannot install or verify Oslo.
 

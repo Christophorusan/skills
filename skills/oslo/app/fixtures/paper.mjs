@@ -50,17 +50,17 @@ export async function seedPaper({db,config}) {
   await db.query("update oslo.first_use_rules set enabled_at=now()-interval '90 days' where workspace_id=$1",[WS]);
   // Team, handles, addresses and amounts all invented. No remote lookups.
   const roster = [
-    ['Orbit Desk','Market maker','Partner','recurring','Nia', [1840000,650000,285000]],
-    ['Vega North','Trader','Referral','activated','You', [849000]],
-    ['Nova Loop','Vault','Partner','recurring','Remy', [326000,120000,91000]],
+    ['Orbit Desk','Market maker','Partner','converted','Nia', [1840000,650000,285000]],
+    ['Vega North','Trader','Referral','converted','You', [849000]],
+    ['Nova Loop','Vault','Partner','converted','Remy', [326000,120000,91000]],
     ['Echo Bay','Market maker','Research','in_talks','Nia', []],
-    ['Lyra Delta','Trader','Community','activated','', [200000]],
-    ['Kite Desk','Market maker','Referral','recurring','You',[84000,65000,32000]],
+    ['Lyra Delta','Trader','Community','converted','', [200000]],
+    ['Kite Desk','Market maker','Referral','converted','You',[84000,65000,32000]],
     ['June Tide','Trader','Community','replied','Remy',[]],
     ['Iris West','Trader','Referral','contacted','You',[]],
     ['Cloud Vault','Vault','Research','prospect','',[]],
     ['Delta Finch','Trader','Community','prospect','',[]],
-    ['Moss Ridge','Trader','Community','activated','',[24600]],
+    ['Moss Ridge','Trader','Community','converted','',[24600]],
     ['Pico Point','Trader','Research','prospect','',[]]
   ];
   const now = Date.now(), ago = hours => new Date(now - hours * 3600000);

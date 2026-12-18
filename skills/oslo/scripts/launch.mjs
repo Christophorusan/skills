@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Oslo launcher: one command from an installed skill to a running app with the Hyperliquid example.
+// Oslo launcher for a private local workspace.
 //   node <skill>/scripts/launch.mjs              start (or reuse) Oslo and print its local URL
 //   node <skill>/scripts/launch.mjs --restart    restart the server (code updated, data kept)
 //   node <skill>/scripts/launch.mjs --stop       stop it
@@ -27,10 +27,9 @@ const die = (m) => { console.error('Oslo: ' + m); process.exit(1); };
 function links(port) {
   const base = 'http://127.0.0.1:' + port;
   say('Your workspace: ' + base + '/?ws=team&view=users');
-  say('Hyperliquid example (separate, synthetic): ' + base + '/?ws=demo&view=users');
   if (flag('--open')) {
     const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
-    spawnSync(opener, [base + (flag('--demo')?'/?ws=demo&view=users':'/?ws=team&view=users')], { stdio: 'ignore' });
+    spawnSync(opener, [base + '/?ws=team&view=users'], { stdio: 'ignore' });
   }
 }
 
@@ -101,7 +100,7 @@ if (cur && cur.port === port) {
 }
 for (let i = 0; i < 50 && !(await free(port)); i++) port++;
 
-// 6. Start detached; the demo database is created and loaded on first start (no signup, no keys, no real wallets)
+// 6. Start the local team server.
 const out = fs.openSync(LOG, 'a');
 // Never inherit another project's credentials or DATABASE_URL from the shell.
 const env = Object.fromEntries(['HOME','PATH','USER','TMPDIR','TEMP','SystemRoot','NODE_EXTRA_CA_CERTS'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));

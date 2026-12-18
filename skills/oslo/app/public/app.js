@@ -13,9 +13,27 @@ let HOME_PREFS = null;
 // Oslo home screen. Widgets you can add, remove, resize and reorder; one contact row everywhere.
 const $ = s => document.querySelector(s);
 let desk;
-// The workspace this tab is in (Slack-style): 'demo' (Hyperliquid example) or 'team' (your own data).
-// Both workspaces run the complete CRM UI. Paper uses its own in-memory DB.
-const paper = new URLSearchParams(location.search).get('ws') === 'demo';
+let seenFocus=Date.now(), following=false;
+setInterval(async()=>{
+  if(following || !desk || user?.shared || user?.role!=='owner' || document.hidden || !$('#panel').hidden) return;
+  following=true;
+  try {
+    if(sessionStorage.getItem('oslo.paused')) { seenFocus=Date.now(); return; }
+    const request=await api('/api/focus');
+    if(!request.page || request.at<=seenFocus || sessionStorage.getItem('oslo.paused')) return;
+    seenFocus=request.at;
+    if(document.querySelector('.os-welcome, input:focus,textarea:focus,select:focus,[contenteditable]:focus') || !$('#panel').hidden)
+      return toast('Agent requested '+request.page+'. Finish editing first.');
+    await start();
+    desk.go(request.page);
+    toast('Opened by your agent');
+  } catch(e) { console.debug('Agent navigation unavailable',e.message); }
+  finally {following=false;}
+},2500);
+// The release opens the team only.
+// Old demo links should open the private workspace without importing anything.
+const paper = false;
+if(new URLSearchParams(location.search).get('ws')==='demo') location.replace('/?ws=team');
 const workspaceKey = paper ? 'paper' : 'team';
 const WSID = 'team';
 let user;
@@ -318,8 +336,6 @@ async function start() {
   const seq = ++revision;
   const wss = await api('/api/workspaces');
   if (seq !== revision) return;
-  wss.splice(0,wss.length,paper ? {id:'team',name:'My workspace'} : wss.find(w=>w.id==='team'),
-    {id:'demo',name:'Hyperliquid · Fictional'});
   const data = await Promise.all([api('/api/config'), api('/api/catalogue'), api('/api/layout'), api('/api/spotlight'), api('/api/connectors'), api('/api/triggers/first-use?summary'), WSID === 'team' ? api('/api/home') : Promise.resolve(null), WSID === 'team' ? api('/api/guide').catch(() => null) : Promise.resolve(null),
     WSID === 'team' ? api('/api/customer-groups').catch(() => null) : Promise.resolve(null)]);
   if (seq !== revision) return;
@@ -373,7 +389,7 @@ async function start() {
     live: WSID === 'team', paper, id: workspaceKey, name: WSID === 'demo' ? 'Hyperliquid' : cur.name,
     count: () => firstUse?.count || 0, guide, groupCount: id => groupsNow?.groups?.find(g => g.id === id)?.count ?? 0, trigger:firstUse, sourcesList:sources,
     switcher: rect => openMenu(rect.left + 8, rect.bottom + 4, [{ hd: 'Workspaces' }, ...allWorkspaces.map(w => ({ label: w.name, on: w.id === (paper?'demo':'team'), run: () => switchTo(w.id) }))]),
-    setup, configure, skipSetup, example:()=>{views.demo='users';switchTo('demo');},
+    setup, configure, skipSetup,
     sources: id=>showSources(id).catch(e=>toast(e.message)), triggers: () => showFirstUse(true).catch(e => toast(e.message)),
     importData:()=>imports(false), importContacts:()=>imports(true), personRow:row,
     rankings: () => { showView('rankings'); G.goal = 'active'; return renderGrowth(); },
@@ -393,14 +409,14 @@ async function start() {
     if (revision!==seq) return;
     if (seq===1) {
       const requested=new URLSearchParams(location.search).get('page');
-      if ((['guide','contacts','outreach','reports','explore','backend','home','discover','vaults'].includes(requested) || (paper && requested==='publicProfiles'))) desk.go(requested);
+      if ((['analytics','guide','contacts','outreach','reports','explore','backend','home','discover','vaults'].includes(requested) || (paper && requested==='publicProfiles'))) desk.go(requested);
       else if (paper) desk.go('reports');
       if (requested === 'protocol' && paper) await showFirstUse(true);
     }
     let skipped=false;
     try {skipped=!!sessionStorage.getItem('oslo.skip.welcome');}catch{}
-    if (user.role==='owner' && !skipped && views.team==='users' && !homePrefs && !firstUse.rule && !cur.wallets && !contacts?.length && $('#panel').hidden)
-      desk.setup();
+    if (seq===1 && !new URLSearchParams(location.search).has('page') && user.role==='owner' && !skipped && views.team==='users' && !homePrefs && !firstUse.rule && !cur.wallets && !contacts?.length && $('#panel').hidden)
+      desk.go('guide');
   }
   if ($('#to-team')) $('#to-team').onclick = setup;
   if ($('#to-agent')) $('#to-agent').onclick = () => openAgent().catch(e => toast(e.message));
