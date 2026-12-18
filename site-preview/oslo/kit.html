@@ -830,7 +830,7 @@ button,select{font:inherit;cursor:pointer;border:0;color:inherit}
   #example .os-frame{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   #example .os-rail{position:absolute;top:44px;bottom:0;z-index:8}
   #example .os-mobile{height:44px}
-  #example .os-mobile:after{content:'Fictional data';font-size:11px;color:var(--muted)}
+  #example .os-mobile:after{content:var(--os-label,'Fictional data');font-size:11px;color:var(--muted)}
   #example .os-head,#example .os-content,.specimen,.principles{padding:12px}
   #example .os-head h2{font-size:19px!important}
   #example .os-stat{padding:9px;font-size:12px}
@@ -1187,6 +1187,7 @@ function workspace() {
   const titles = {analytics:'# Analytics', feed:'# ' + product.channel, contacts:'Contacts', outreach:'Outreach', setup:'Setup guide'};
   root.innerHTML = workspaceFrame(product.name);
   const nav = (id, title, count, channel) => navigationItem(id, title, count, view, channel);
+  root.style.setProperty('--os-label', JSON.stringify(product.label || 'Fictional data'));
   root.querySelector('.os-rail').innerHTML = workspaceBrand(product.name, product.label || 'Fictional data') +
     nav('setup','Set up Oslo',(product.setupDone ?? 3) + '/6') +
     `<div class="os-section">Channels</div><div class="os-channels">
@@ -1268,6 +1269,27 @@ root.onclick = event => {
   focus?.focus({preventScroll:true});
 };
 paint();
+
+// In the guide, shrink the full example a little and tell the page its height,
+// so it shows without an inner scrollbar.
+if (window.parent !== window) {
+  if (window.name === 'oslo-playground') document.documentElement.style.zoom = '0.8';
+  const fit = document.createElement('style');
+  fit.textContent = '.os-measure #example,.os-measure #example *{min-height:0!important}';
+  document.head.append(fit);
+  let last = 0;
+  const report = () => {
+    document.documentElement.classList.add('os-measure');
+    const height = Math.ceil(root.getBoundingClientRect().bottom + scrollY) + 14;
+    document.documentElement.classList.remove('os-measure');
+    if (Math.abs(height - last) < 2) return;
+    last = height;
+    parent.postMessage({oslo: 'height', name: window.name, height}, '*');
+  };
+  new MutationObserver(() => setTimeout(report)).observe(root, {childList: true, subtree: true});
+  addEventListener('resize', report);
+  report();
+}
 </script>
 </body>
 </html>

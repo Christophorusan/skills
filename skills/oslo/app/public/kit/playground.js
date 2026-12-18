@@ -106,6 +106,7 @@ function workspace() {
   const titles = {analytics:'# Analytics', feed:'# ' + product.channel, contacts:'Contacts', outreach:'Outreach', setup:'Setup guide'};
   root.innerHTML = workspaceFrame(product.name);
   const nav = (id, title, count, channel) => navigationItem(id, title, count, view, channel);
+  root.style.setProperty('--os-label', JSON.stringify(product.label || 'Fictional data'));
   root.querySelector('.os-rail').innerHTML = workspaceBrand(product.name, product.label || 'Fictional data') +
     nav('setup','Set up Oslo',(product.setupDone ?? 3) + '/6') +
     `<div class="os-section">Channels</div><div class="os-channels">
@@ -187,3 +188,24 @@ root.onclick = event => {
   focus?.focus({preventScroll:true});
 };
 paint();
+
+// In the guide, shrink the full example a little and tell the page its height,
+// so it shows without an inner scrollbar.
+if (window.parent !== window) {
+  if (window.name === 'oslo-playground') document.documentElement.style.zoom = '0.8';
+  const fit = document.createElement('style');
+  fit.textContent = '.os-measure #example,.os-measure #example *{min-height:0!important}';
+  document.head.append(fit);
+  let last = 0;
+  const report = () => {
+    document.documentElement.classList.add('os-measure');
+    const height = Math.ceil(root.getBoundingClientRect().bottom + scrollY) + 14;
+    document.documentElement.classList.remove('os-measure');
+    if (Math.abs(height - last) < 2) return;
+    last = height;
+    parent.postMessage({oslo: 'height', name: window.name, height}, '*');
+  };
+  new MutationObserver(() => setTimeout(report)).observe(root, {childList: true, subtree: true});
+  addEventListener('resize', report);
+  report();
+}

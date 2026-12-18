@@ -66,7 +66,7 @@ button,select{font:inherit;cursor:pointer;border:0;color:inherit}
   #example .os-frame{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   #example .os-rail{position:absolute;top:44px;bottom:0;z-index:8}
   #example .os-mobile{height:44px}
-  #example .os-mobile:after{content:'Fictional data';font-size:11px;color:var(--muted)}
+  #example .os-mobile:after{content:var(--os-label,'Fictional data');font-size:11px;color:var(--muted)}
   #example .os-head,#example .os-content,.specimen,.principles{padding:12px}
   #example .os-head h2{font-size:19px!important}
   #example .os-stat{padding:9px;font-size:12px}
