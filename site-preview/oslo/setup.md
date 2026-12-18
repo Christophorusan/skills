@@ -25,4 +25,4 @@ Tell the user this in a few lines when you ask for their go-ahead, so one yes is
 5. Guide the user through storage, workspace identity, importing contacts, audiences, protocol events and team access. Use the verified next step after each change. Ask one relevant question at a time. Never request credentials in chat.
 6. `handoff.mjs check` lists each unfinished step with the exact command that finishes it. The agent commands are `contacts <csv>` and `events <json>` (preview first, then `--apply <review>`), `organize`, `priority <factors>`, `group <field[:value]> "<name>"`, `alerts <ids>` and `finish`. Owners who aren't on the team yet and opt-outs written in a stage or note show up as warnings in the preview; only blocking rows stop an import.
 
-SHA-256: 8b0809175f257ab0f3d377eed386d2734233545b74d87d8f37e4873bdd320030
+SHA-256: 6ca3aae245ee7242443c56feefe9ab58da260a20e6293dbac610ddf2c7f48a24

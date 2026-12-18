@@ -1,15 +1,26 @@
 import assert from 'node:assert/strict';
 import {TASKS,taskPrompt} from '../skills/oslo/app/public/agent.js';
 import {agentTask} from '../skills/oslo/app/public/tools.js';
-import {examples,people,sampleEvents} from '../skills/oslo/app/public/kit/examples.js';
+import {examples,people,peopleFor,sampleEvents} from '../skills/oslo/app/public/kit/examples.js';
 import {contactTable,signalFeed} from '../skills/oslo/app/public/kit/index.js';
 globalThis.location = {origin:'http://127.0.0.1:4865'};
 const prompts = new Set();
 for(const sample of Object.values(examples)){
   const events = sampleEvents(sample);
-  assert.equal(new Set(events.map(e=>e.person.key)).size,people.length);
-  assert.equal(events.filter(e=>e.person===events[0].person).length,1);
-  assert.equal(events.length,30);
+  if(sample.team){
+    // Hyperliquid mirrors the app's demo shortlist: same names, stages, owners and trade sizes.
+    const team=peopleFor(sample);
+    assert.equal(team.length,sample.team.length);
+    assert.equal(events.length,sample.team.reduce((n,row)=>n+row[3].length,0));
+    assert.equal(events.filter(e=>e.first).length,1);
+    assert.equal(events.find(e=>e.first).person.name,'Lyra Delta');
+    assert.equal(events.find(e=>e.first).usd,200000);
+    assert.ok(events.every((e,i)=>!i||events[i-1].hours<=e.hours));
+  }else{
+    assert.equal(new Set(events.map(e=>e.person.key)).size,people.length);
+    assert.equal(events.filter(e=>e.person===events[0].person).length,1);
+    assert.equal(events.length,30);
+  }
   assert.ok(!prompts.has(sample.prompt));
   prompts.add(sample.prompt);
   const refs = {Perpetuals:'partial fills',Spot:'cancelled orders',Lending:'borrowed principal'};
