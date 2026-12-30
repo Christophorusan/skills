@@ -405,7 +405,7 @@ function renderRail() {
   const cur = allWorkspaces.find(w => w.id === WSID) || allWorkspaces[0];
   const wsMark = mark(WSID === 'demo' ? 'hyperliquid' : WSID === 'lending' ? 'example-lend' : 'all', 22);
   el.innerHTML = `
-    <button class="snav-ws" id="snav-ws" aria-label="Switch workspace"><img src="logos/oslo.jpg" width="30" height="30" alt=""><span><b>${esc(cur.name)}</b><small>Oslo workspace</small></span><span class="caret">▾</span></button>
+    <button class="snav-ws" id="snav-ws" aria-label="Switch workspace"><img src="logos/oslo-dots.svg" width="30" height="30" alt=""><span><b>${esc(cur.name)}</b><small>Oslo workspace</small></span><span class="caret">▾</span></button>
     <div class="snav-sec">Goals</div>
     ${G.goals.map(g => `<button class="snav-item ${g.id === G.goal ? 'on' : ''}" data-rgoal="${esc(g.id)}"><span class="hash">#</span><span>${esc(g.name)}</span></button>`).join('')}
     ${G.groups.length ? `<div class="snav-sec">Groups</div>${G.groups.map(g => `<button class="snav-item" data-rgroup="${esc(g.id)}">${mark(g.id, 18)}<span>${esc(g.name)}</span><small>${g.count}</small></button>`).join('')}` : ''}
