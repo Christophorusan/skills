@@ -6,7 +6,7 @@
 <title>Oslo · A CRM skill for crypto teams</title>
 <meta name="description" content="Set up Oslo with your agent. Explore public Hyperliquid traders and vaults, then connect your own protocol and manage follow-ups.">
 <link rel="alternate" type="text/markdown" href="setup.md" title="Oslo agent setup">
-<link rel="icon" href="logos/oslo.jpg">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIj4KICA8dGl0bGU+T3NsbzwvdGl0bGU+CiAgCiAgPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iMjAiIGZpbGw9IiMxYjFjMWYiLz4KICA8ZyBmaWxsPSIjY2VjNGZmIj4KICAgIDxjaXJjbGUgY3g9IjIwIiBjeT0iNyIgcj0iMy4yNSIvPgogICAgPGNpcmNsZSBjeD0iMzEuMjYiIGN5PSIxMy41IiByPSIzLjI1IiBvcGFjaXR5PSIuNzUiIHN0eWxlPSJhbmltYXRpb24tZGVsYXk6LTFzIi8+CiAgICA8Y2lyY2xlIGN4PSIzMS4yNiIgY3k9IjI2LjUiIHI9IjMuMjUiIG9wYWNpdHk9Ii40IiBzdHlsZT0iYW5pbWF0aW9uLWRlbGF5Oi0uOHMiLz4KICAgIDxjaXJjbGUgY3g9IjIwIiBjeT0iMzMiIHI9IjMuMjUiIG9wYWNpdHk9Ii41NSIgc3R5bGU9ImFuaW1hdGlvbi1kZWxheTotLjZzIi8+CiAgICA8Y2lyY2xlIGN4PSI4Ljc0IiBjeT0iMjYuNSIgcj0iMy4yNSIgb3BhY2l0eT0iLjc1IiBzdHlsZT0iYW5pbWF0aW9uLWRlbGF5Oi0uNHMiLz4KICAgIDxjaXJjbGUgY3g9IjguNzQiIGN5PSIxMy41IiByPSIzLjI1IiBvcGFjaXR5PSIuOSIgc3R5bGU9ImFuaW1hdGlvbi1kZWxheTotLjJzIi8+CiAgPC9nPgo8L3N2Zz4K">
 <link rel="stylesheet" href="profiles.css">
 <style>
 :root{color-scheme:dark;--bg:#1b1c1f;--ink:#f5f5f8;--soft:#c1c1ca;--mute:#a2a3ae;--line:#36383f;--surface:#232428;--mint:#83e8be;--yellow:#ffd23f;--lav:#cec4ff}
@@ -183,6 +183,7 @@ h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2p
 .hero-small{margin:0 0 40px}
 #playground figcaption{text-align:center}
 </style>
+<style>@media (prefers-reduced-motion:reduce){img[src$="oslo-dots.svg"],img[src^="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIj4KICA8dGl0bGU+T3NsbzwvdGl0bGU+CiAgPHN0eWxlPg"]{content:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIj4KICA8dGl0bGU+T3NsbzwvdGl0bGU+CiAgCiAgPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iMjAiIGZpbGw9IiMxYjFjMWYiLz4KICA8ZyBmaWxsPSIjY2VjNGZmIj4KICAgIDxjaXJjbGUgY3g9IjIwIiBjeT0iNyIgcj0iMy4yNSIvPgogICAgPGNpcmNsZSBjeD0iMzEuMjYiIGN5PSIxMy41IiByPSIzLjI1IiBvcGFjaXR5PSIuNzUiIHN0eWxlPSJhbmltYXRpb24tZGVsYXk6LTFzIi8+CiAgICA8Y2lyY2xlIGN4PSIzMS4yNiIgY3k9IjI2LjUiIHI9IjMuMjUiIG9wYWNpdHk9Ii40IiBzdHlsZT0iYW5pbWF0aW9uLWRlbGF5Oi0uOHMiLz4KICAgIDxjaXJjbGUgY3g9IjIwIiBjeT0iMzMiIHI9IjMuMjUiIG9wYWNpdHk9Ii41NSIgc3R5bGU9ImFuaW1hdGlvbi1kZWxheTotLjZzIi8+CiAgICA8Y2lyY2xlIGN4PSI4Ljc0IiBjeT0iMjYuNSIgcj0iMy4yNSIgb3BhY2l0eT0iLjc1IiBzdHlsZT0iYW5pbWF0aW9uLWRlbGF5Oi0uNHMiLz4KICAgIDxjaXJjbGUgY3g9IjguNzQiIGN5PSIxMy41IiByPSIzLjI1IiBvcGFjaXR5PSIuOSIgc3R5bGU9ImFuaW1hdGlvbi1kZWxheTotLjJzIi8+CiAgPC9nPgo8L3N2Zz4K")}}</style>
 </head>
 <body>
 <nav class="toc" aria-label="Sections">
@@ -206,7 +207,7 @@ h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2p
 <a href="#inside"><span>17</span>How it works</a>
 <a href="#limits"><span>18</span>Limitations</a>
 <a href="#now"><span>19</span>For now</a></nav><main id="top">
-<header class="brand"><img src="logos/oslo.jpg" width="36" height="36" alt=""><h1>Oslo</h1></header>
+<header class="brand"><img src="logos/oslo-dots.svg" width="36" height="36" alt=""><h1>Oslo</h1></header>
 <section class="col"><p class="lead"><b>Oslo is a skill that helps your agent build and run a growth workspace for your company.</b></p>
 <p>Tell your agent what your company does. It sets up Oslo around your products, connects your data and helps you understand your customers, competitors and what's driving growth. The workspace is yours to run and change.</p></section>
 <figure class="hero-small"><iframe class="intro kit-frame" name="oslo-hero" title="Hyperliquid example trades with a first trade alert" tabindex="-1" sandbox="allow-scripts" src="kit.html"></iframe></figure>

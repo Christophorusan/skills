@@ -17,7 +17,7 @@ const release = read('Oslo-Crypto.zip');
 const digest = createHash('sha256').update(release).digest('hex');
 if (!read('setup.md').toString().includes('SHA-256: ' + digest)) throw Error('Setup and ZIP differ. Rebuild with node site-preview/package.mjs.');
 const zip = release.toString('base64');
-let html = read('index.html').toString().replace(/<noscript>.*?<\/noscript>/g,'').replaceAll('logos/hyperliquid.webp', dataUrl('logos/hyperliquid.webp','image/webp')).replaceAll('logos/oslo.jpg', dataUrl('logos/oslo.jpg', 'image/jpeg'));
+let html = read('index.html').toString().replace(/<noscript>.*?<\/noscript>/g,'').replaceAll('logos/hyperliquid.webp', dataUrl('logos/hyperliquid.webp','image/webp')).replaceAll('logos/oslo-dots.svg', dataUrl('logos/oslo-dots.svg', 'image/svg+xml'));
 for (const name of ['outreach', 'traders', 'phone-traders', 'guide', 'contacts', 'draft', 'protocol', 'markets', 'phone-guide', 'phone-draft', 'phone-contacts', 'phone-markets']) {
   const file = 'shots/' + name + '.png';
   html = html.replaceAll(file, dataUrl(file, 'image/png'));

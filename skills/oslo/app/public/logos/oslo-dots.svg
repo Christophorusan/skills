@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+  <title>Oslo</title>
+  <style>
+    @keyframes pulse { 0%,100% {opacity:1} 72% {opacity:.24} }
+    @media (prefers-reduced-motion: no-preference) {
+      circle {animation: pulse 1.2s ease-in-out infinite}
+    }
+  </style>
+  <rect width="40" height="40" rx="20" fill="#1b1c1f"/>
+  <g fill="#cec4ff">
+    <circle cx="20" cy="7" r="3.25"/>
+    <circle cx="31.26" cy="13.5" r="3.25" opacity=".75" style="animation-delay:-1s"/>
+    <circle cx="31.26" cy="26.5" r="3.25" opacity=".4" style="animation-delay:-.8s"/>
+    <circle cx="20" cy="33" r="3.25" opacity=".55" style="animation-delay:-.6s"/>
+    <circle cx="8.74" cy="26.5" r="3.25" opacity=".75" style="animation-delay:-.4s"/>
+    <circle cx="8.74" cy="13.5" r="3.25" opacity=".9" style="animation-delay:-.2s"/>
+  </g>
+</svg>
